@@ -11,6 +11,7 @@ The scope is in AGENTS.md "Product catalog / data updates" and in "Scope" of the
 - [#7](https://github.com/semnil/audio-interface-compare-site/pull/7) (2026-07) — "Catalog policy decisions"
 - [#56](https://github.com/semnil/audio-interface-compare-site/pull/56) (2026-10) — the products deferred or left out
 - [#84](https://github.com/semnil/audio-interface-compare-site/pull/84) (2026-11) — the products not listed
+- [#107](https://github.com/semnil/audio-interface-compare-site/pull/107) (2026-12) — the products deferred or left out
 
 Decided outside those pull requests: Radial SW8-USB and USB-Pro take USB audio for playback only, so they are not listed (2026-11-05).
 
@@ -30,3 +31,4 @@ The counting rules are in "Cell format conventions" of the verify-products skill
 
 - [#56](https://github.com/semnil/audio-interface-compare-site/pull/56), [#57](https://github.com/semnil/audio-interface-compare-site/pull/57), [#58](https://github.com/semnil/audio-interface-compare-site/pull/58) (2026-10)
 - [#84](https://github.com/semnil/audio-interface-compare-site/pull/84), [#85](https://github.com/semnil/audio-interface-compare-site/pull/85), [#86](https://github.com/semnil/audio-interface-compare-site/pull/86), [#87](https://github.com/semnil/audio-interface-compare-site/pull/87), [#88](https://github.com/semnil/audio-interface-compare-site/pull/88) (2026-11)
+- [#107](https://github.com/semnil/audio-interface-compare-site/pull/107) (2026-12)

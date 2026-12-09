@@ -16,7 +16,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = join(__dirname, "..", "data", "audio_interfaces.xlsx");
 
 // Products removed as discontinued or merged duplicates ("Brand Model"). Rewritten for each cycle
-const REMOVALS = new Set([]);
+const REMOVALS = new Set([
+  // Removed on 2026-12-10 (approved by the operator)
+  "TASCAM MiNiSTUDIO CREATOR US-42B", // tascam.jp/jp/product/us-42 lists 「MiNiSTUDIO CREATOR US-42B(生産完了)」 (discontinued)
+]);
 
 // Turns cell values of added rows into numbers. new-rows JSON tends to hold every value as a string, and written
 // as is, the reference price, I/O counts, sample rate, etc. become text cells instead of numbers. Only purely numeric

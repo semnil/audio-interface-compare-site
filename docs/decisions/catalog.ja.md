@@ -11,6 +11,7 @@
 - [#7](https://github.com/semnil/audio-interface-compare-site/pull/7) (2026-07) — 「Catalog policy decisions」
 - [#56](https://github.com/semnil/audio-interface-compare-site/pull/56) (2026-10) — 見送った製品と、載せなかった製品
 - [#84](https://github.com/semnil/audio-interface-compare-site/pull/84) (2026-11) — 載せなかった製品
+- [#107](https://github.com/semnil/audio-interface-compare-site/pull/107) (2026-12) — 見送った製品と、載せなかった製品
 
 上の pull request の外で決めたもの: Radial SW8-USB と USB-Pro は、USB の音声を再生にだけ使うので載せない (2026-11-05)。
 
@@ -30,3 +31,4 @@
 
 - [#56](https://github.com/semnil/audio-interface-compare-site/pull/56)・[#57](https://github.com/semnil/audio-interface-compare-site/pull/57)・[#58](https://github.com/semnil/audio-interface-compare-site/pull/58) (2026-10)
 - [#84](https://github.com/semnil/audio-interface-compare-site/pull/84)・[#85](https://github.com/semnil/audio-interface-compare-site/pull/85)・[#86](https://github.com/semnil/audio-interface-compare-site/pull/86)・[#87](https://github.com/semnil/audio-interface-compare-site/pull/87)・[#88](https://github.com/semnil/audio-interface-compare-site/pull/88) (2026-11)
+- [#107](https://github.com/semnil/audio-interface-compare-site/pull/107) (2026-12)
