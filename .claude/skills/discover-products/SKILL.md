@@ -77,7 +77,7 @@ Match all batches' new_candidates against catalog-by-brand.json to exclude notat
 
 ### 4. Spec collection (parallel agents)
 
-Collect only the approved models in parallel, a few models per batch. Elements that must be included in the prompt:
+Collect only the approved models in parallel, a few models per batch. When run from the update-data skill, the models are those proposed for listing, collected before the operator's decision, which that skill asks in its stage 5. Elements that must be included in the prompt:
 
 - No delegation (same as step 1)
 - Row JSON keys = exact matches of the xlsx header names. Generate the header list from COLUMNS in `src/build.js`, the authoritative contract, and pass it (do not reimplement reading the xlsx):
@@ -98,7 +98,7 @@ Verification compares rows with the product pages, which mostly state channel co
 
 ### 5. Applying the row additions (requires the operator's consent)
 
-Concatenate all batches' row JSON into one file, present the content (models and main values) to the operator and get consent before applying:
+Concatenate all batches' row JSON into one file, present the content (models and main values) to the operator and get consent before applying. When run from the update-data skill, the rows are staged in that cycle's worktree without asking, and the consent is asked in its stage 5, before the committed xlsx changes:
 
 ```bash
 # Rewrite REMOVALS in tools/apply-product-changes.js for each cycle (empty if only adding. Do not reuse leftovers from the previous cycle)

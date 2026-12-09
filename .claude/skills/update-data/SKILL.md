@@ -21,7 +21,7 @@ One run of this skill is one update cycle, from the official sites to the merged
 
 - The operator's request that starts this skill is the instruction to commit, push, open the pull request of this cycle and merge it once its review is closed (stage 7). It covers this cycle's pull request only; the next cycle needs the operator's request again.
 - It does not cover the decisions the skills leave to the operator: which models to list, which to remove, which values to correct and which links to write. Those are asked once, in stage 5, and nothing reaches the committed xlsx before the operator answers.
-- Before stage 5 the only write to the xlsx is the staging of the proposed new rows in the cycle's worktree (stage 2c), which verification needs (`tools/verify/export-products.js` reads `data/audio_interfaces.xlsx`). It is not committed, and stage 6 rebuilds the xlsx from the committed one.
+- Before stage 5 the only write to the xlsx is the staging of the proposed new rows in the cycle's worktree (stage 2), which verification needs (`tools/verify/export-products.js` reads `data/audio_interfaces.xlsx`). It is not committed, and stage 6 rebuilds the xlsx from the committed one.
 
 ## Stage 0: Preparing the cycle
 
@@ -44,7 +44,9 @@ Brands that could not be fetched stay "unconfirmed" (discover-products Prohibiti
 
 ## Stage 2: Collecting and staging the new rows
 
-1. Follow discover-products step 4 for the models proposed for listing, and step 4b for the mixers and other rows with many jacks. Write the rows to `cycle-<date>/new-rows.json`.
+In this cycle the two operator steps of discover-products move to stage 5: the listing decision of its step 3 (specs are collected for the models proposed for listing, before the decision) and the consent of its step 5 (the rows are staged in the cycle's worktree only; the committed xlsx changes in stage 6, after the answer).
+
+1. Follow discover-products step 4 for the models proposed for listing, and step 4b for the mixers and other rows with many jacks. Write the rows to `cycle-<date>/new-rows.json`. Leave `Measurement Reports` blank in them: stage 4 collects the links of the new rows with all the others, so that they reach stage 5 as changes.
 2. Set `REMOVALS` in `tools/apply-product-changes.js` to empty for the staging (removals are applied in stage 6, and leftovers of an earlier cycle are not reused).
 3. Stage the rows: `node tools/apply-product-changes.js tools/discover/work/cycle-<date>/new-rows.json` (dry-run), check that it adds exactly the proposed models, then run it again with `--apply`. Then `npm run build` (the slug collision fail-fast).
 
@@ -63,7 +65,10 @@ Skip stage 2 and stage 3 when no model is proposed for listing.
 Follow collect-measurements, with every row of `rows-full.json` as a target instead of the default gap-fill (when stages 2 and 3 were skipped, run `node tools/verify/export-products.js` first, so that `rows-full.json` is current):
 
 - Give each agent the current `Measurement Reports` cell of each of its models. It searches for sources that fit the scope and priority of collect-measurements, and keeps the existing links unless it opened one and found it dead or without measurement data (then it says so in `notes`, with what it saw).
+- The cell before is the one in `rows-full.json`: the committed cell for an existing row, blank for a new row (stage 2).
 - `tools/update-xlsx.js` replaces the whole cell, so a model whose cell changes goes into the result with its complete new list of links, the kept ones included. A model whose cell does not change is left out of the result.
+- `tools/update-xlsx.js` skips a model with an empty list of links, so a model whose every link goes is not put in the result: list it in `cycle-<date>/clear-links.json` (product, current cell, reason), which stage 6 blanks with `tools/verify/apply-corrections.js`.
+- When no model's cell changes, skip the dry-run below and step 4 of stage 6: `tools/update-xlsx.js` stops with `No products found in result JSON` on an empty result.
 - Keep the batches few and small enough that the session's WebSearch budget lasts (collect-measurements "Collection"). Write each batch to `tools/measurements/work/cycle-<date>/collect-<batch>.json` and the combined result to `cycle-<date>/collect-result.json`.
 - Run `node tools/update-xlsx.js tools/measurements/work/cycle-<date>/collect-result.json` (dry-run) and resolve every `UNMATCHED` entry before stage 5.
 
@@ -74,7 +79,7 @@ Write `tools/discover/work/cycle-<date>/review.md` with one section per kind of 
 1. **New models to list**: brand / model / category / product URL / main values (I/O, sample rate, price) / the evidence of shipping, and for each row the corrections proposed in stage 3 (column / staged value → proposed value / quoted official text)
 2. **Found but not proposed**: brand / model / why it is not proposed / the evidence. An approval here lists the model in the next cycle (recorded in the candidate review); it is not collected in this cycle unless the operator asks for it
 3. **Removals**: brand / model / official URL / quoted text. Then the watch-only models, marked as not proposed
-4. **Measurement links**: model / before → after / source / `verification` (`direct` or `indirect` with its grounds). Removed links with the reason
+4. **Measurement links**: model / before → after / source / `verification` (`direct` or `indirect` with its grounds), the new rows included. Removed links with the reason, and the models of `clear-links.json`
 5. **Carried over and unconfirmed**: contested rows of earlier cycles, brands that could not be fetched, models whose verification failed
 
 Then ask one question that waits for the answer, with the choices "apply everything as proposed" and "apply with exceptions". Read exceptions the way verify-products "Running the operator's review" reads feedback (「機種 列: 値」 changes a proposed value, a value equal to the current cell keeps it, 「削除」 or 「生産終了」 adds a removal). When the answer adds work that needs another fetch or verification (a model from section 2 to list now, a new removal without evidence), do that work, add its result to `review.md` and ask again; otherwise do not ask a second time.
@@ -85,8 +90,8 @@ In the worktree:
 
 1. Record the decisions in `tools/discover/work/cycle-<date>/candidate-review.json` (listed / kept out / deferred, with the reason), which step 1 of the next cycle reads.
 2. Restore the committed xlsx: `git -C <worktree> restore data/audio_interfaces.xlsx` (it drops the staging of stage 2).
-3. Fold the approved corrections of the new rows into `new-rows.json` and drop the rows the operator did not approve. Set `REMOVALS` in `tools/apply-product-changes.js` to the approved removals, each with a comment giving the date, the official source and the quoted reason (as the earlier cycles did). Run `node tools/apply-product-changes.js tools/discover/work/cycle-<date>/new-rows.json` (dry-run), check that it removes and adds exactly the approved models, then run it with `--apply`.
-4. Run `node tools/update-xlsx.js tools/measurements/work/cycle-<date>/collect-result.json` (dry-run) with the approved links only and without the models removed in step 3 (they would come out as `UNMATCHED`), check the preview against the approval, then run it with `--apply`.
+3. Fold the approved corrections of the new rows into `new-rows.json` and drop the rows the operator did not approve. Set `REMOVALS` in `tools/apply-product-changes.js` to the approved removals, each with a comment giving the date, the official source and the quoted reason (as the earlier cycles did). Run `node tools/apply-product-changes.js tools/discover/work/cycle-<date>/new-rows.json` (dry-run), check that it removes and adds exactly the approved models, then run it with `--apply`. When the cycle neither removes nor adds a model, skip this step; when it only removes, pass a file that holds an empty array (`[]`) as the new-rows JSON.
+4. Run `node tools/update-xlsx.js tools/measurements/work/cycle-<date>/collect-result.json` (dry-run) with the approved links only and without the models removed in step 3 (they would come out as `UNMATCHED`), check the preview against the approval, then run it with `--apply`. Then blank the approved models of `clear-links.json`: run `node tools/verify/export-products.js` for the current idx, write entries `{ idx, brand, model, column: "Measurement Reports", current, proposed: "" }`, and run `node tools/verify/apply-corrections.js <that file>` (dry-run), then with `--apply`.
 5. Append the "no change" decisions to `tools/verify/work/known-holds.json` (verify-products "Examining discrepancies and resolving questions").
 6. `node tools/verify/export-products.js`. Rows whose staged values were corrected lose their result and come back in `nextIds`: verify those ids again (stage 1 of verify-products only) and run `validate-results.js`. A new high-confidence mismatch on an approved value is reported to the operator before going on; anything else does not stop the cycle.
 7. `npm run build` and `npm test`, with their exit codes read from the log files (not through a pipe). A failure is fixed or reported; the cycle does not go on with a red test.
@@ -97,7 +102,7 @@ In the worktree:
 2. Open the pull request with the pr-review-loop skill. It hands the pull request to the codex-pr-review skill; fix what that review finds that is real, as that skill says.
 3. Merge once the Codex review is closed (no open finding left) and the head commit is the one it reviewed: `gh pr merge <number> --merge --auto --match-head-commit <sha>` (it merges when the required checks pass), then confirm with `gh pr view <number> --json state,mergedAt`. A required check that fails is fixed on the branch, and the review of that fix goes through codex-pr-review again before the merge.
 4. After the merge, check the run of `build-deploy.yml` that the merge started (`gh run list --workflow build-deploy.yml --branch main --limit 1`) and report its result with the site's URL.
-5. Clean up, as verify-products "Running a cycle in a git worktree" says for `tools/verify/work/`; copy the worktree's `tools/discover/work/cycle-<date>/` and `tools/measurements/work/cycle-<date>/` into the main checkout with `cp -Rp`; run `git pull --ff-only` on `main` in the main checkout; then remove the worktree and the local branch.
+5. Clean up, in this order: run `git pull --ff-only` on `main` in the main checkout, so that it holds the merged xlsx (the worktree's verification results hold for that xlsx; processed against the xlsx from before the merge, `export-products.js` retires the result of every row the cycle changed); bring `tools/verify/work/` back as verify-products "Running a cycle in a git worktree" says; copy the worktree's `tools/discover/work/cycle-<date>/` and `tools/measurements/work/cycle-<date>/` into the main checkout with `cp -Rp`; then remove the worktree and the local branch.
 
 ## Report
 
