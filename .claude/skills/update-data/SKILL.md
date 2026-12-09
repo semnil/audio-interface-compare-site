@@ -1,0 +1,111 @@
+---
+name: update-data
+description: Runs the whole data update of data/audio_interfaces.xlsx as one cycle — detects new and discontinued products, collects and verifies the specs of the added models only, collects Measurement Reports links for every model, asks the operator once for every decision of the cycle, then applies them, opens the pull request, has it reviewed and merges it. Always use this skill for a request to update the catalog's data as a whole, such as 「データを更新」 (update the data), 「データ更新」 (data update), 「カタログを更新」 (update the catalog), 「製品データを最新にして」 (bring the product data up to date) or 「定期更新を回して」 (run the periodic update). A request for one part only — detecting new products (discover-products), verifying specs (verify-products) or collecting measurement links (collect-measurements) — goes to that skill instead; this skill runs those three as its stages.
+---
+
+# Running the data update cycle
+
+One run of this skill is one update cycle, from the official sites to the merged pull request. It chains the three operational skills and adds nothing to their rules: where a stage below says "follow", read that skill's section and keep its rules, prompts and prohibitions.
+
+| Stage | What it does | Rules from |
+|---|---|---|
+| 1 | Detect new and discontinued products | discover-products steps 0–2c |
+| 2 | Collect the specs of the proposed new models and stage them | discover-products steps 4, 4b, 5 |
+| 3 | Verify the added models only | verify-products |
+| 4 | Collect Measurement Reports links for every model | collect-measurements |
+| 5 | Ask the operator once | this skill |
+| 6 | Apply, build and test | the three skills |
+| 7 | Pull request, review, merge, cleanup | this skill |
+
+## What the trigger authorizes
+
+- The operator's request that starts this skill is the instruction to commit, push, open the pull request of this cycle and merge it once its review is closed (stage 7). It covers this cycle's pull request only; the next cycle needs the operator's request again.
+- It does not cover the decisions the skills leave to the operator: which models to list, which to remove, which values to correct and which links to write. Those are asked once, in stage 5, and nothing reaches the committed xlsx before the operator answers.
+- Before stage 5 the only write to the xlsx is the staging of the proposed new rows in the cycle's worktree (stage 2c), which verification needs (`tools/verify/export-products.js` reads `data/audio_interfaces.xlsx`). It is not committed, and stage 6 rebuilds the xlsx from the committed one.
+
+## Stage 0: Preparing the cycle
+
+1. In the main checkout, confirm that `main` is clean and equal to `origin/main` (`git fetch`, `git status`, `git rev-parse main origin/main`), and that no open pull request changes `data/audio_interfaces.xlsx` (`gh pr list --state open --json number,files`). Stop and report when one of these does not hold.
+2. In the main checkout, run `node tools/verify/validate-results.js`. When `missingIds` is not empty, an earlier verification cycle was left unfinished: report it and stop, because this cycle verifies only the rows it adds.
+3. Create the worktree and its branch from `origin/main`: `git worktree add -b data/update-<YYYY-MM-DD> ../aics-update-<YYYY-MM-DD> origin/main`, then `npm ci` in it.
+4. Copy the work areas into the worktree with the file times kept (`cp -Rp`): the main checkout's `tools/verify/work/`, `tools/discover/work/` and `tools/measurements/work/`. The verification results and known holds live only there (verify-products "Running a cycle in a git worktree"), and the candidate review of the previous cycle is in `tools/discover/work/`.
+5. Put this cycle's files in `tools/discover/work/cycle-<YYYY-MM-DD>/` and `tools/measurements/work/cycle-<YYYY-MM-DD>/` of the worktree. Every command of the cycle names the worktree (`cd <worktree> && …`, `git -C <worktree>`); the session stays in the main checkout.
+
+## Stage 1: Detecting new and discontinued products
+
+Follow discover-products steps 0, 1, 2, 2b and 2c. Then sort what they found into four lists, written to `cycle-<date>/candidates.json`:
+
+- **Proposed for listing**: in scope and with strong evidence of shipping (discover-products step 2c)
+- **For the operator's decision**: everything else that was found — pro Dante/MADI/AVB/converter/PCIe-class gear, pre-order or announced only, `unknown` status, unsure scope. Specs are not collected for these in this cycle
+- **Proposed for removal**: listed models with strong evidence of discontinuation (an official 301/404 or redirect to a successor, a discontinued notice, the official discontinued or EOL list, a distributor's price list or announcement), each with the official URL and the quoted text
+- **Watch only**: listed models with weak evidence (sold out, "notify me", missing from one category page). Not proposed; shown so the operator sees them
+
+Brands that could not be fetched stay "unconfirmed" (discover-products Prohibitions) and are listed as such in stage 5.
+
+## Stage 2: Collecting and staging the new rows
+
+1. Follow discover-products step 4 for the models proposed for listing, and step 4b for the mixers and other rows with many jacks. Write the rows to `cycle-<date>/new-rows.json`.
+2. Set `REMOVALS` in `tools/apply-product-changes.js` to empty for the staging (removals are applied in stage 6, and leftovers of an earlier cycle are not reused).
+3. Stage the rows: `node tools/apply-product-changes.js tools/discover/work/cycle-<date>/new-rows.json` (dry-run), check that it adds exactly the proposed models, then run it again with `--apply`. Then `npm run build` (the slug collision fail-fast).
+
+Skip stage 2 and stage 3 when no model is proposed for listing.
+
+## Stage 3: Verifying the added models only
+
+1. `node tools/verify/export-products.js`, then take the idx of the staged rows from `tools/verify/work/rows-full.json` by Brand + Model. Those idx are the ids of this stage, whatever `nextIds` holds.
+2. Run stage 1 of verify-products with those ids, then `validate-results.js` until none of them is missing (verify-products "Running verification" and "Handling interruptions and failures"; the copy of the workflow script under the main checkout's `tools/discover/work/` is described in "Running a cycle in a git worktree").
+3. Move what an earlier cycle left in `work/rechecks/` to a dated archive folder, run `export-contested.js`, and run stage 2 of verify-products (`recheck-workflow.js`) with the ids of `contested-index.json` that are rows of this cycle. Ids of other rows in that index are leftovers of an earlier cycle: do not recheck them here, and list them in stage 5 as carried over.
+4. Run `partition-rechecks.js`. `xlsx_correct` is held automatically, as in verify-products; the `page_correct` and `judgement_required` items of the added rows go to stage 5.
+5. Fold the jack recount of discover-products step 4b into the same list: a difference the recount found and you confirmed in the quoted manual text is a proposed correction for stage 5.
+
+## Stage 4: Collecting measurement links for every model
+
+Follow collect-measurements, with every row of `rows-full.json` as a target instead of the default gap-fill (when stages 2 and 3 were skipped, run `node tools/verify/export-products.js` first, so that `rows-full.json` is current):
+
+- Give each agent the current `Measurement Reports` cell of each of its models. It searches for sources that fit the scope and priority of collect-measurements, and keeps the existing links unless it opened one and found it dead or without measurement data (then it says so in `notes`, with what it saw).
+- `tools/update-xlsx.js` replaces the whole cell, so a model whose cell changes goes into the result with its complete new list of links, the kept ones included. A model whose cell does not change is left out of the result.
+- Keep the batches few and small enough that the session's WebSearch budget lasts (collect-measurements "Collection"). Write each batch to `tools/measurements/work/cycle-<date>/collect-<batch>.json` and the combined result to `cycle-<date>/collect-result.json`.
+- Run `node tools/update-xlsx.js tools/measurements/work/cycle-<date>/collect-result.json` (dry-run) and resolve every `UNMATCHED` entry before stage 5.
+
+## Stage 5: Asking the operator once
+
+Write `tools/discover/work/cycle-<date>/review.md` with one section per kind of decision, in this order, and send it to the operator:
+
+1. **New models to list**: brand / model / category / product URL / main values (I/O, sample rate, price) / the evidence of shipping, and for each row the corrections proposed in stage 3 (column / staged value → proposed value / quoted official text)
+2. **Found but not proposed**: brand / model / why it is not proposed / the evidence. An approval here lists the model in the next cycle (recorded in the candidate review); it is not collected in this cycle unless the operator asks for it
+3. **Removals**: brand / model / official URL / quoted text. Then the watch-only models, marked as not proposed
+4. **Measurement links**: model / before → after / source / `verification` (`direct` or `indirect` with its grounds). Removed links with the reason
+5. **Carried over and unconfirmed**: contested rows of earlier cycles, brands that could not be fetched, models whose verification failed
+
+Then ask one question that waits for the answer, with the choices "apply everything as proposed" and "apply with exceptions". Read exceptions the way verify-products "Running the operator's review" reads feedback (「機種 列: 値」 changes a proposed value, a value equal to the current cell keeps it, 「削除」 or 「生産終了」 adds a removal). When the answer adds work that needs another fetch or verification (a model from section 2 to list now, a new removal without evidence), do that work, add its result to `review.md` and ask again; otherwise do not ask a second time.
+
+## Stage 6: Applying, building and testing
+
+In the worktree:
+
+1. Record the decisions in `tools/discover/work/cycle-<date>/candidate-review.json` (listed / kept out / deferred, with the reason), which step 1 of the next cycle reads.
+2. Restore the committed xlsx: `git -C <worktree> restore data/audio_interfaces.xlsx` (it drops the staging of stage 2).
+3. Fold the approved corrections of the new rows into `new-rows.json` and drop the rows the operator did not approve. Set `REMOVALS` in `tools/apply-product-changes.js` to the approved removals, each with a comment giving the date, the official source and the quoted reason (as the earlier cycles did). Run `node tools/apply-product-changes.js tools/discover/work/cycle-<date>/new-rows.json` (dry-run), check that it removes and adds exactly the approved models, then run it with `--apply`.
+4. Run `node tools/update-xlsx.js tools/measurements/work/cycle-<date>/collect-result.json` (dry-run) with the approved links only and without the models removed in step 3 (they would come out as `UNMATCHED`), check the preview against the approval, then run it with `--apply`.
+5. Append the "no change" decisions to `tools/verify/work/known-holds.json` (verify-products "Examining discrepancies and resolving questions").
+6. `node tools/verify/export-products.js`. Rows whose staged values were corrected lose their result and come back in `nextIds`: verify those ids again (stage 1 of verify-products only) and run `validate-results.js`. A new high-confidence mismatch on an approved value is reported to the operator before going on; anything else does not stop the cycle.
+7. `npm run build` and `npm test`, with their exit codes read from the log files (not through a pipe). A failure is fixed or reported; the cycle does not go on with a red test.
+
+## Stage 7: Pull request, review, merge and cleanup
+
+1. Commit in meaning units, with paths named (never `git add -A`), in the style of the earlier data commits (`feat: add N products and remove the discontinued …`, a separate commit for the measurement links, another for `REMOVALS` when it is not part of the first). The body names the official sources of the removals.
+2. Open the pull request with the pr-review-loop skill. It hands the pull request to the codex-pr-review skill; fix what that review finds that is real, as that skill says.
+3. Merge once the Codex review is closed (no open finding left) and the head commit is the one it reviewed: `gh pr merge <number> --merge --auto --match-head-commit <sha>` (it merges when the required checks pass), then confirm with `gh pr view <number> --json state,mergedAt`. A required check that fails is fixed on the branch, and the review of that fix goes through codex-pr-review again before the merge.
+4. After the merge, check the run of `build-deploy.yml` that the merge started (`gh run list --workflow build-deploy.yml --branch main --limit 1`) and report its result with the site's URL.
+5. Clean up, as verify-products "Running a cycle in a git worktree" says for `tools/verify/work/`; copy the worktree's `tools/discover/work/cycle-<date>/` and `tools/measurements/work/cycle-<date>/` into the main checkout with `cp -Rp`; run `git pull --ff-only` on `main` in the main checkout; then remove the worktree and the local branch.
+
+## Report
+
+At the end, report: the models added and removed, the corrected values, the number of models whose measurement links changed, what was carried over or left unconfirmed, the pull request, its merge, and the deploy run.
+
+## Prohibitions
+
+- Do not commit an xlsx that holds anything the operator has not approved in stage 5.
+- Do not merge before the Codex review is closed, and do not merge a head commit it did not review.
+- Do not verify rows other than the added ones in this cycle (a full verification is a request for verify-products).
+- Do not put the cycle's inputs, results or decisions in /tmp or a scratchpad; their place is the work areas above, which go back to the main checkout in stage 7.

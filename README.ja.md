@@ -51,7 +51,7 @@ npm test
 
 - `tools/verify/` — 全製品のスペックを公式製品ページと照合する ([tools/verify/README.ja.md](tools/verify/README.ja.md))
 - `tools/*.js` — スプレッドシートの行の追加・削除、列の追加、Measurement Reports 列の書き込みを行うスクリプト
-- `.claude/skills/` — 未収録製品の発見 (`discover-products`)・照合の実行 (`verify-products`)・測定レポートの収集 (`collect-measurements`) を行う Claude Code のスキル
+- `.claude/skills/` — データの更新をマージまで一通り回す (`update-data`)・未収録製品の発見 (`discover-products`)・照合の実行 (`verify-products`)・測定レポートの収集 (`collect-measurements`) を行う Claude Code のスキル
 
 ## デプロイ
 

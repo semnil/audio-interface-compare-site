@@ -28,7 +28,7 @@ flowchart LR
   root --> pkg["package.json<br>Node >=18, dependencies: exceljs, @napi-rs/canvas (og:image generation)"]
   root --> xlsx["data/audio_interfaces.xlsx<br>Spec data (the source. Final column = Measurement Reports)"]
   root --> buildJs["src/build.js<br>Build script (generates JSON, static HTML, compare.js and og images from the xlsx)"]
-  root --> skills[".claude/skills/<br>Operational skills (verify-products: spec verification, discover-products: new product detection, collect-measurements: Measurement Reports collection. *-workspace/ is outside git)"]
+  root --> skills[".claude/skills/<br>Operational skills (update-data: the whole data update cycle through the merge, verify-products: spec verification, discover-products: new product detection, collect-measurements: Measurement Reports collection. *-workspace/ is outside git)"]
   root --> tools["tools/<br>xlsx migration scripts (apply-product-changes.js: adding/removing rows, update-xlsx.js: appending Measurement Reports, add-rca-columns.js: adding the RCA columns)"]
   tools --> verify["verify/<br>Automatic product spec verification pipeline (see README.md / README.ja.md. work/ is outside git)"]
   tools --> discover["discover/work/<br>Work area of new product detection (catalog audit) (outside git. Procedure in .claude/skills/discover-products)"]
@@ -117,6 +117,7 @@ flowchart LR
 
 ### Product catalog / data updates
 - What is listed: current IFs + USB/streaming mixers + streaming devices. **Pro Dante/MADI/AVB/converter/PCIe-class gear is deliberately kept to a minimum** (Focusrite Red/RedNet, RME Digiface/M-32/HDSPe, the Lynx Aurora matrix, Ferrofish, MOTU AVB, etc. are not listed)
+- A request to update the data as a whole (「データを更新」) is operated with the update-data skill: it detects new and discontinued products, verifies the added models only, collects the Measurement Reports links of every model, asks the operator once for every listing, removal, correction and link of the cycle, then applies them and opens, has reviewed and merges the pull request. The operator's request is the instruction to merge that cycle's pull request; it does not carry over to the next cycle
 - Detecting new products (finding unlisted models → collecting specs → adding rows → connecting to verification → collecting measurement reports) is operated with the discover-products skill (work area tools/discover/work/)
 - Removing a model (discontinued) is done only after confirming the evidence (any of: a 301/404 of the official page, a discontinued notice, the official discontinued list, a distributor's price list/announcement + the operator's consent)
 - Unpublished measurements (DR/THD+N/EIN) are left blank (never filled in by guessing)
