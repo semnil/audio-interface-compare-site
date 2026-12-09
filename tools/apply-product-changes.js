@@ -15,10 +15,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = join(__dirname, "..", "data", "audio_interfaces.xlsx");
 
 // Products removed as discontinued or merged duplicates ("Brand Model"). Rewritten for each cycle
-const REMOVALS = new Set([
-  // Removed on 2026-11-04 (approved by the operator)
-  "Apogee Jam+", // apogeedigital.com/legacy-and-obsolete-products/ lists Jam+ under "EOL Products"
-]);
+const REMOVALS = new Set([]);
 
 // Turns cell values of added rows into numbers. new-rows JSON tends to hold every value as a string, and written
 // as is, the reference price, I/O counts, sample rate, etc. become text cells instead of numbers. Only purely numeric
