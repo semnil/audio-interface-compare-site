@@ -1,7 +1,8 @@
 /**
  * apply-product-changes.js — applies product row removals + additions to the xlsx in one pass
  *
- * usage: node tools/apply-product-changes.js <new-rows-json-path>
+ * usage: node tools/apply-product-changes.js <new-rows-json-path> [--apply]
+ * Without --apply it is a dry-run: it prints what it would remove and add, and writes nothing.
  * new-rows JSON is an array of {Header:value} objects (keys match the xlsx header names).
  * Removals are listed in REMOVALS as "Brand Model" (rewritten for each cycle; empty when only adding).
  * Reads the existing rows → excludes the removals → appends the new rows → sorts by Brand, Model → rewrites the data area.
@@ -32,9 +33,10 @@ function coerceNumericCells(row) {
   return out;
 }
 
-const newRowsPath = process.argv[2];
+const apply = process.argv.includes("--apply");
+const newRowsPath = process.argv.slice(2).find((a) => !a.startsWith("--"));
 if (!newRowsPath) {
-  console.error("usage: node tools/apply-product-changes.js <new-rows-json-path>");
+  console.error("usage: node tools/apply-product-changes.js <new-rows-json-path> [--apply]");
   process.exit(1);
 }
 const newRows = JSON.parse(readFileSync(newRowsPath, "utf8"));
@@ -105,14 +107,21 @@ for (const o of combined) {
   ws.addRow(values);
 }
 
-await wb.xlsx.writeFile(DATA_FILE);
-
 console.log(`Headers: ${headerNames.length} columns`);
 console.log(`Existing rows: ${beforeCount}`);
 console.log(`Removed: ${removedCount} (expected ${REMOVALS.size})`);
+for (const o of existing) if (REMOVALS.has(`${o.Brand} ${o.Model}`)) console.log(`  - ${o.Brand} ${o.Model}`);
 console.log(`Added: ${added.length} (from ${newRows.length} supplied)`);
+for (const o of added) console.log(`  + ${o.Brand} ${o.Model}`);
 console.log(`Final rows: ${combined.length}`);
 if (removedCount !== REMOVALS.size) {
   const foundKeys = new Set(existing.map((o) => `${o.Brand} ${o.Model}`));
   for (const r of REMOVALS) if (!foundKeys.has(r)) console.warn(`  removal not found in sheet: ${r}`);
+}
+
+if (!apply) {
+  console.log("Dry-run: nothing written. Pass --apply to write data/audio_interfaces.xlsx.");
+} else {
+  await wb.xlsx.writeFile(DATA_FILE);
+  console.log("Written: data/audio_interfaces.xlsx");
 }

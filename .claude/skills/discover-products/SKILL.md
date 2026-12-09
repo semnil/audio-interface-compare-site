@@ -102,7 +102,8 @@ Concatenate all batches' row JSON into one file, present the content (models and
 
 ```bash
 # Rewrite REMOVALS in tools/apply-product-changes.js for each cycle (empty if only adding. Do not reuse leftovers from the previous cycle)
-node tools/apply-product-changes.js tools/discover/work/new-rows.json
+node tools/apply-product-changes.js tools/discover/work/new-rows.json          # dry-run: lists the rows it would remove and add
+node tools/apply-product-changes.js tools/discover/work/new-rows.json --apply  # writes the xlsx
 npm run build     # check the slug collision fail-fast and the page count (O(n) in the number of products)
 ```
 
