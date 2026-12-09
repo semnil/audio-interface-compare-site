@@ -21,7 +21,7 @@ Decided outside those pull requests: Radial SW8-USB and USB-Pro take USB audio f
 
 ## A data update runs as one cycle with one question
 
-- **Decision** (2026-12-09): a request to update the data as a whole runs the update-data skill. It detects new and discontinued products, verifies the added models only, collects the Measurement Reports links of every model, and asks the operator once for every listing, removal, correction and link of the cycle; after the answer it applies them and opens the pull request, which is merged once its Codex review is closed. The operator's request is the instruction to merge that cycle's pull request.
+- **Decision** (2026-12-09): a request to update the data as a whole runs the update-data skill. It detects new and discontinued products, verifies the added models only, collects the Measurement Reports links of every model, and asks the operator once for every listing, removal, correction and link of the cycle; after the answer it applies them and opens the pull request, which is merged once its Codex review is closed. The operator's request is the instruction to merge that cycle's pull request ([#106](https://github.com/semnil/audio-interface-compare-site/pull/106)).
 - **Alternatives turned down**: deciding the listings, removals and corrections by rules written in the skill with no question, which merges and deploys rows nobody has looked at; applying the items with strong evidence without a question and asking only about the unsure ones.
 
 ## Row decisions of the catalog audits
