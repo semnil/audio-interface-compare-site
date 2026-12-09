@@ -19,6 +19,11 @@ Decided outside those pull requests: Radial SW8-USB and USB-Pro take USB audio f
 - **Decision** (2026-09-30): the stage 2 prompt (`tools/verify/recheck-workflow.js`) keeps its ladder — WebFetch, curl, headless Chrome `--dump-dom`, and the Wayback Machine copy of the same official URL when every official site fails. It does not take the rungs `c2` to `c4` of stage 1 (`tools/verify/workflow.js`: the reader proxy, the direct fetch of official PDFs and the screenshot). The difference between the two stages is not a gap to close.
 - **Background**: decided when [#55](https://github.com/semnil/audio-interface-compare-site/pull/55) settled how the output of the reader proxy is treated in stage 1.
 
+## A data update runs as one cycle with one question
+
+- **Decision** (2026-12-09): a request to update the data as a whole runs the update-data skill. It detects new and discontinued products, verifies the added models only, collects the Measurement Reports links of every model, and asks the operator once for every listing, removal, correction and link of the cycle; after the answer it applies them and opens the pull request, which is merged once its Codex review is closed. The operator's request is the instruction to merge that cycle's pull request ([#106](https://github.com/semnil/audio-interface-compare-site/pull/106)).
+- **Alternatives turned down**: deciding the listings, removals and corrections by rules written in the skill with no question, which merges and deploys rows nobody has looked at; applying the items with strong evidence without a question and asking only about the unsure ones.
+
 ## Row decisions of the catalog audits
 
 The counting rules are in "Cell format conventions" of the verify-products skill. The decisions on particular rows, with the official sources behind them, are in the pull requests that changed the rows:

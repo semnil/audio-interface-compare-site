@@ -51,7 +51,7 @@ The tests use `node:test`. The workflow checks parse YAML with [yq](https://gith
 
 - `tools/verify/` — verifies every product's specs against its official product page ([tools/verify/README.md](tools/verify/README.md))
 - `tools/*.js` — scripts that add or remove spreadsheet rows, add columns, and write the Measurement Reports column
-- `.claude/skills/` — Claude Code skills for finding unlisted products (`discover-products`), running the verification (`verify-products`) and collecting measurement reports (`collect-measurements`)
+- `.claude/skills/` — Claude Code skills for running the whole data update through the merged pull request (`update-data`), finding unlisted products (`discover-products`), running the verification (`verify-products`) and collecting measurement reports (`collect-measurements`)
 
 ## Deployment
 
