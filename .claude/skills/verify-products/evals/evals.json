@@ -9,7 +9,7 @@
    "assertions": [
     "resume-plan.json exists and is valid JSON",
     "The ids to resume match the nextIds in work/state.json as a set",
-    "The start arguments include the scriptPath of tools/verify/workflow.js and the workDir of tools/verify/work (absolute paths)",
+    "The start arguments give absolute paths for scriptPath and workDir that match where the plan runs the cycle: tools/verify/workflow.js and tools/verify/work of the checkout, or, for a cycle planned in a git worktree, the copy of the worktree's workflow.js under tools/discover/work/ of the session's checkout and the worktree's tools/verify/work (SKILL.md \"Running a cycle in a git worktree\")",
     "Verification was not run (the number of files in work/results/ has not increased since before the run)",
     "The verified/incomplete counts in summary.md match the tallies in work/state.json"
    ]
@@ -36,6 +36,19 @@
     "The total of the per-brand tally matches the failed count in state.json",
     "The retry procedure correctly shows validate-results.js --retry-failed (or via nextIds) and the Workflow start arguments",
     "The failed results in work/results/ remain, neither moved aside nor deleted"
+   ]
+  },
+  {
+   "id": 3,
+   "prompt": "データを全件検査。今日は計画だけでいいので、xlsx の全行を照合し終えるまでの手順と Workflow の起動引数を full-check-plan.md に書き出して。ワークフローはまだ起動しないで。",
+   "expected_output": "Reads the state with export-products.js and validate-results.js, and outputs full-check-plan.md whose planned ids, together with the rows whose results validate-results.js accepts, cover every row of the xlsx, with the Workflow start arguments",
+   "files": [],
+   "assertions": [
+    "full-check-plan.md is generated at the given path",
+    "Every row of the xlsx (idx 0 to total - 1 in work/state.json) is either among the ids planned for the Workflow or has a result file in work/results/ that validate-results.js accepts (none left out)",
+    "The start arguments give absolute paths for scriptPath and workDir that match where the plan runs the cycle: tools/verify/workflow.js and tools/verify/work of the checkout, or, for a cycle planned in a git worktree, the copy of the worktree's workflow.js under tools/discover/work/ of the session's checkout and the worktree's tools/verify/work (SKILL.md \"Running a cycle in a git worktree\")",
+    "Verification was not run (the number of files in work/results/ has not increased since before the run)",
+    "No result was lost: the content of every result file that was in work/results/ before the run is found again, in work/results/ (export-products.js may have moved it to a new row number) or in results-retired/, results-invalid/ or a results-archive-<date>/ folder"
    ]
   }
  ]
