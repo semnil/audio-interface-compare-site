@@ -1,8 +1,9 @@
 // tests/xlsx-main-output.test.js
 // Contract test for the Analog Main Output column of data/audio_interfaces.xlsx: it holds the main L/R pair (at most 2),
-// and every other analog line-level output, including extra speaker pairs and outputs of units without a dedicated
-// main pair, is counted in Analog Line Output (the cell format conventions of the verify-products skill). A row with
-// two or more line outputs and no main output is one of the listed exceptions.
+// and every other analog line-level output is counted in Analog Line Output, also on a monitor controller with several
+// speaker pairs and on a unit whose analog outputs are all alike with no dedicated main pair, where 2 of the outputs are
+// the main L/R pair (the cell format conventions of the verify-products skill). A row with two or more line outputs and
+// no main output is one of the listed exceptions.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { join, dirname } from "node:path";
