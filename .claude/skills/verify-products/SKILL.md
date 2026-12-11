@@ -71,7 +71,7 @@ node tools/verify/partition-rechecks.js  # outputs the verdict sorting + draft q
 
 ## Handling interruptions and failures
 
-- When the workflow ends with `aborted: true` (cut off after consecutive failures) or a usage-limit error, just "restart from validate → nextIds" after the limit lifts. No other recovery operation is needed
+- When a workflow ends with `aborted: true` (cut off after consecutive failures) or a usage-limit error, first read the `Last failure:` that ends the cut-off log line, and `agentErrors` in the return value: `input file missing` points at the `workDir` argument, and a thrown error other than a usage limit comes back on restart, so fix its cause before restarting. Then, after the limit lifts, restart the stage that was cut off by its own rule: stage 1 (`workflow.js`) from validate → nextIds, stage 2 (`recheck-workflow.js`) with the ids in contested-index.json minus those already in rechecks/. No other recovery operation is needed
 - When validate detects invalid files, check the cause (verifying a different row, a contradiction in the quoted value). Invalid files are moved to `results-invalid/` automatically and put into nextIds, so no individual treatment is needed
 - Remaining `failed` items are due to bot protection and are normal. Retry with `--include-partial` or by adding them to nextIds by hand; sites that still cannot be fetched stay failed and the report lists them in its "Could not be fetched / unverified" section
 

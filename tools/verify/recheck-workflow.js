@@ -69,7 +69,11 @@ log('Examining the contested items of ' + ids.length + ' models (parallelism ' +
 
 const done = []
 const agentFailed = []
+// The message of each error agent() threw. agent() returns null, with no reason, when the user skips
+// the agent or it dies on a terminal API error after retries; it throws on other errors.
+const agentErrors = []
 const inputMissing = []
+let lastFailure = ''
 let consecFail = 0
 let aborted = false
 let completed = 0
@@ -101,18 +105,25 @@ async function recheckOne(i) {
   const opts = { label: 'recheck-' + id, phase: 'Recheck', schema: SCHEMA }
   if (model) opts.model = model
   if (effort) opts.effort = effort
+  let thrown = null
   const r = await agent(prompt, opts)
     .then(x => x ?? null)
-    .catch(() => null)
+    .catch(e => { thrown = String(e?.message ?? e); return null })
 
   completed++
   if (r === null || r.notes === 'input file missing') {
-    if (r === null) agentFailed.push(i)
-    else inputMissing.push(i)
+    if (r === null) {
+      agentFailed.push(i)
+      if (thrown !== null) agentErrors.push({ idx: i, error: thrown })
+      lastFailure = thrown ?? 'agent returned null (skipped, or a terminal API error after retries)'
+    } else {
+      inputMissing.push(i)
+      lastFailure = 'input file missing'
+    }
     consecFail++
     if (consecFail >= maxConsecFail && !aborted) {
       aborted = true
-      log('Cutting off the ' + Math.max(0, ids.length - cursor) + ' items not yet started after ' + consecFail + ' consecutive failures in completion order (a usage limit or a wrong workDir setting is possible)')
+      log('Cutting off the ' + Math.max(0, ids.length - cursor) + ' items not yet started after ' + consecFail + ' consecutive failures in completion order (a usage limit or a wrong workDir setting is possible). Last failure: ' + lastFailure)
     }
   } else {
     consecFail = 0
@@ -135,6 +146,7 @@ return {
   doneCount: done.length,
   done,
   agentFailed,
+  agentErrors,
   inputMissing,
   aborted,
   next: 'Sort the verdicts with node tools/verify/partition-rechecks.js',
