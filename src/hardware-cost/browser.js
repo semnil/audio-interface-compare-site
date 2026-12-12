@@ -37,11 +37,11 @@ export function initHardwareCost(calculate, displayRows) {
       return { group, qty: Number(qty), part,
         cents: rate && scenario ? accepted.get(rate) : Number(cents) };
     });
-    const result = calculate(lines, scenario, Number(enclosureCents));
+    const result = calculate(lines, scenario, enclosureCents ? Number(enclosureCents) : null);
     const { rows, costs, total } = result;
     for (const node of all(".scenario")) node.hidden = !scenario;
     for (const node of all(".base")) node.hidden = scenario;
-    byId("total").textContent = money(total);
+    byId("total").textContent = rows.length ? money(total) : missing;
     region.classList.toggle("long-amounts", total >= 1000000);
     byId("count").textContent = rows.length + " / " + entries.size + (ja ? " 項目を算入" : " functions");
     if (scenario) byId("extra").textContent = money(total - Number(reference));

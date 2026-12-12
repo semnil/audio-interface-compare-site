@@ -34,3 +34,9 @@ test("hardware candidates retain competing sources and reject broken evidence an
   assert.equal(check(paths).candidates, 3);
   assert.throws(() => check([...paths, { ...shared, record: "io:rear", value: "front" }]), /cyclic/);
 });
+
+test("hardware research uses the workbook display types and excludes site assumptions", () => {
+  assert.equal(check([{ ...width, field: "Display Type", value: "OLED" }]).candidates, 1);
+  assert.throws(() => check([{ ...width, field: "Display Type", value: "Quote" }]), /invalid value/);
+  assert.throws(() => check([{ ...width, field: "Lifetime Units" }]), /unknown record or field/);
+});

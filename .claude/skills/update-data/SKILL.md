@@ -21,7 +21,7 @@ One run of this skill is one update cycle, from the official sites to the merged
 
 For a request limited to existing products' additional hardware fields, use discover-products step 4c and verify-products “Hardware-only verification” only. This does not authorize an update cycle, workbook write, pull request or merge.
 
-In a full cycle, collect hardware candidates for staged additions after stage 2 and audit them separately in stage 3. Reconcile brand/model keys in all four sheets for renames and removals. Include proposed changes, missing fields, conflicts and refusals at stage 5. Keep incomplete candidates outside the workbook. At stage 6 check that unrelated hardware rows, source hyperlinks and dates survive the first-sheet writers. Verify that a product with no hardware records has no estimate.
+A data update cycle does not collect hardware evidence or set assumptions. Reconcile Brand/Model keys across all five hardware sheets for renames and removals. Include the affected records in the operator review at stage 5. At stage 6 check that all other hardware records, links and dates survive the first-sheet writers. A product without hardware records keeps its ordinary page.
 
 ## What the trigger authorizes
 

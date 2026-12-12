@@ -24,19 +24,11 @@ const references = {
   ADAU1452: [908, "Audio DSP", "音声処理用 DSP"],
 };
 
-// Illustrative assumptions used only at build time. No production figures are known.
-const enclosureRates = {
-  "focusrite-scarlett-solo-4th-gen": { units: 100000, toolingUSD: 10000, centsPerCm2: 1 },
-  "focusrite-scarlett-4i4-4th-gen": { units: 30000, toolingUSD: 10000, centsPerCm2: 1 },
-  "yamaha-urx44v": { units: 10000, toolingUSD: 10000, centsPerCm2: 1 },
-  "focusrite-isa-c8x": { units: 1000, toolingUSD: 10000, centsPerCm2: 1 },
-};
-
-export function enclosureCost(d, rates = enclosureRates[d.slug]) {
-  if (!rates) throw new Error("Missing enclosure estimate for " + d.slug);
+export function enclosureCost(d, rates = d.enclosure) {
+  if (rates == null) return null;
   const { units, toolingUSD, centsPerCm2 } = rates;
-  if (!Number.isSafeInteger(units) || units < 1 || !Number.isSafeInteger(toolingUSD) || toolingUSD < 0 ||
-      !Number.isFinite(centsPerCm2) || centsPerCm2 < 0) throw new RangeError("Invalid enclosure rates");
+  if (!Number.isSafeInteger(units) || units < 1 || !Number.isFinite(toolingUSD) || toolingUSD < 0 ||
+      !Number.isFinite(centsPerCm2) || centsPerCm2 < 0) throw new RangeError("Invalid enclosure rates for " + d.slug);
   return Math.round(areas(d.size).shell * centsPerCm2) + Math.round(toolingUSD * 100 / units);
 }
 
@@ -49,6 +41,7 @@ export function items(d) {
   const { face } = areas(d.size);
   const lines = [];
   function add(group, qty, cents, label, part) {
+    if (qty === 0) return;
     if (!Object.hasOwn(groups, group) || !(Number.isFinite(qty) && qty > 0) ||
         !(Number.isSafeInteger(cents) && cents > 0)) throw new Error("Invalid cost line in " + d.slug);
     lines.push({ group, qty, cents, label, part });
@@ -69,23 +62,23 @@ export function items(d) {
   if (d.transformers) add("input", d.transformers, 4000, ["LL1538 transformer", "LL1538 トランス"]);
   if (d.clockPorts) add("conversion", d.clockPorts, 150, ["Word clock BNC socket", "機器間の同期用 BNC 端子"]);
   add("output", d.outputSockets, 100, ["Line and headphone sockets", "ラインとヘッドホンの端子"]);
-  add("digital", 1, 600, ["USB audio controller", "USB 音声の転送を担う制御回路"]);
+  if (d.usb) add("digital", 1, 600, ["USB audio controller", "USB 音声の転送を担う制御回路"]);
   add("digital", d.usb, 100, ["Data port and signal protection", "通信用端子と信号線の保護回路"]);
   if (d.extraDigital) add("digital", d.extraDigital, 150, ["Other data ports and interface circuits", "その他のデジタル端子と接続回路"]);
   add("control", 1, 150, ["Settings memory and control I/O", "設定の保存と操作信号の入出力"]);
-  const [panelRate, ...panelLabel] = {
+  const panel = {
     rings: [500, "Knobs, buttons and light rings", "つまみ・ボタン・光のリング"],
     meters: [1500, "Knobs, switches and meter panel", "つまみ・スイッチ・メーター部"],
     touch: [2500, "Touch panel and encoders", "タッチ画面とエンコーダー"],
   }[d.panel];
-  add("panel", 1, panelRate, panelLabel);
-  const [supplyRate, ...supplyLabel] = {
+  if (panel) add("panel", 1, panel[0], panel.slice(1));
+  const supply = {
     bus: [300, "USB power conversion and 48 V supply", "USB の電圧変換と 48 V 供給"],
     aux: [500, "Adapter, power inlet, regulation and 48 V supply", "アダプターと給電端子・電圧調整・48 V 供給"],
     mains: [2000, "Mains supply and DC regulation", "交流から直流への変換と電圧調整"],
     adapter: [1200, "External adapter and DC regulation", "外部アダプターと電圧調整"],
   }[d.supply];
-  add("power", 1, supplyRate, supplyLabel);
+  if (supply) add("power", 1, supply[0], supply.slice(1));
   add("wiring", face, 2, ["Board allowance per cm² of footprint", "底面積 1 cm² あたりの基板費"]);
   if (d.facts.record) add("record", 1, 200, ["Card socket and local circuitry", "カード端子と周辺回路"]);
   if (d.facts.video) add("video", 1, 1500, ["HDMI ports and capture circuitry", "HDMI 端子と映像取り込み回路"]);
@@ -103,13 +96,14 @@ export function calculate(lines, scenario, enclosureCents) {
     amounts[group] = (amounts[group] ?? 0) + cost;
     return cost;
   });
-  if (scenario) {
+  if (scenario && enclosureCents != null) {
     if (!Number.isSafeInteger(enclosureCents) || enclosureCents < 0) throw new RangeError("Invalid enclosure amount");
     amounts.enclosure = enclosureCents;
   }
   const rows = Object.entries(amounts).map(([key, value]) => ({ key, value }));
   const total = rows.reduce((sum, row) => sum + row.value, 0);
-  if (!Number.isSafeInteger(total) || total <= 0) throw new RangeError("Empty or invalid subtotal");
+  if (!Number.isSafeInteger(total) || total < 0) throw new RangeError("Invalid subtotal");
+  if (!total) return { total, rows: rows.map(r => ({ ...r, tenths: 0 })), costs };
   let spare = 1000;
   for (const r of rows) {
     r.tenths = Math.floor(r.value * 1000 / total);
@@ -127,7 +121,7 @@ export function displayRows(keys, { rows, total }) {
   ordered.sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || (b.tenths ?? 0) - (a.tenths ?? 0));
   let offset = 0;
   return ordered.map(row => {
-    const pct = 100 * (row.value ?? 0) / total;
+    const pct = total ? 100 * (row.value ?? 0) / total : 0;
     const result = { ...row, pct, offset };
     offset += pct;
     return result;

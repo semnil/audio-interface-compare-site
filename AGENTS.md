@@ -26,10 +26,13 @@ flowchart LR
   root --> decisions["docs/decisions/<br>Closed decisions and the alternatives turned down (site.md: the site and its documents, catalog.md: the catalog and its verification. English / Japanese)"]
   root --> gitignore[".gitignore<br>node_modules/, dist/, .claude/* (skills/ tracked, skills/*-workspace/ excluded), tools/{verify,discover,measurements}/work/, work/, product-page-verification-report.md"]
   root --> pkg["package.json<br>Node 20 || >=22, dependencies: exceljs, @napi-rs/canvas (og:image generation)"]
-  root --> xlsx["data/audio_interfaces.xlsx<br>Spec data (the source. Final column = Measurement Reports)"]
+  root --> xlsx["data/audio_interfaces.xlsx<br>Catalog (last column Measurement Reports) and five separate hardware sheets"]
   root --> buildJs["src/build.js<br>Build script (generates JSON, static HTML, compare.js and og images from the xlsx)"]
+  buildJs --> cost["src/hardware-cost/<br>Workbook validation, estimation, rendering and calculator"]
+  root --> costDocs["docs/hardware-*.md<br>Workbook columns and estimation method (English / Japanese)"]
   root --> skills[".claude/skills/<br>Operational skills (update-data: the whole data update cycle through the merge, verify-products: spec verification, discover-products: new product detection, collect-measurements: Measurement Reports collection. *-workspace/ is outside git)"]
   root --> tools["tools/<br>xlsx migration scripts (apply-product-changes.js: adding/removing rows, update-xlsx.js: appending Measurement Reports, add-rca-columns.js: adding the RCA columns)"]
+  tools --> research["hardware.js<br>Export hardware research targets and audit staged observations"]
   tools --> verify["verify/<br>Automatic product spec verification pipeline (see README.md / README.ja.md. work/ is outside git)"]
   tools --> discover["discover/work/<br>Work area of new product detection (catalog audit) (outside git. Procedure in .claude/skills/discover-products)"]
   tools --> measurements["measurements/work/<br>Work area of measurement report collection (outside git. Procedure in .claude/skills/collect-measurements)"]
@@ -37,6 +40,7 @@ flowchart LR
   root --> dist["dist/<br>Generated output (gitignored)"]
   dist --> distIndex["index.html<br>Top page (product selection UI + search + dynamic comparison view + browse paths)"]
   dist --> distAssets["style.css / i18n.js / compare.js<br>Shared CSS, multilingual (lang-driven), client-side comparison renderer"]
+  dist --> costAssets["hardware-cost.css / hardware-cost.js<br>Only for product pages with estimates"]
   dist --> distJson["products.json<br>JSON of all product data (data source for search + dynamic comparison)"]
   dist --> distSitemap["sitemap.xml<br>(index + products + hubs) × (en + ja)"]
   dist --> distRobots["robots.txt / 404.html<br>Sitemap line only / custom 404 (no automatic redirect, noindex)"]
@@ -102,13 +106,14 @@ flowchart LR
 - Highlighting in the comparison view applies where a number wins: the larger one for I/O counts, sample rate, bit depth, gain range and DR, and the lower one for THD+N (its dB figure) and EIN. Two THD+N cells whose dB and percent figures rank them in opposite orders mark neither side. `tests/xlsx-numeric-cells.test.js` checks that the THD+N and EIN cells have the form this reads. Price depends on the buyer's values, so it is not highlighted
 - Numeric range strings are compared by the average of both ends. The canonical form is the signed `"x to y"` (`"-18 to +70"` / `"+10 to +65"` / `"0 to +60"`); the parser also accepts the old forms (`"0-65"` / `"-18-65"`)
 - The spec summary sentence on product pages (`specSummary`) is generated only from existing xlsx data (never filled in by guessing)
+- Keep unpublished measurements blank. The only exception to the rule against guessing is a separate hardware cost estimate below the product specification table. Keep it out of the price card, specifications, metadata, comparison data, index and hubs. Disclose comparison part numbers, price sources, quantity basis, check dates, editable rates and all site assumptions within that section. Read product-specific assumptions from Hardware Assumptions. Never branch on model or slug. Omit absent functions and leave unsupported costs unpriced. Invalid records still fail the build. See [the decision](docs/decisions/site.md) and [the method](docs/hardware-cost.md).
 - og images keep the order "draw every canvas → `encode("jpeg")` all at once" per batch (8 items), and must not be rewritten into sequential awaits (a constraint of @napi-rs/canvas on darwin arm64. The global conventions' 「開発環境」)
 
 ### Multilingual (/ja/ + hreflang)
 - Languages are separated by URL: `/` = English (lang="en"), `/ja/` = Japanese (lang="ja"). The body's translation language is decided by `<html lang>`, not navigator.language (navigator.language is invisible to Googlebot). navigator.language is consulted only by the first-visit language redirect (one-way, en→ja) and the language notice on /ja/ pages, both below
 - i18n.js works from `<html lang>` and exposes `window.__i18n.apply(root)` (compare.js uses it to translate dynamically inserted DOM)
-- The Japanese version is generated by `localizeToJa()` post-processing the English HTML: the lang attribute, the /ja/ prefix on internal page links (products/brands/categories/home/comparison fragment), making canonical / og:url self-referencing, the inline PAGE_BASE of index, and replacing the language toggle (langToggle() is the single source of truth). **Required patterns have their counts verified by mustReplace, failing the build fast** (a countermeasure to the fragility of regex post-processing). Body text is translated on the client by i18n.js (it always fires with lang=ja, so Googlebot also sees Japanese)
-- Assets (style.css / i18n.js / compare.js / products.json / og/) are shared between languages (served from the root). The localizeToJa patterns do not mismatch thanks to the distinct file names
+- The Japanese version is generated by `localizeToJa()` post-processing the English HTML: the lang attribute, the /ja/ prefix on internal page links (products/brands/categories/home/comparison fragment), making canonical / og:url self-referencing, the inline PAGE_BASE of index, and replacing the language toggle (langToggle() is the single source of truth). **Required patterns have their counts verified by mustReplace, failing the build fast** (a countermeasure to the fragility of regex post-processing). For products with an estimate, a second call to `productPage` renders the Japanese estimate at build time before this pass. The remaining body text is translated on the client by i18n.js (it always fires with lang=ja, so Googlebot also sees Japanese)
+- Assets (style.css / i18n.js / compare.js / products.json / og/ and the optional hardware-cost.css / hardware-cost.js) are shared between languages (served from the root). The localizeToJa patterns do not mismatch thanks to the distinct file names
 - hreflang (en / ja / x-default=en) is output into the static HTML by htmlHead. The same set for each en/ja pair
 - A language toggle at the top right of the header (en page → 「日本語」, ja page → "English"). A click saves the choice to localStorage (`aicmp-lang`. Namespaced because github.io shares one origin) and its link follows the current query and fragment, so a comparison stays open across the switch
 - **First-visit language redirect (asymmetric)**: a head snippet on en pages does location.replace to the same path under /ja/ (preserving search/hash) when "the saved choice is ja" or "there is no saved choice + navigator.language=ja". It does not fire on the /ja/ side — sending Googlebot (en locale) to / when it renders /ja/ would break the /ja/ index. Not included in 404.html (avoids soft 404s / loops). For Googlebot the condition does not hold on en pages either (navigator=en), so it does not affect the index of either language
@@ -118,6 +123,7 @@ flowchart LR
 ### Product catalog / data updates
 - What is listed: current IFs + USB/streaming mixers + streaming devices. **Pro Dante/MADI/AVB/converter/PCIe-class gear is deliberately kept to a minimum** (Focusrite Red/RedNet, RME Digiface/M-32/HDSPe, the Lynx Aurora matrix, Ferrofish, MOTU AVB, etc. are not listed)
 - A request to update the data as a whole (「データを更新」) is operated with the update-data skill: it detects new and discontinued products, verifies the added models only, collects the Measurement Reports links of every model, asks the operator once for every listing, removal, correction and link of the cycle, then applies them and opens, has reviewed and merges the pull request. The operator's request is the instruction to merge that cycle's pull request; it does not carry over to the next cycle
+- Collect hardware evidence only on an explicit request using discover-products step 4c and verify-products hardware-only verification. Ordinary data updates reconcile Brand/Model keys across all five hardware sheets on renames and removals. Keep unconfirmed evidence out of the workbook.
 - Detecting new products (finding unlisted models → collecting specs → adding rows → connecting to verification → collecting measurement reports) is operated with the discover-products skill (work area tools/discover/work/)
 - Removing a model (discontinued) is done only after confirming the evidence (any of: a 301/404 of the official page, a discontinued notice, the official discontinued list, a distributor's price list/announcement + the operator's consent)
 - Unpublished measurements (DR/THD+N/EIN) are left blank (never filled in by guessing)
@@ -186,7 +192,9 @@ npm run build && npm run preview
 ## Data source
 
 `data/audio_interfaces.xlsx` — `build.js` reads the first worksheet (`wb.worksheets[0]`, by index, not by sheet name), header in row 1, data from row 2. The workbook also holds a "Category Summary" sheet the build does not read, so the data sheet must stay first.
-The headers are English names, and columns are identified by matching `COLUMNS[].label` in `build.js` (not the Japanese names).
+The build also reads five additional sheets by name, `Hardware`, `Hardware IO`, `Hardware Parts`, `Hardware Evidence` and `Hardware Assumptions`. All five headers are required even when the sheets have no records. A missing sheet or a mismatched header fails the build. The first four hold documented observations and sources. The last holds assumptions with English and Japanese reasons. See [the column contract](docs/hardware-columns.md). Products without records use the ordinary detail template and load no calculator assets.
+
+The catalog headers are English names, and columns are identified by matching `COLUMNS[].label` in `build.js` (not the Japanese names).
 The build fails when a header matches no `COLUMNS[].label`, when a label has no header, when a header is repeated, and when the sheet gives no product row (`checkHeaders` and `readXlsx` in `build.js`, `tests/xlsx-header-check.test.js`). Adding a column means adding it to the sheet and to `COLUMNS` together.
 Main columns: Brand, Model, Category, Reference Price (USD), Mic Preamps, Combo Inputs,
 Line Inputs, RCA Input, Hi-Z Inputs, ADAT Input, Optical Ports/S/PDIF (Coax / Optical)/AES Input, Analog Main Output, Analog Line Output,

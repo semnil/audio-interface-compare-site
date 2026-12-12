@@ -1,8 +1,10 @@
 import test from "node:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Script } from "node:vm";
 import assert from "node:assert/strict";
-import { _productPage, _hardwareScript, _readXlsx, _escapeHtml as escapeHtml, _sanitizeUrl as sanitizeUrl } from "../src/build.js";
+import { _build, _productPage, _hardwareScript, _readXlsx, _escapeHtml as escapeHtml, _sanitizeUrl as sanitizeUrl } from "../src/build.js";
 import ExcelJS from "exceljs";
 import { hardwareFixture } from "./fixtures/hardware.js";
 import { readHardware } from "../src/hardware-cost/evidence.js";
@@ -38,11 +40,11 @@ function withCell(sheet, match, column, value, check) {
   }
 }
 
-test("all four hardware sheets supply the calculation and the bilingual notes", () => {
+test("all five hardware sheets supply the calculation and the bilingual notes", () => {
   const isSolo = row => row[2] === solo.short;
   const reread = d => read().find(record => record.slug === d.slug);
   assert.equal(bySlug.size, devices.length);
-  assert.deepEqual(devices.map(d => [d.capture, d.playback]), [[2,2], [4,6], [6,8], [8,12]]);
+  assert.deepEqual(devices.map(d => [d.capture, d.playback]), [[2,2], [4,6], [6,8], [8,16]]);
   withCell("Hardware", isSolo, "Width (mm)", 175, () => {
     const changed = reread(solo);
     assert.equal(changed.size[0], 175);
@@ -149,14 +151,14 @@ test("only tooling changes with lifetime volume and all displayed shares sum to 
 
 test("invalid inputs fail, explicit zero differs from an excluded amount", () => {
   const lines = items(isa);
-  assert.throws(() => enclosureCost({ ...isa, slug: "unknown" }), /Missing enclosure estimate/);
+  assert.equal(enclosureCost({ ...isa, enclosure: null }), null);
   for (const invalid of [{ units: 0 }, { toolingUSD: -1 }, { centsPerCm2: NaN }]) {
     assert.throws(() => enclosureCost(isa, { units: 1000, toolingUSD: 10000, centsPerCm2: 1, ...invalid }), RangeError);
   }
   assert.throws(() => calculate(lines, true, -1), RangeError);
-  assert.throws(() => calculate([], false, 0), RangeError);
+  assert.deepEqual(calculate([], false, null), { total: 0, rows: [], costs: [] });
   assert.throws(() => areas([1,NaN,1]), RangeError);
-  assert.throws(() => items({ ...solo, mic: 0 }), /Invalid cost line/);
+  assert.throws(() => items({ ...solo, mic: -1 }), /Invalid cost line/);
   const index = lines.findIndex(l => l.group === "control");
   lines[index].cents = 0;
   assert.equal(calculate(lines, true, 0).costs[index], 0);
@@ -186,27 +188,37 @@ test("table and clockwise slices rank exact shares, followed by zero and then un
   assert.equal(tied[0].key, "output");
 });
 
-test("both translations preserve evidence, exclude catalog price from the model and fail on catalog drift", () => {
+test("both translations preserve evidence, exclude catalog price from the model and disclose reference prices", () => {
   for (const d of devices) {
     const p = catalog.find(x => x.slug === d.slug);
     assert.ok(p);
-    assert.throws(() => page(d, { ...p, micPre: 99 }, "ja"), /Recheck evidence/);
+    assert.throws(() => page(d, { ...p, slug: "other" }, "ja"), /Recheck evidence/);
     assert.throws(() => page({ ...d, sources: [] }, p, "en"), /Missing reference/);
     for (const lang of ["ja", "en"]) {
       const html = page(d, p, lang);
       assert.ok(html.includes(lang === "ja" ? "仮単価を加える" : "Include trial rates"));
       assert.ok(html.includes(lang === "ja" ? "固定の推定額" : "Fixed estimate"));
       assert.ok(html.includes(lang === "ja" ? "部品の単価は参考値です。" : "Component prices are for reference only."));
-      assert.doesNotMatch(html, /analog\.com|Analog Devices|1,000個購入|1,000 pieces|component price links/i);
-      for (const { part } of items(d)) {
-        if (part) assert.ok(!html.includes(part), `Unexpected pricing reference: ${part}`);
+      assert.ok(html.includes(lang === "ja" ? "この試算は製品仕様ではありません。" : "This estimate is not a product specification."));
+      for (const { part, cents } of items(d)) {
+        if (!part) continue;
+        const row = html.split('<div class="component"').find(chunk => chunk.includes("Analog Devices " + part));
+        assert.ok(row.includes("https://www.analog.com/en/products/" + part.toLowerCase() + ".html"));
+        assert.ok(row.includes("$" + (cents / 100).toFixed(2)));
+        assert.ok(row.includes("2026-12-13"));
+        assert.ok(row.includes(lang === "ja" ? "1,000個購入時の公表単価" : "1,000-piece list price"));
+        assert.ok(row.includes(lang === "ja" ? "比較部品です" : "for comparison only"));
       }
       const heading = lang === "ja" ? "ハードウェア費の推定内訳" : "Estimated hardware cost breakdown";
       assert.ok(html.includes(`<h2 id="cost-heading">${heading}</h2>`));
       assert.ok(html.includes(`data-enclosure-cents="${enclosureCost(d)}"`));
-      assert.doesNotMatch(html, /<select|Enclosure assumptions|Tooling|Lifetime units|筐体費の仮定|金型|生産台数/i);
       const enclosure = html.match(/<details [^>]*data-key="enclosure"[\s\S]*?<\/details>/)[0];
-      assert.doesNotMatch(enclosure, /<input|data-cents|cm²/);
+      assert.doesNotMatch(enclosure, /<input|data-cents/);
+      assert.match(enclosure, /Lifetime units|累計生産台数/);
+      assert.match(enclosure, /Tooling cost|金型費/);
+      assert.ok(enclosure.includes(d.enclosure.units.toLocaleString("en-US")));
+      assert.match(enclosure, /\$10,000/);
+      assert.match(enclosure, /1 (US cents|米セント)\/cm²/);
       const note = lang === "ja"
         ? "金額が不明な部品には仮単価を使っています。各項目を開くと根拠を確認でき、一部の仮単価を変更できます。"
         : "We use trial rates for components with unknown prices. Open a row to see the evidence and edit any adjustable rates.";
@@ -238,6 +250,104 @@ test("both translations preserve evidence, exclude catalog price from the model 
   }
 });
 
+test("the estimate changes only its section and assets in both builds", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "estimate-output-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const variant of ["empty", "with"]) {
+    const book = new ExcelJS.Workbook();
+    const first = book.addWorksheet("Products");
+    const selected = new Set(devices.map(d => d.short));
+    const sheet = actual.worksheets[0];
+    const modelIndex = sheet.getRow(1).values.indexOf("Model");
+    sheet.eachRow((row, i) => {
+      if (i === 1 || selected.has(row.getCell(modelIndex).value)) first.addRow(row.values);
+    });
+    for (const ws of workbook.worksheets) {
+      const copy = book.addWorksheet(ws.name);
+      ws.eachRow((row, i) => { if (i === 1 || variant === "with") copy.addRow(row.values); });
+    }
+    await _build(book, join(dir, variant), "2026-01-01");
+  }
+  const readFile = (variant, file) => readFileSync(join(dir, variant, file), "utf8");
+  for (const file of ["products.json", "compare.js"])
+    assert.equal(readFile("with", file), readFile("empty", file), file);
+  for (const { slug } of devices) for (const prefix of ["", "ja/"]) {
+    const file = prefix + "products/" + slug + "/index.html";
+    const output = readFile("with", file);
+    assert.match(output, /<section id="hardware-cost"/);
+    assert.equal(output.replace(/<section id="hardware-cost"[^]*?<\/section>/, "")
+      .replace(/<link rel="stylesheet" href="[^"]*hardware-cost\.css">/, "")
+      .replace(/<script src="[^"]*hardware-cost\.js"><\/script>/, ""), readFile("empty", file), file);
+  }
+});
+
+test("any model can omit signal paths, rates and assumptions", () => {
+  const p = catalog.find(x => x.slug === solo.slug);
+  for (const [patch, absent] of [
+    [{ hp: 0 }, "SSM6322"], [{ mic: 0 }, "SSM2019"], [{ line: 0 }, "ADA4075-2"],
+    [{ usb: 0 }, "USB audio controller"],
+  ]) assert.ok(!page({ ...solo, ...patch }, p, "en").includes(absent));
+  const zero = { ...solo, mic: 0, hp: 0, line: 0, usb: 0, capture: 0, playback: 0, inputSockets: 0, outputSockets: 0 };
+  assert.doesNotMatch(page(zero, p, "en"), /NaN|Infinity|data-part="reference"/);
+  const fixture = hardwareFixture(catalog);
+  const sheet = fixture.getWorksheet("Hardware Assumptions");
+  // Keep only the column headers.
+  fixture.removeWorksheet(sheet.id);
+  fixture.addWorksheet("Hardware Assumptions").addRow(workbook.getWorksheet("Hardware Assumptions").getRow(1).values);
+  const row = fixture.getWorksheet("Hardware").getRow(2);
+  row.getCell("I").value = "Battery";
+  row.getCell("O").value = "OLED";
+  const device = readHardware(fixture, catalog, sanitizeUrl).find(d => d.slug === p.slug);
+  const html = page(device, p, "en");
+  assert.doesNotMatch(html, /Fixed estimate|undefined|NaN|Assumed production/);
+  for (const key of ["enclosure", "panel", "power"]) {
+    assert.match(html.split('data-key="' + key + '"')[1].split("</details>")[0], /Unpriced/);
+    assert.ok(!calculate(items(device), true, enclosureCost(device)).rows.some(r => r.key === key));
+  }
+});
+
+test("a fifth product with no analogue or USB connections builds from its own records", () => {
+  const p = { ...catalog.find(x => x.slug === solo.slug), brand: "Test", model: "Digital",
+    slug: "test-digital", micPre: 0, hpOut: 0, lineOut: 0, mainOut: 0 };
+  const book = hardwareFixture(catalog);
+  book.getWorksheet("Hardware").addRow([p.brand, p.model, 100, 45, 100, null, null, null, "Battery",
+    null, null, null, null, null, "Other"]);
+  for (const record of ["device", "function:control", "function:mix"]) {
+    book.getWorksheet("Hardware Evidence").addRow([p.brand, p.model, record, "*",
+      "https://example.org/test", new Date("2026-01-01"), "Specifications", "Test", "Test"]);
+  }
+  const device = readHardware(book, [...catalog, p], sanitizeUrl).find(d => d.slug === p.slug);
+  assert.deepEqual(items(device).map(l => l.group), ["control", "wiring"]);
+  assert.doesNotThrow(() => _productPage(p, [...catalog, p], "2026-01-01", device, "ja"));
+  assert.equal(enclosureCost(device), null);
+});
+
+test("the sheet sets the DSP assumption and each enclosure input independently of the slug", () => {
+  const row = key => r => r[2] === solo.short && r[3] === key;
+  const readSolo = () => read().find(d => d.slug === solo.slug);
+  withCell("Hardware Assumptions", row("Separate DSP"), "Value", "Yes", () => {
+    assert.ok(items(readSolo()).some(line => line.part === "ADAU1452"));
+  });
+  withCell("Hardware Assumptions", row("Lifetime Units"), "Value", 1000, () => {
+    assert.equal(enclosureCost(readSolo()), enclosureCost(solo) + 990);
+  });
+  withCell("Hardware Assumptions", row("Tooling (USD)"), "Assumption", "Lifetime Units", () => {
+    assert.throws(read, /duplicate assumption/);
+  });
+});
+
+test("bad counts, routes, assumptions and field types identify the product", () => {
+  const path = r => r[2] === solo.short && r[3] === "hp1";
+  const unit = r => r[2] === solo.short && r[3] === "Lifetime Units";
+  for (const [sheet, match, column, value] of [
+    ["Hardware IO", path, "Output Channels", 3], ["Hardware IO", path, "Sockets", -1],
+    ["Hardware IO", path, "Routing", null], ["Hardware", r => r[2] === solo.short, "Width (mm)", "143"],
+    ["Hardware", r => r[2] === solo.short, "Display Type", "Not a display"],
+    ["Hardware Assumptions", unit, "Value", 0], ["Hardware Assumptions", unit, "Reason JA", ""],
+    ["Hardware Assumptions", unit, "Assumption", "Unknown"],
+  ]) withCell(sheet, match, column, value, () => assert.throws(read, /scarlett-solo|Scarlett Solo/));
+});
+
 const dist = new URL("../dist/", import.meta.url);
 const built = file => readFileSync(new URL(file, dist), "utf8");
 
@@ -251,36 +361,22 @@ test("only products with evidence include the estimate, on both existing detail 
     for (const p of products) {
       const output = built(prefix + "products/" + p.slug + "/index.html");
       const has = covered.has(p.slug);
-      for (const token of ['id="hardware-cost"', 'href="#hardware-cost"', 'hardware-cost.js"', 'hardware-cost.css"']) {
+      for (const token of ['id="hardware-cost"', 'hardware-cost.js"', 'hardware-cost.css"']) {
         assert.equal(output.includes(token), has, p.slug + " " + token);
       }
-      assert.equal(output.includes('class="product-links"'), has, p.slug);
+      assert.ok(!output.includes('href="#hardware-cost"'), p.slug);
       const example = bySlug.get(p.slug);
       if (!example) continue;
       const html = _productPage(p, products, "2026-01-01", example, prefix ? "ja" : "en");
-      assert.match(html, /<div class="product-links"><a class="ext-link"[^>]+>[^<]+<\/a><a class="estimate-link" href="#hardware-cost">/);
       assert.ok(html.indexOf('class="spec-table"') < html.indexOf('id="hardware-cost"'));
       assert.ok(html.indexOf('id="hardware-cost"') < html.indexOf('class="compare-links"'));
       const section = html.split('id="hardware-cost"')[1].split("</section>")[0];
       assert.ok(section.includes(prefix ? "ハードウェア費の推定内訳" : "Estimated hardware cost breakdown"));
       assert.ok(!section.includes(prefix ? "Include trial rates" : "仮単価を加える"));
-      assert.doesNotMatch(section, /SSM2019|AD1938|Analog Devices|toolingUSD|1,000個購入|生産台数/);
       const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
       assert.equal(ids.length, new Set(ids).size, p.slug);
       for (const [,id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
       for (const [,id] of section.matchAll(/aria-describedby="([^"]+)"/g)) assert.ok(ids.includes(id), id);
-      const table = html.split('<table class="spec-table">')[1].split("</table>")[0];
-      if (p.slug === yamaha.slug) {
-        assert.doesNotMatch(table, /18-track record\/play/);
-        assert.ok(table.includes("HDMI IN/THRU"));
-        assert.ok(table.includes(prefix ? "USB MAIN は録音・再生ともに18トラック" : "USB MAIN records and plays 18 tracks"));
-        assert.ok(table.includes(prefix ? "microSD は録音最大16トラック、再生2トラック" : "Recording to microSD supports up to 16 tracks, with 2 for playback."));
-      }
-      if (p.slug === isa.slug) {
-        const gain = table.split("Preamp Gain Range (dB)</th>")[1].split("</td>")[0];
-        assert.ok(gain.includes(prefix ? "マイク入力1・2は79" : "79 for mic inputs 1–2"));
-        assert.ok(gain.includes(prefix ? "マイク入力3〜8は69" : "69 for mic inputs 3–8"));
-      }
     }
     assert.doesNotMatch(built(prefix + "index.html"), /hardware-cost/);
   }

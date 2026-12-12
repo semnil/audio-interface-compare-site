@@ -35,3 +35,9 @@
 - **決定** (2026-10-20): 文書は英語で書き、日本語版を隣に置く。CLAUDE.md とスキルは英語だけにする ([#63](https://github.com/semnil/audio-interface-compare-site/pull/63)。規則そのものは、CLAUDE.md の「Project overview」の上書きの行)。その日より前にマージした pull request のタイトルと本文も英語に訳した。
 - **決定** (2026-10-20): issue [#8](https://github.com/semnil/audio-interface-compare-site/issues/8) (GitHub アカウントの要らない窓口) は、1 つの issue に両方の言語で書いたままにする。
 - **意図して残した日本語**: 一覧は [#65](https://github.com/semnil/audio-interface-compare-site/pull/65) (`/ja/` の製品の文字列と、テストが `/ja/` の出力と比べる・入力として渡す日本語) と [#66](https://github.com/semnil/audio-interface-compare-site/pull/66) (`validate-results.js` が既存の結果の notes から探す語と、引用した生産完了の表示) にある。
+
+## ハードウェア費の試算を仕様から切り離す
+
+- **決定**（2026-12-13、[#114](https://github.com/semnil/audio-interface-compare-site/pull/114)）推測で情報を埋めない原則の例外は、製品詳細の独立した試算欄に限る。価格欄や仕様表、比較データは変えない。比較部品の価格の出典と仮定を開示する。機種名で処理を変えず、単価を置けない機能は未算入にする。根拠の収集は明示的な依頼があったときに行う。
+- **理由**　実際の原価は公表仕様から特定できない。計算に使った条件を読者が確かめられ、仕様と混同しない形で、費用の比率を比べられるようにする。
+- **却下した案**　試算を載せずに PR を閉じる案と、価格の出典を隠し仕様表を書き換える実装のまま例外を AGENTS.md にだけ記す案。

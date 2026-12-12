@@ -19,12 +19,18 @@ export function hardwareFixture(products) {
         new Date("2026-01-01T00:00:00Z"), section, "Example", "Example JA");
     }
     function path(id, name, sockets, inputs, outputs, route, parent, domain = "Analog", gain) {
-      add("Hardware IO", id, name, domain, sockets, inputs, outputs, route, parent, gain);
+      add("Hardware IO", id, name, domain, sockets, inputs, outputs, route ?? "Independent", parent, gain);
       cite("io:" + id);
     }
     const port = (domain, count) => path(domain.toLowerCase(), domain, count, null, null, null, null, domain);
     add("Hardware", width, height, depth, null, null, null, power, null, null, null, null, null, display);
     cite("device", "Specifications");
+    for (const [key, value, en, ja] of [
+      ["Lifetime Units", [100000, 30000, 10000, 1000][index], "Example production volume", "試算用の生産台数"],
+      ["Tooling (USD)", 10000, "One tooling budget per model", "機種ごとに金型を用意する想定"],
+      ["Rate (cents/cm²)", 1, "Uniform cost across the shell", "外装の各面に同じ単価を適用"],
+      ["Separate DSP", index === 2 ? "Yes" : "No", "Example processing architecture", "試算用に設定した処理回路の構成"],
+    ]) add("Hardware Assumptions", key, value, en, ja);
     for (const key of ["input", "output", "mix", "control", "digital", "panel", "power"]) cite("function:" + key);
     if (index === 3) {
       path("mic1-2", "XLR", 2, 2, null, null, null, "Analog", 79);

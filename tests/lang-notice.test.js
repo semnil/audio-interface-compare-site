@@ -125,23 +125,6 @@ describe("language links", { skip: !distExists ? "dist/ not built" : false }, ()
     assert.equal(en.store.get("aicmp-lang"), "ja");
   });
 
-  test("switching languages after a jump to the estimate opens the product at the top", () => {
-    const ja = runPage({ search: "?q=1", hash: "#hardware-cost" });
-    for (const link of [ja.toggle, ja.link]) {
-      assert.equal(link.href, "/products/x/?q=1");
-      link.click();
-      assert.equal(link.href, "/products/x/?q=1");
-    }
-    assert.equal(ja.location.hash, "#hardware-cost");
-    const en = runPage({ lang: "en", hash: "#main" });
-    assert.equal(en.toggle.href, "/ja/products/x/#main");
-    en.changeHash("#hardware-cost");
-    en.toggle.click();
-    assert.equal(en.toggle.href, "/ja/products/x/");
-    en.changeHash("#a=x&b=y");
-    assert.equal(en.toggle.href, "/ja/products/x/#a=x&b=y");
-  });
-
   test("the toggle follows the fragment without a click, so opening it in a new tab keeps it", () => {
     const page = runPage({ pref: "ja", hash: "#a=x&b=y" });
     assert.equal(page.toggle.href, "/products/x/#a=x&b=y");

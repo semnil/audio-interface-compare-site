@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { _readXlsx, _sanitizeUrl } from "../src/build.js";
-import { hardwareColumns } from "../src/hardware-cost/evidence.js";
+import { hardwareColumns, validValue } from "../src/hardware-cost/evidence.js";
 
 const key = row => JSON.stringify([row.Brand, row.Model]);
 const fields = {
@@ -10,22 +10,6 @@ const fields = {
   io: hardwareColumns["Hardware IO"].slice(3),
   part: hardwareColumns["Hardware Parts"].slice(3),
 };
-
-function validValue(name, value) {
-  const choices = {
-    Domain: ["Analog", "USB", "Digital", "Media", "Video", "Power", "Clock"],
-    Routing: ["Independent", "Shared", "Parallel", "Switched", "Exclusive"],
-    "Power Source": ["USB", "USB or DC", "DC", "AC", "Battery", "Other"],
-    "Adapter Included": ["Yes", "No"],
-  };
-  if (Object.hasOwn(choices, name)) return choices[name].includes(value);
-  if (["Sockets", "Input Channels", "Output Channels", "ADC Channels", "DAC Channels", "Knobs", "Buttons", "Encoders"].includes(name))
-    return Number.isSafeInteger(value) && value >= 0;
-  if (["Layers", "Quantity"].includes(name)) return Number.isSafeInteger(value) && value > 0;
-  if (name === "Mic Gain (dB)") return Number.isFinite(value) && value >= 0;
-  if (name.includes("(")) return Number.isFinite(value) && value > 0;
-  return typeof value === "string" && value.trim() !== "";
-}
 
 export function audit(targets, batch) {
   const known = new Map(targets.map(t => [key(t), t]));

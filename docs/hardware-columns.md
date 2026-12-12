@@ -4,13 +4,13 @@
 
 ## Placement and data rules
 
-The build reads four additional worksheets through `src/hardware-cost/evidence.js`. The four sheets start with headers only. The first-sheet verification results exclude them. The four worked examples in the method document are test cases.
+The build reads five additional worksheets through `src/hardware-cost/evidence.js`. The five sheets start with headers only. The first-sheet verification results exclude them. The four worked examples in the method document are test cases.
 
 ### Collecting and checking additional fields
 
-Run `node tools/hardware.js targets` for current products and field names. Follow [hardware collection](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-for-new-and-existing-products) and [verification](../.claude/skills/verify-products/SKILL.md#hardware-only-verification). Run `node tools/hardware.js check work/hardware/batch.json` to check coverage, field types, source records, conflicts and sharing links. Both commands are read-only. Missing products and conflicts cause a nonzero exit status. A structurally valid batch can still include refusals and unconfirmed values.
+Run `node tools/hardware.js targets` for current products and field names. Follow [hardware collection](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) and [verification](../.claude/skills/verify-products/SKILL.md#hardware-only-verification). Run `node tools/hardware.js check work/hardware/batch.json` to check coverage, field types, source records, conflicts and sharing links. Both commands are read-only. Missing products and conflicts cause a nonzero exit status. A structurally valid batch can still include refusals and unconfirmed values.
 
-The four sheets in `data/audio_interfaces.xlsx` follow `Audio Interfaces` and `Category Summary`. Keep the first sheet's 45 columns with `Measurement Reports` last. This keeps comparison fields, measurement updates and automated specification checks separate from the detailed evidence used in estimates.
+The five sheets in `data/audio_interfaces.xlsx` follow `Audio Interfaces` and `Category Summary`. Keep the first sheet's 45 columns with `Measurement Reports` last. This keeps comparison fields, measurement updates and automated specification checks separate from the detailed evidence used in estimates.
 
 - Use the exact English headers below in row 1 of each sheet, in order and without duplicates. Start data in row 2. Store values with units in the headings.
 - Match each `Brand` and `Model` pair to one catalog row, independent of row number. Reconcile related rows on rename or removal. Use stable lowercase letters, digits and hyphens for local IDs.
@@ -39,7 +39,7 @@ One row per model. Compute surface area and footprint from dimensions. Use volta
 |L|`DC Input (A)`|decimal > 0|Rated input current for the same supply|
 |M|`Device Power (W)`|decimal > 0|Device power requirement with conditions in evidence|
 |N|`Adapter Power (W)`|decimal > 0|Rated power of the supplied adapter|
-|O|`Display Type`|text|Display technology or indicator type|
+|O|`Display Type`|enum|Light rings / Light rings and meter / Meters / Touchscreen / LCD / OLED / TFT / None / Other|
 |P|`Screen Size (in)`|decimal > 0|Screen diagonal in inches|
 |Q|`Encoders`|integer ≥ 0|Rotary encoder count|
 |R|`Knobs`|integer ≥ 0|Other knobs, excluding encoders|
@@ -49,7 +49,7 @@ One row per model. Compute surface area and footprint from dimensions. Use volta
 
 Sockets and signal sharing
 
-One row per group of sockets with identical conditions or per recording medium. The key is `Brand`, `Model` and `Path ID`. Count a multifunction jack once in the primary row. References must resolve within the model. Reject self references, cycles and missing targets.
+One row per group of sockets with identical conditions or per recording medium. The key is `Brand`, `Model` and `Path ID`. Count a multifunction jack once in the primary row. References must resolve within the model. Reject self references, cycles and missing targets. Every path requires `Routing`. Each `Headphones` output count must be even.
 
 - `Independent` denotes separate signals. `Shared` reuses a signal. `Parallel` exposes the same output on different sockets. `Switched` selects a function on a path. `Exclusive` identifies mutually exclusive paths. The last four require `Shared With`. For multiple modes represented by a single row, describe the switch in the evidence.
 - Solo shares stereo playback between the line outputs and one headphone amp. Count two playback channels and one headphone amp. ISA C8X outputs 1 and 2 use four sockets for two signals. Record mic gain separately for inputs 1–2 and 3–8.
@@ -112,12 +112,27 @@ One row per source and target. Examples of `Record` are `device`, `io:hp1` and `
 
 Use `device` with section `Specifications` for the dimensions. Use field `Case Finish` for a documented finish. A record such as `function:input` supplies the bilingual explanation shown under a function. Use `*` for the field and repeat the same explanation for each supporting URL. The build numbers the sources separately on each product page.
 
+## Hardware Assumptions
+
+Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys are invalid. Product research excludes these values.
+
+|Column|Header|Type|Meaning|
+|---|---|---|---|
+|A|`Brand`|text|Catalog brand|
+|B|`Model`|text|Catalog model|
+|C|`Assumption`|enum|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP|
+|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, or Yes / No|
+|E|`Reason EN`|text|Required reason in English|
+|F|`Reason JA`|text|Required reason in Japanese|
+
+The first three inputs enable enclosure pricing. Only `Separate DSP` set to Yes adds a comparison DSP. Missing assumptions and unsupported power or display rates leave the respective costs unpriced.
+
 ## Connecting the data to estimates
 
 1. Check the mic preamp, line and stereo headphone counts derived from the paths against the catalog. The catalog's main and line output counts together cover the line paths. Reconcile differences with socket and signal records by inspecting shared, exclusive and parallel paths. Keep measurements of different things separate.
-2. The four sheets hold evidence. Derive channel requirements, reference chip quantities, areas, amounts, shares and display order at build time. Keep comparison prices, purchase quantities, price sources and dates in the [estimation method](hardware-cost.md). Store trial rates and assumptions about volume, tooling, fixtures and processing in the internal model.
+2. Keep evidence in the first four hardware sheets and site assumptions in the fifth. Derive quantities, areas, costs, shares and order at build time. Show comparison sources and dates in each reference line and in [the method](hardware-cost.md).
 3. Test the four products in both modes after any change. Exclude unsupported functions from the subtotal. Edits to trial rates stay in the browser.
 
-A product with no related records keeps its ordinary detail page without a jump link, chart, cost table or calculator assets. Keep all four headers even if there are no records. A missing sheet, an orphaned record, missing dimensions, a broken shared path or missing required evidence stops the build. Optional fields such as voltage may remain blank. The build never substitutes zero for a missing socket count.
+A product with no related records keeps its ordinary detail page without a jump link, chart, cost table or calculator assets. Keep all five headers even if there are no records. A missing sheet, an orphaned record, missing dimensions, a broken shared path or missing required evidence stops the build. Optional fields such as voltage may remain blank. The build never substitutes zero for a missing socket count.
 
 The records cover selected functions and known parts. They do not enumerate every fitted part. Read the link target in each `Source URL` cell. The validation ranges cover rows 2–500. Extend them when adding more rows.

@@ -21,7 +21,30 @@ const headers = {
     "Brand", "Model", "Record", "Field", "Source URL",
     "Checked On", "Section", "Note EN", "Note JA",
   ],
+  "Hardware Assumptions": ["Brand", "Model", "Assumption", "Value", "Reason EN", "Reason JA"],
 };
+
+export const displayTypes = ["Light rings", "Light rings and meter", "Meters", "Touchscreen", "LCD", "OLED", "TFT", "None", "Other"];
+
+export function validValue(name, value) {
+  const choices = {
+    "Display Type": displayTypes,
+    Function: Object.keys(groups),
+    Domain: ["Analog", "USB", "Digital", "Media", "Video", "Power", "Clock"],
+    Routing: ["Independent", "Shared", "Parallel", "Switched", "Exclusive"],
+    "Power Source": ["USB", "USB or DC", "DC", "AC", "Battery", "Other"],
+    "Adapter Included": ["Yes", "No"],
+  };
+  if (name === "Shared Functions")
+    return typeof value === "string" && value.split(",").every(key => Object.hasOwn(groups, key.trim()));
+  if (Object.hasOwn(choices, name)) return choices[name].includes(value);
+  if (["Sockets", "Input Channels", "Output Channels", "ADC Channels", "DAC Channels", "Knobs", "Buttons", "Encoders"].includes(name))
+    return Number.isSafeInteger(value) && value >= 0;
+  if (["Layers", "Quantity"].includes(name)) return Number.isSafeInteger(value) && value > 0;
+  if (name === "Mic Gain (dB)") return Number.isFinite(value) && value >= 0;
+  if (name.includes("(")) return Number.isFinite(value) && value > 0;
+  return typeof value === "string" && value.trim() !== "";
+}
 
 export { headers as hardwareColumns };
 
@@ -36,7 +59,13 @@ function records(wb, name) {
     if (index === 1) return;
     const record = Object.fromEntries(columns.map((key, i) => [key, row.getCell(i + 1).value]));
     if (!record.Brand || !record.Model || row.actualCellCount > columns.length)
-      throw new Error("Invalid record in " + name + " row " + index);
+      throw new Error("Invalid record in " + name + " row " + index + " for " + record.Brand + " " + record.Model);
+    if (["Hardware", "Hardware IO", "Hardware Parts"].includes(name)) {
+      for (const field of columns) {
+        if (record[field] != null && !validValue(field, record[field]))
+          throw new Error("Invalid " + field + " for " + record.Brand + " " + record.Model);
+      }
+    }
     rows.push(record);
   });
   return rows;
@@ -45,7 +74,7 @@ function records(wb, name) {
 function validatePaths(paths, slug) {
   for (const [id, path] of paths) {
     const linked = ["Shared", "Parallel", "Switched", "Exclusive"].includes(path.Routing);
-    if (linked !== !!path["Shared With"] || (!linked && path.Routing && path.Routing !== "Independent"))
+    if (linked !== !!path["Shared With"] || (!linked && path.Routing !== "Independent"))
       throw new Error("Invalid routing for " + slug + " " + id);
     const seen = new Set([id]);
     let next = path["Shared With"];
@@ -54,13 +83,11 @@ function validatePaths(paths, slug) {
       seen.add(next);
       next = paths.get(next)["Shared With"];
     }
-    for (const key of ["Sockets", "Input Channels", "Output Channels"]) {
-      if (path[key] == null && key !== "Sockets") continue;
-      if (!Number.isSafeInteger(path[key]) || path[key] < 0) throw new Error("Invalid " + key + " for " + slug + " " + id);
-    }
-    if (!["Analog", "USB", "Digital", "Media", "Video", "Power", "Clock"].includes(path.Domain) ||
-        (path.Domain === "Analog" && !path["Input Channels"] && !path["Output Channels"]))
+    if (path.Sockets == null) throw new Error("Invalid Sockets for " + slug + " " + id);
+    if (!path.Interface || !path.Domain || (path.Domain === "Analog" && !path["Input Channels"] && !path["Output Channels"]))
       throw new Error("Incomplete signal path for " + slug + " " + id);
+    if (path.Interface === "Headphones" && path["Output Channels"] % 2 !== 0)
+      throw new Error("Expected stereo headphone pairs for " + slug + " " + id);
   }
 }
 
@@ -74,14 +101,14 @@ function citations({ product, paths, parts, evidence }, sanitizeUrl) {
   let dimensions, finish;
   for (const row of evidence) {
     const { Record: record, Field: field, Section: section } = row;
-    const group = record?.startsWith("function:") ? record.slice(9) : null;
+    const group = typeof record === "string" && record.startsWith("function:") ? record.slice(9) : null;
     const columns = group && Object.hasOwn(groups, group) ? [] : targets.get(record);
     if (!columns || (field !== "*" && !columns.includes(field)))
       throw new Error("Invalid evidence target for " + product.slug + " " + record + " " + field);
     const link = row["Source URL"];
     const url = sanitizeUrl(link?.hyperlink ?? link);
     const date = row["Checked On"];
-    if (!url || !(date instanceof Date) || !section) throw new Error("Invalid source or date for " + product.slug);
+    if (!url || !(date instanceof Date) || !Number.isFinite(date.getTime()) || typeof section !== "string" || !section.trim()) throw new Error("Invalid source or date for " + product.slug);
     const day = date.toISOString().slice(0, 10);
     const key = JSON.stringify([record, field, url, day, section]);
     if (seen.has(key)) throw new Error("Duplicate evidence for " + product.slug + " " + record);
@@ -91,8 +118,9 @@ function citations({ product, paths, parts, evidence }, sanitizeUrl) {
     let ref = sources.findIndex(([, href]) => href === url) + 1;
     if (!ref) ref = sources.push([link.text || url, url]);
     const en = row["Note EN"], ja = row["Note JA"];
+    if ([en, ja].some(note => note != null && typeof note !== "string")) throw new Error("Invalid note for " + product.slug);
     if (record === "device" && section === "Specifications") dimensions = ref;
-    if (record === "device" && field === "Case Finish") finish = [ref, en, ja];
+    if (record === "device" && field === "Case Finish" && en && ja) finish = [ref, en, ja];
     if (record.startsWith("io:") && ["Analog", "Clock"].includes(paths.get(record.slice(3)).Domain))
       conversion.add(ref);
     if (group) {
@@ -104,8 +132,11 @@ function citations({ product, paths, parts, evidence }, sanitizeUrl) {
   for (const target of targets.keys()) {
     if (!supported.has(target)) throw new Error("Missing evidence for " + product.slug + " " + target);
   }
-  const required = ["input", "output", "mix", "digital", "control", "power", "panel"];
+  const required = ["mix", "control"];
   for (const path of paths.values()) {
+    if (path.Domain === "Analog" && path["Input Channels"]) required.push("input");
+    if (path.Domain === "Analog" && !path["Input Channels"] && path["Output Channels"]) required.push("output");
+    if (["USB", "Digital"].includes(path.Domain) && path.Sockets) required.push("digital");
     if (path.Domain === "Media") required.push("record");
     if (path.Domain === "Video") required.push("video");
   }
@@ -113,31 +144,26 @@ function citations({ product, paths, parts, evidence }, sanitizeUrl) {
   return { sources, facts, finish, dimensions, conversion: [...conversion], checked: [...dates].sort().join(", ") };
 }
 
-function specificationDetail(slug, paths, source) {
-  const number = (id, key) => {
-    const value = paths.get(id)?.[key];
-    if (!Number.isFinite(value) || value < 0) throw new Error("Missing " + key + " for " + slug + " " + id);
-    return value;
+// These inputs describe the site's model. They never establish a product specification.
+function assumptionsFor(rows, slug) {
+  const estimates = {};
+  const rules = {
+    "Lifetime Units": ["units", v => Number.isSafeInteger(v) && v > 0],
+    "Tooling (USD)": ["toolingUSD", v => Number.isFinite(v) && v >= 0],
+    "Rate (cents/cm²)": ["centsPerCm2", v => Number.isFinite(v) && v >= 0],
+    "Separate DSP": ["dsp", v => v === "Yes" || v === "No"],
   };
-  if (slug === "focusrite-isa-c8x") {
-    const first = number("mic1-2", "Mic Gain (dB)"), rest = number("mic3-8", "Mic Gain (dB)");
-    return {
-      key: "gainRange", source, catalogValue: rest,
-      en: `${first} for mic inputs 1–2, ${rest} for mic inputs 3–8`,
-      ja: `マイク入力1・2は${first}、マイク入力3〜8は${rest}`,
-    };
+  for (const row of rows) {
+    const { Assumption: name, Value: value } = row;
+    const reasons = [row["Reason EN"], row["Reason JA"]];
+    if (!Object.hasOwn(rules, name) || reasons.some(x => typeof x !== "string" || !x.trim()))
+      throw new Error("Invalid assumption or reason for " + slug + " " + name);
+    const [key, valid] = rules[name];
+    if (!valid(value) || Object.hasOwn(estimates, key))
+      throw new Error("Invalid or duplicate assumption for " + slug + " " + name);
+    estimates[key] = { value, reasons };
   }
-  if (slug === "yamaha-urx44v") {
-    const [main, sub, rec] = ["main", "sub", "card"].map(id => number(id, "Input Channels"));
-    const play = number("card", "Output Channels");
-    if (main !== number("main", "Output Channels") || sub !== number("sub", "Output Channels"))
-      throw new Error("Recheck USB recording and playback wording for " + slug);
-    return {
-      key: "notes", source, replaces: "18-track record/play",
-      en: `USB MAIN records and plays ${main} tracks. USB SUB records and plays ${sub}. Recording to microSD supports up to ${rec} tracks, with ${play} for playback.`,
-      ja: `USB MAIN は録音・再生ともに${main}トラック、USB SUB は録音・再生ともに${sub}トラック。microSD は録音最大${rec}トラック、再生${play}トラックです。`,
-    };
-  }
+  return estimates;
 }
 
 function estimateInputs(entry, sanitizeUrl) {
@@ -155,18 +181,22 @@ function estimateInputs(entry, sanitizeUrl) {
   const phones = outputs.filter(p => p.Interface === "Headphones" && p.Routing !== "Exclusive");
   const lines = outputs.filter(p => p.Interface !== "Headphones" && !p["Shared With"]);
   const line = sum(lines, "Output Channels");
-  // Assume separate playback for URX44V phones. ISA C8X phone conversion is unresolved.
-  const separate = phones.filter(p => p.Routing === "Independent" || (!p.Routing && slug === "yamaha-urx44v"));
+  const separate = phones.filter(p => p.Routing === "Independent");
   const transformers = [...parts.values()].filter(p => p.Function === "input" && p["Part Number"] === "LL1538");
   if (transformers.some(p => !Number.isSafeInteger(p.Quantity) || p.Quantity < 1))
     throw new Error("Invalid transformer quantity for " + slug);
   const panel = { "Light rings": "rings", "Light rings and meter": "rings", Touchscreen: "touch", Meters: "meters" }[hardware["Display Type"]];
   const supply = { USB: "bus", "USB or DC": "aux", DC: "adapter", AC: "mains" }[hardware["Power Source"]];
-  if (!panel || !supply) throw new Error("Missing display or power estimate for " + slug);
+  if ((panel && !refs.facts.panel) || (supply && !refs.facts.power)) throw new Error("Missing reference for " + slug);
+  const assumptions = assumptionsFor(entry.assumptions, slug);
+  const { units, toolingUSD, centsPerCm2, dsp } = assumptions;
+  const enclosure = units && toolingUSD && centsPerCm2 ? {
+    units: units.value, toolingUSD: toolingUSD.value, centsPerCm2: centsPerCm2.value,
+  } : null;
+  const size = ["Width (mm)", "Height (mm)", "Depth (mm)"].map(k => hardware[k]);
+  if (size.includes(null)) throw new Error("Missing dimensions for " + slug);
   return {
-    slug, short: model, ...refs, specDetail: specificationDetail(slug, paths, refs.dimensions),
-    size: ["Width (mm)", "Height (mm)", "Depth (mm)"].map(k => hardware[k]),
-    panel, supply, dsp: slug === "yamaha-urx44v",
+    slug, short: model, ...refs, size, panel, supply, enclosure, assumptions, dsp: dsp?.value === "Yes",
     mic: sum(capture.filter(p => ["Combo", "XLR"].includes(p.Interface)), "Input Channels"),
     hp: sum(phones, "Output Channels") / 2, line,
     capture: sum(capture, "Input Channels"), playback: line + sum(separate, "Output Channels"),
@@ -184,9 +214,9 @@ export function readHardware(wb, products, sanitizeUrl) {
     const id = key(hardware.Brand, hardware.Model);
     const product = catalog.get(id);
     if (!product || entries.has(id)) throw new Error("Ambiguous or missing hardware product " + id);
-    entries.set(id, { hardware, product, paths: new Map(), parts: new Map(), evidence: [] });
+    entries.set(id, { hardware, product, paths: new Map(), parts: new Map(), evidence: [], assumptions: [] });
   }
-  for (const name of ["Hardware IO", "Hardware Parts", "Hardware Evidence"]) {
+  for (const name of ["Hardware IO", "Hardware Parts", "Hardware Evidence", "Hardware Assumptions"]) {
     for (const row of records(wb, name)) {
       const entry = entries.get(key(row.Brand, row.Model));
       if (!entry) throw new Error("Unknown hardware product in " + name + " " + row.Model);
@@ -194,10 +224,14 @@ export function readHardware(wb, products, sanitizeUrl) {
         entry.evidence.push(row);
         continue;
       }
+      if (name === "Hardware Assumptions") {
+        entry.assumptions.push(row);
+        continue;
+      }
       const isPath = name === "Hardware IO";
       const id = row[isPath ? "Path ID" : "Part ID"];
       const target = isPath ? entry.paths : entry.parts;
-      if (!id || !/^[a-z0-9-]+$/.test(id) || target.has(id)) throw new Error("Invalid or duplicate ID in " + name + " " + id);
+      if (typeof id !== "string" || !/^[a-z0-9-]+$/.test(id) || target.has(id)) throw new Error("Invalid or duplicate ID in " + name + " " + entry.product.slug + " " + id);
       target.set(id, row);
     }
   }

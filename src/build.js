@@ -20,7 +20,7 @@ import { setPriority, constants } from "node:os";
 import ExcelJS from "exceljs";
 import { readHardware } from "./hardware-cost/evidence.js";
 import { calculate, displayRows } from "./hardware-cost/model.js";
-import { costHeading, renderEstimate } from "./hardware-cost/render.js";
+import { renderEstimate } from "./hardware-cost/render.js";
 import { initHardwareCost } from "./hardware-cost/browser.js";
 import { createCanvas } from "@napi-rs/canvas";
 
@@ -32,7 +32,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const DATA_FILE = join(ROOT, "data", "audio_interfaces.xlsx");
 // Output directory: uses the environment variable DIST_DIR when set (for switching between CI / local tests)
-const DIST = process.env.DIST_DIR
+const DEFAULT_DIST = process.env.DIST_DIR
   ? join(process.env.DIST_DIR)
   : join(ROOT, "dist");
 
@@ -695,7 +695,7 @@ function localizeToJa(enHtml, enHref, jaHref, { hasInlineBase = false } = {}) {
 // and / always stays English (hreflang + the language toggle lead between them).
 // Exposes window.__i18n.apply(root) and also applies the translation to DOM subtrees inserted by compare.js.
 // window.__i18n.syncLangLinks() updates the language links after a URL change that fires no hashchange (history.pushState in compare.js).
-// Preserve the query and comparison state. The jump from the price to the estimate is local to this page.
+// A language link saves its language when clicked and points at the current query and fragment at all times.
 // On a /ja/ page with no saved choice and a browser language other than ja, a notice above the header links to
 // the English page. It never moves the visitor by itself. "Keep Japanese" saves ja and removes the notice.
 const I18N_JS = `(function(){
@@ -716,10 +716,7 @@ var langLinkSyncs=[];
 function syncLangLinks(){langLinkSyncs.forEach(function(sync){sync();});}
 function wireLangLink(el){
 var base=el.getAttribute('href');
-function sync(){
-var hash=location.hash==='#hardware-cost'?'':location.hash;
-el.href=base+location.search+hash;
-}
+function sync(){el.href=base+location.search+location.hash;}
 langLinkSyncs.push(sync);
 sync();
 el.addEventListener('click',function(){savePref(el.getAttribute('hreflang')||'en');sync();});
@@ -1954,23 +1951,6 @@ function specSummary(product) {
 function productPage(product, allProducts, buildDate, device, lang = "en") {
   const estimate = device ? renderEstimate(device, product, lang, { escapeHtml, sanitizeUrl }) : "";
   const costStyles = device ? `<link rel="stylesheet" href="${BASE_PATH}hardware-cost.css">` : "";
-  const costLink = device ? `<a class="estimate-link" href="#hardware-cost">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9M12 12l-6 6"/></svg>
-    ${costHeading(lang)} ↓</a>` : "";
-  const detail = device?.specDetail;
-  function productCell(key) {
-    const value = cellFor(product, key);
-    if (detail?.key !== key) return value;
-    if (!Number.isInteger(detail.source) || !device.sources[detail.source - 1] ||
-        (detail.catalogValue != null && product[key] !== detail.catalogValue)) {
-      throw new Error("Recheck specification detail for " + product.slug);
-    }
-    const note = `${escapeHtml(detail[lang])} <a class="spec-source" href="#ref-${detail.source}" aria-label="${lang === "ja" ? "製品仕様の資料" : "Product source"} ${detail.source}">[${detail.source}]</a>`;
-    if (key !== "notes") return note;
-    const notes = String(product.notes ?? "").split(", ").filter(item => item !== detail.replaces);
-    return `<span class="spec-detail">${note}</span>${escapeHtml(notes.join(", "))}`;
-  }
-
   const pageUrl = `${SITE_URL}${BASE_PATH}products/${product.slug}/`;
 
   // Key specs for meta description (shares the same builder as the og:image spec line)
@@ -1992,7 +1972,6 @@ function productPage(product, allProducts, buildDate, device, lang = "en") {
   if (product.category) jsonLdObj.category = product.category;
   if (product.price) jsonLdObj.offers = { "@type": "Offer", price: String(product.price), priceCurrency: "USD" };
   const extUrl = sanitizeUrl(product.url);
-  const officialLink = extUrl ? `<a class="ext-link" href="${escapeHtml(extUrl)}" target="_blank" rel="noopener noreferrer" data-i18n="productPage">Official product page →</a>` : "";
   if (extUrl) jsonLdObj.url = extUrl;
   const jsonLd = safeJsonForScriptLD(jsonLdObj);
 
@@ -2004,7 +1983,7 @@ function productPage(product, allProducts, buildDate, device, lang = "en") {
       const lab = KEY_LABELS[key] || { en: key, ja: key };
       tableRows += `<tr>
   <th scope="row" class="label-col" data-i18n-label="${escapeHtml(lab.ja)}">${escapeHtml(lab.en)}</th>
-  <td class="val-col">${productCell(key)}</td>
+  <td class="val-col">${cellFor(product, key)}</td>
 </tr>\n`;
     }
   }
@@ -2056,7 +2035,7 @@ function productPage(product, allProducts, buildDate, device, lang = "en") {
     <div class="product-card product-card-single">
       <div class="cat">${escapeHtml(product.category || "")}</div>
       ${priceStr ? `<div class="price">${escapeHtml(priceStr)}</div>` : '<div class="price no-price" data-i18n="noPrice">No price info</div>'}
-      ${costLink ? `<div class="product-links">${officialLink}${costLink}</div>` : officialLink}
+      ${extUrl ? `<a class="ext-link" href="${escapeHtml(extUrl)}" target="_blank" rel="noopener noreferrer" data-i18n="productPage">Official product page →</a>` : ""}
     </div>
 
     <p class="product-summary" data-i18n-label="${escapeHtml(summary.ja)}">${escapeHtml(summary.en)}</p>
@@ -2076,8 +2055,7 @@ ${tableRows}
       </table>
     </div>
 
-    ${estimate}
-    <h2 class="compare-links-heading">Compare ${escapeHtml(product.displayName)} with...</h2>
+    ${estimate}<h2 class="compare-links-heading">Compare ${escapeHtml(product.displayName)} with...</h2>
     <ul class="compare-links">
 ${compareLinkItems}
     </ul>
@@ -2093,8 +2071,7 @@ ${i18nScripts({
   subtitleProduct: `全 ${allProducts.length} 製品を収録`,
   skipToMain: "メインコンテンツへスキップ",
   footer: `最終更新: ${buildDate} — データソース: 各メーカー公式仕様`,
-})}
-${device ? `<script src="${BASE_PATH}hardware-cost.js"></script>` : ""}
+})}${device ? `<script src="${BASE_PATH}hardware-cost.js"></script>` : ""}
 </body>
 </html>`;
 }
@@ -2224,15 +2201,13 @@ function hardwareScript() {
   return script;
 }
 
-async function build() {
+async function build(workbook, DIST = DEFAULT_DIST, buildDate = new Date().toISOString().split("T")[0]) {
   console.time("build");
   console.log(`BASE_PATH = "${BASE_PATH}"`);
-  const workbook = await loadWorkbook();
+  workbook ??= await loadWorkbook();
   const products = readProducts(workbook);
   const devices = readHardware(workbook, products, sanitizeUrl);
   console.log(`Read ${products.length} products`);
-
-  const buildDate = new Date().toISOString().split("T")[0];
 
   // Clean dist (deletes existing files. Retries/skips when they are locked, e.g. by OneDrive)
   if (existsSync(DIST)) {
@@ -2450,4 +2425,4 @@ export { COLUMNS, diffClass as _diffClass, parseNumeric as _parseNumeric, saniti
 export { safeJsonForScript as _safeJsonForScript, safeJsonForScriptLD as _safeJsonForScriptLD, checkHeaders as _checkHeaders, readXlsx as _readXlsx };
 
 export function _renderMeasurements(val) { return renderMeasurements(val); }
-export { CSS as _CSS, hardwareScript as _hardwareScript, productPage as _productPage };
+export { build as _build, CSS as _CSS, hardwareScript as _hardwareScript, productPage as _productPage };

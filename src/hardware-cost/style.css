@@ -28,25 +28,10 @@
     --c-video: #ffcf80;
   }
 }
-.product-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 24px; }
-.product-card .product-links a {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  margin: 0;
-  color: var(--accent);
-  font-size: .88rem;
-  line-height: 1.6;
-  text-decoration: none;
-}
-.product-card .product-links a:hover { text-decoration: underline; }
-.estimate-link svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .hardware-cost { scroll-margin-top: 16px; margin-top: 32px; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px var(--shadow); padding: 24px; font-variant-numeric: tabular-nums; }
 .hardware-cost h2 { font-size: 1.2rem; line-height: 1.4; margin: 0; }
 .hardware-cost .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
-.hardware-cost a, .spec-source { color: var(--accent); text-underline-offset: 3px; }
-.spec-detail { display: block; margin-bottom: 6px; }
+.hardware-cost a { color: var(--accent); text-underline-offset: 3px; }
 .hardware-cost .visual a, .hardware-cost .sources a { display: inline-block; padding-block: 10px; }
 .hardware-cost .input { --slice: var(--c-input); }
 .hardware-cost .conversion { --slice: var(--c-conversion); }
@@ -105,7 +90,11 @@
 .hardware-cost .component input { width: 100px; font-size: 1rem; text-align: right; }
 .hardware-cost .unpriced { color: var(--text-muted); }
 .hardware-cost .fixed-tag { white-space: normal; background: var(--group-header-bg); color: var(--text-muted); }
-.hardware-cost .fixed-cost { display: block; margin-top: 6px; }
+.hardware-cost .assumptions { display: block; margin-top: 8px; }
+.hardware-cost .assumptions ul { margin: 6px 0 8px; padding-inline-start: 1.3em; }
+.hardware-cost .reference-source { flex-basis: 100%; font-size: .88rem; color: var(--text-secondary); }
+.hardware-cost .reference-source > span { display: block; }
+.hardware-cost .reference-source time { white-space: nowrap; }
 .hardware-cost .controls .fixed { color: var(--text-muted); font-size: .81rem; }
 .hardware-cost .entry [aria-invalid="true"] { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn-text); }
 .hardware-cost .component > span { min-width: 0; overflow-wrap: anywhere; }

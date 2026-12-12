@@ -6,8 +6,8 @@
 
 What share of the **priced hardware subtotal** goes to each function when all four examples use a common rate card? Catalog prices select the examples. They never enter the cost model. Bundled software, engineering, licences, promotions, distribution, taxes and profit are excluded. This subtotal also omits factory assembly, testing, yield losses and packaging.
 
-- **List prices only** is the default. It multiplies assumed quantities of reference chips by published component prices. Pages describe prices as reference values that vary by date and quantity. This document records the comparison chip models, pricing sources and order size. Pages keep the product specification sources. Unpriced functions stay visible and outside the denominator.
-- **Include trial rates** adds illustrative charges for the enclosure, boards, power and other functions. The page shows the amount added by assumptions separately. The shared introduction above the chart and table ends with a bold note about trial rates and how to change them. The table header also explains how to enter trial rates. Readers can open rows marked **Editable** to enter rates for boards, power and other parts. **Reset trial rates** restores all editable rates, recalculates the subtotal and shares, and reorders the rows and chart without changing the selected scope. Enclosure assumptions stay internal. Neither view gives complete manufacturing cost.
+- **List prices only** is the default. Each comparison line shows the part number, reference rate, Analog Devices product link, 1,000-piece list price basis and check date. The page states that installation is unverified. Unpriced functions stay outside the denominator.
+- **Include trial rates** adds illustrative charges for the enclosure, boards, power and other functions. The page shows the amount added by assumptions separately. The shared introduction above the chart and table ends with a bold note about trial rates and how to change them. The table header also explains how to enter trial rates. Readers can open rows marked **Editable** to enter rates for boards, power and other parts. **Reset trial rates** restores all editable rates, recalculates the subtotal and shares, and reorders the rows and chart without changing the selected scope. The enclosure row shows the assumptions and the fixed cost. Neither view gives complete manufacturing cost.
 - The **Estimated hardware cost breakdown** ranks shares from largest to smallest, clockwise from twelve o’clock on the chart and top to bottom in the table. Changing scope or a rate updates both in the same order. Equal displayed percentages use the underlying shares. Unpriced functions appear last in the table.
 - All amounts are USD per unit. Round each line to cents, then total by function. Arc lengths use the exact ratios of those sums. Round percentages down to tenths and distribute leftover tenths in descending order of fractional remainder to reach 100%. An explicit zero rate differs from an excluded charge.
 
@@ -22,7 +22,7 @@ Prices come from `data/audio_interfaces.xlsx`. Product links give specifications
 |[YAMAHA URX44V](https://usa.yamaha.com/audio/music-audio-production/products/interfaces/urx/urx44v/specs.html) · Upper Mid-Range|$800|[Four combo inputs, stereo AUX and two headphone paths](https://usa.yamaha.com/audio/music-audio-production/products/interfaces/urx/urx44v/) motivate six inputs and eight playback channels. Headset and phones 1 are exclusive. Assign the touchscreen, five encoders, microSD, HDMI and 16 V supply by purpose. The 18 USB tracks do not specify converter count.|
 |[Focusrite ISA C8X](https://userguides.focusrite.com/hc/en-gb/articles/35160496880018-ISA-ISA-C8X-Specifications) · Professional|$2,299.99|[Connector routing](https://userguides.focusrite.com/hc/en-gb/articles/35160509654674-ISA-C8X-hardware-features) supports eight input paths and 12 line paths. Parallel XLR and jack sockets on outputs 1 and 2 give 14 line sockets. Count two stereo headphone amplifiers separately. Both [Focusrite](https://eu.focusrite.com/products/isa-c8x) and [Lundahl](https://www.lundahltransformers.com/focusrite-isa-c8x-a-new-chapter-in-a-40-year-lundahl-story/) identify LL1538 transformers on channels 1 and 2. Their purchase price is unknown.|
 
-Conversion counts are design assumptions. Connector counts alone cannot establish internal converter topology. The ISA C8X headphone DAC count is unresolved. Either 12 or 16 output channels would fit two reference codecs below.
+Conversion counts are design assumptions. Connector counts alone cannot establish internal converter topology. The ISA C8X headphone DAC count is unresolved. Either 12 or 16 output channels would fit two reference codecs below. The test fixture uses explicit independent routing for the 16-output example.
 
 ## Result categories and supporting evidence
 
@@ -52,7 +52,7 @@ Analog Devices starting prices under “1ku List Price”, in USD per piece at 1
 |Function and reference part|Rate|Quantity assumption|
 |---|---:|---|
 |Input [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|One per microphone path. A transformer is separate.|
-|Conversion [AD1938](https://www.analog.com/en/products/ad1938.html?doc=EVAL-ADAU1452REVBZ-UG-1662.pdf)|$7.63|Four ADCs, eight DACs and clock circuitry in one package. Round up the larger of input count / 4 and playback count / 8. A 192 kHz, 24-bit example.|
+|Conversion [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|Four ADCs, eight DACs and clock circuitry in one package. Round up the larger of input count / 4 and playback count / 8. A 192 kHz, 24-bit example.|
 |Line output [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|One dual op amp for the positive and negative legs of each line output.|
 |Headphones [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|One per stereo headphone path.|
 |Processing [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|One reference DSP for the URX44V.|
@@ -74,7 +74,7 @@ Both Scarlett models fit a single codec. The same $7.63 represents a smaller sha
 
 Unit cost combines quantities times rates at the relevant order size, materials and processing, dedicated tooling and fixtures divided by lifetime units sharing those tools, and setup divided by batch size. Batch charges and volume discounts are omitted for lack of evidence. Exclude separately amortised tooling from any charge that already includes it.
 
-The internal `enclosureRates` table in `src/hardware-cost/model.js` stores lifetime units, tooling cost and the surface rate for each of the four products. The builder sends only the combined enclosure amount per unit and published dimensions or material information to the page. The assumptions apply only to these four devices.
+`Hardware Assumptions` holds lifetime units, tooling cost, rate per cm² and the assumption about a separate DSP per product. The estimate discloses these site assumptions and their reasons in the page language. Missing any enclosure input leaves that amount unpriced. Only an explicit Yes adds a DSP.
 
 For illustration, assume $10,000 fixed and $0.01 per cm² of surface for a rectangular box. Dimensions in mm give `2 × (width × height + height × depth + width × depth) / 100` cm². Defaults explore a progression from inexpensive high-volume devices to expensive low-volume devices. Price alone cannot establish volume.
 
@@ -91,12 +91,12 @@ All other trial rates serve sensitivity analysis only. `items` in `src/hardware-
 
 ## Product detail pages and verification
 
-The normal `npm run build` adds the estimate to `/products/{slug}/` and `/ja/products/{slug}/` when hardware records are present. With header-only sheets the four examples run in tests and no estimates are published. The **Estimated hardware cost breakdown** link near the price jumps to `#hardware-cost` after the specifications and before the comparison list. Only these pages request the shared `hardware-cost.css` and `hardware-cost.js`. The initial list-price view and evidence remain available without JavaScript.
+The build inserts the estimate between specifications and comparisons on participating English and Japanese product pages. Only those pages load `hardware-cost.css` and `hardware-cost.js`. Header-only sheets produce no estimates. The list-price view and its evidence work without JavaScript.
 
 - Trial rates allow $0 to $9,999 with up to two decimal places. An invalid draft stays in the field. The inline message gives the limits and the previous accepted rate used in calculations. Switching scope preserves accepted values. Reset clears warnings and restores defaults. Reloading or changing languages starts a fresh scenario.
-- **Enclosure & fittings** carries the **Fixed estimate** label. The subtotal lists the portion of the additional amount that stays when all editable rates are zero. **Product specification sources** identify the basis of hardware observations. Price sources stay in this design.
-- The notes separate USB MAIN, USB SUB and microSD recording and playback counts from the [URX44V specification](https://usa.yamaha.com/audio/music-audio-production/products/interfaces/urx/urx44v/specs.html). The gain cell separates mic inputs 1–2 and 3–8 per the [ISA C8X specification](https://userguides.focusrite.com/hc/en-gb/articles/35160496880018-ISA-ISA-C8X-Specifications) and [channel layout](https://userguides.focusrite.com/hc/en-gb/articles/35160509654674-ISA-C8X-hardware-features). These clarifications apply to product details only.
+- **Enclosure & fittings** carries the **Fixed estimate** label. The subtotal lists the portion of the additional amount that stays when all editable rates are zero. **Product specification sources** identify the basis of hardware observations. Price links appear in the reference lines.
+- Absent inputs and outputs add no line. Power sources and displays with no applicable rate remain unpriced.
 
-The two price-card links share a row when they fit. A language switch drops the local `#hardware-cost` jump and keeps the comparison fragment on comparison pages.
+The price card and specifications are identical with and without hardware data. Language links preserve the query and fragment on every page.
 
 `src/hardware-cost/evidence.js` reads the additional workbook sheets, matches brand and model and derives signal counts. `model.js` calculates amounts and shares. `render.js` generates the initial section and `browser.js` handles interaction. After building, run `node --test --test-concurrency=1 tests/hardware-cost.test.js`. See the [workbook column design](hardware-columns.md) for input rules and handling of missing data.
