@@ -88,8 +88,8 @@ node tools/verify/validate-results.js
 #    (「取得ラダーと拒否の規則」)、その後も failed の行はレポートに未照合として挙げられる。
 #    拒否でない failed / partial に再挑戦したいときだけ --retry-failed / --include-partial を付ける
 #    (対象の旧結果は results-retired/ へ退避され nextIds に載る)。どちらも、サイトに拒否された結果 (notes に
-#    「refused by the site」がある、または取得が HTTP 403 / 429・確認画面・CAPTCHA で終わった) はエージェントへ戻さない:
-#    その結果は今の結果のまま残り、validate が操作者の Chrome で確かめるものとして挙げる
+#    「refused by the site」がある、または取得が HTTP 403 / 429・確認画面・CAPTCHA で終わった) と、操作者の Chrome での
+#    確認が読んだ結果は、エージェントへ戻さない: その結果は今の結果のまま残り、validate が残したものとして挙げる
 
 # 5. 第 2 段: 相違のみ精査して偽陽性を排除する (標準経路)。第 1 段がサイトの拒否で failed にした行を、先に操作者の
 #    Chrome で確かめておく (上の 4)

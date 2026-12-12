@@ -4,8 +4,8 @@
  * usage: node tools/verify/validate-results.js [--retry-failed] [--include-partial]
  *   --retry-failed    adds results with fetch_status=failed to the retry targets (old results are moved to results-retired/)
  *   --include-partial also adds fetch_status=partial to the retry targets (same as above)
- *   Neither adds a result a site refused (isRefused in lib.js): it stays as the current result for the check in the
- *   operator's Chrome, and its idx is listed in refusedKept
+ *   Neither adds a result a site refused or the check in the operator's Chrome read (isRefused in lib.js): it stays the
+ *   current result, and its idx is listed in refusedKept
  *
  * Validates each work/results/product-NNN.json against the actual xlsx data (rows-full.json):
  *  - whether the copied brand / model match the corresponding row (detects contamination from verifying a different row)
@@ -125,7 +125,7 @@ writeFileSync(join(WORK_DIR, "state.json"), JSON.stringify(state, null, 1));
 console.log(`valid: ${valid.size}/${rows.length}  byStatus: ${JSON.stringify(state.byStatus)}`);
 console.log(`invalid (moved aside): ${invalid.length}  warn: ${warns.length}  retired (retry targets): ${retiredIds.length}`);
 for (const x of invalid) console.log(`  invalid idx ${x.idx}: ${x.problems.join(" / ")}`);
-if (refusedKept.length) console.log(`kept, a site refused them (check them in the operator's Chrome): ${JSON.stringify(refusedKept)}`);
+if (refusedKept.length) console.log(`kept, a site refused them (checked, or to be checked, in the operator's Chrome): ${JSON.stringify(refusedKept)}`);
 if (missingIds.length) {
   console.log(`nextIds (${missingIds.length}): ${JSON.stringify(missingIds)}`);
 } else {

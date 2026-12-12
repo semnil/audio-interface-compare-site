@@ -88,8 +88,8 @@ node tools/verify/validate-results.js
 #    ("Fetch ladder and the refusal rule"); the rows still failed after that are listed in the report as unverified.
 #    Add --retry-failed / --include-partial only when you want to retry failed / partial that were not refusals
 #    (the old results of those targets are moved to results-retired/ and put into nextIds). Neither sends back a result a site
-#    refused ("refused by the site" in its notes, or an attempt that ended in HTTP 403 / 429, a challenge or a CAPTCHA):
-#    it stays the current result, and validate lists it as kept for the check in the operator's Chrome
+#    refused ("refused by the site" in its notes, or an attempt that ended in HTTP 403 / 429, a challenge or a CAPTCHA),
+#    nor one the check in the operator's Chrome read: it stays the current result, and validate lists it as kept
 
 # 5. Stage 2: examine only the discrepancies to eliminate false positives (the standard path), after the rows stage 1 left
 #    failed because a site refused them have been checked in the operator's Chrome (4 above)

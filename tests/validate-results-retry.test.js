@@ -1,8 +1,8 @@
 // tests/validate-results-retry.test.js
 // Runs a copy of tools/verify/validate-results.js against fixture results and checks that --retry-failed and
 // --include-partial send back to the agents only the rows no site refused: a result whose notes carry "refused by the site",
-// or whose attempts end in HTTP 403 / 429, a challenge or a CAPTCHA, stays the current result for the check in the
-// operator's Chrome, while a timeout or a 404 is retired as before
+// whose attempts end in HTTP 403 / 429, a challenge or a CAPTCHA, or that the check in the operator's Chrome read, stays the
+// current result, while a timeout or a 404 is retired as before
 import { test, describe, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, copyFileSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
@@ -34,6 +34,7 @@ const FIXTURES = [
   result("E", "NotFound", "partial", ["WebFetch: https://e.example/item-403/ → 200", "curl: https://e.example/specs → 404"], "few specs"),
   result("F", "ChromeNotPassed", "failed", ["WebFetch: https://f.example/p → HTTP 403", "Chrome (operator's browser, Claude in Chrome): https://f.example/p → CAPTCHA shown, the operator did not pass it"]),
   result("G", "Fine", "ok", ["WebFetch: https://g.example/p → 200"]),
+  result("H", "ChromeRead", "partial", ["Chrome (operator's browser, Claude in Chrome): https://h.example/p → OK, product page (feature text only)"]),
 ];
 
 function runValidate(args) {
@@ -57,14 +58,14 @@ after(() => {
 });
 
 describe("validate-results: retrying leaves the rows a site refused", () => {
-  test("--retry-failed --include-partial retires only the timeout and the 404, and keeps the refused rows as they are", () => {
+  test("--retry-failed --include-partial retires only the timeout and the 404, and keeps the refused and Chrome-read rows", () => {
     const { output, state, idsIn } = runValidate(["--retry-failed", "--include-partial"]);
     assert.deepEqual(state.nextIds, [3, 4]);
     assert.deepEqual([...state.retiredIds].sort((a, b) => a - b), [3, 4]);
-    assert.deepEqual([...state.refusedKept].sort((a, b) => a - b), [0, 1, 2, 5]);
-    assert.deepEqual(idsIn("results"), [0, 1, 2, 5, 6]);
+    assert.deepEqual([...state.refusedKept].sort((a, b) => a - b), [0, 1, 2, 5, 7]);
+    assert.deepEqual(idsIn("results"), [0, 1, 2, 5, 6, 7]);
     assert.deepEqual(idsIn("results-retired"), [3, 4]);
-    assert.match(output, /kept, a site refused them \(check them in the operator's Chrome\): \[/);
+    assert.match(output, /kept, a site refused them \(checked, or to be checked, in the operator's Chrome\): \[/);
   });
 
   test("--retry-failed alone leaves every partial, refused or not", () => {
@@ -78,6 +79,6 @@ describe("validate-results: retrying leaves the rows a site refused", () => {
     assert.deepEqual(state.nextIds, []);
     assert.deepEqual(state.retiredIds, []);
     assert.deepEqual(state.refusedKept, []);
-    assert.deepEqual(idsIn("results"), [0, 1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(idsIn("results"), [0, 1, 2, 3, 4, 5, 6, 7]);
   });
 });
