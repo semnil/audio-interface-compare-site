@@ -49,6 +49,8 @@
 
 Analog Devices の「1ku List Price」の開始額。1,000個を買う条件での1個当たりの価格を固定した。チップの性能や代替可能性、メーカーの値引き条件はそろえていない。
 
+2026-12-13 に読んだ金額は検索ツールが保存したページの写しに基づくため、台帳にハードウェア情報を記入する前に毎回 [discover-products の手順4c](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) で公式ページの単価を直接確認する。
+
 |機能と比較用部品|単価|個数の置き方|
 |---|---:|---|
 |入力 [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|マイク入力1系統に1個。トランスは別部品。|

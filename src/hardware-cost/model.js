@@ -14,7 +14,9 @@ export const groups = {
   video: ["Video I/O", "映像入出力"],
 };
 
-// This check date applies to every price in references.
+// For published estimates this is the date all five prices in references were read directly on analog.com.
+// The initial 2026-12-13 amounts came from indexed copies. Before each hardware write,
+// discover-products step 4c checks the live product pages and records the date of that check.
 export const referencePricesCheckedOn = "2026-12-13";
 
 // Analog Devices starting list prices in US cents at 1,000 pieces.

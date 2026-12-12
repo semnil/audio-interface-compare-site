@@ -49,6 +49,8 @@ Assign passive parts such as resistors and capacitors to their circuits. Charge 
 
 Analog Devices starting prices under “1ku List Price”, in USD per piece at 1,000 pieces. This exercise does not match performance, prove substitutability or account for manufacturer discounts.
 
+The amounts recorded on 2026-12-13 came from a search tool’s indexed copies of the pages, so [discover-products step 4c](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) checks all five prices directly on analog.com before each write of hardware records to the workbook.
+
 |Function and reference part|Rate|Quantity assumption|
 |---|---:|---|
 |Input [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|One per microphone path. A transformer is separate.|
