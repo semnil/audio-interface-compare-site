@@ -41,4 +41,4 @@ The counting rules are in "Cell format conventions" of the verify-products skill
 
 - [#56](https://github.com/semnil/audio-interface-compare-site/pull/56), [#57](https://github.com/semnil/audio-interface-compare-site/pull/57), [#58](https://github.com/semnil/audio-interface-compare-site/pull/58) (2026-10)
 - [#84](https://github.com/semnil/audio-interface-compare-site/pull/84), [#85](https://github.com/semnil/audio-interface-compare-site/pull/85), [#86](https://github.com/semnil/audio-interface-compare-site/pull/86), [#87](https://github.com/semnil/audio-interface-compare-site/pull/87), [#88](https://github.com/semnil/audio-interface-compare-site/pull/88) (2026-11)
-- [#107](https://github.com/semnil/audio-interface-compare-site/pull/107) (2026-12)
+- [#107](https://github.com/semnil/audio-interface-compare-site/pull/107), [#112](https://github.com/semnil/audio-interface-compare-site/pull/112) (2026-12)

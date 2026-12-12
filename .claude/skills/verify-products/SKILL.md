@@ -128,7 +128,7 @@ node tools/verify/apply-corrections.js tools/verify/work/corrections-edited.json
 - Notation is English only (no Japanese in cell values. A report note may be in Japanese)
 - Not equipped / not applicable / unpublished is blank (`proposed: ""`), not 0 or No
 - Gain range is the signed `x to y` (e.g. `-18 to +70`). When no range is published (only the span is stated), a single value. A lower bound of −∞ is the exception, written as in the manual: `−∞ to +58`
-- THD+N is written with both `-XXX.XdB (0.XXXXX%)` (when only one is published, convert to fill the other and state it in note)
+- THD+N is written with both `-XXX.XdB (0.XXXXX%)` (when only one is published, convert to fill the other and state it in note). When the source prints a percentage and a dB or dBu figure that are not the same ratio, the cell takes the percentage and its dB value (the Qu-16, Qu-24, Qu-32, Qu-Pac and Qu-SB datasheets print 0.0005% beside -89 dBu, 17 dB apart; operator decision 2026-12-12). Figures that differ only by the rounding of the printed percentage are both kept as printed (Volt 2 Gen 2: -112 dB beside 0.0003%)
 - Supported OS is alphabetical, `/`-separated (e.g. `Android/iOS/macOS/Windows`)
 - For measured values with multiple conditions, use the representative value (input side = Mic, output side = Line/Main Out), other conditions go in note
 - Counts are physical jack counts (only Analog Main Output follows the L/R = 2 convention). RCA jacks are separated into the RCA Input/Output columns: every analog RCA jack counts there and only there, also when it mirrors a TRS output, so a unit whose only line outputs are RCA jacks keeps Analog Main Output and Analog Line Output blank
@@ -175,7 +175,9 @@ A correction can reach further than its own cell:
 - Rows of one family use the same wording (e.g. Bundled Software)
 - When a jack count was wrong on one row, check the rows that share its manual and the rows of other brands written the same way
 - When a row is switched to another generation of the product, remove the Measurement Reports links that measured the old generation, and remove or re-key the known holds that assumed it (holds are keyed by Brand + Model)
-- A DR figure whose official source states A-weighted goes in the A-weighted column, not in DR (Unknown Conditions)
+- A DR figure whose official source states A-weighted goes in the A-weighted column, not in DR (Unknown Conditions). A figure with no weighting stated goes in DR (Unknown Conditions), also when the source ties it to the inputs or the outputs (Quantum LT 2 and LT 4, operator decision 2026-12-12). The Prism Sound Atlas, Lyra 1, Lyra 2 and Titan rows are the exception: their input and output figures (116 and 115 dB, no weighting stated) stay in DR Input and DR Output so that the in/out split is kept (operator decision 2026-12-12, recorded as known holds)
+- A DR figure the source does not tie to the inputs or the outputs (a system or "digital audio" dynamic range) goes in DR (Unknown Conditions), also when it is stated A-weighted (operator decision 2026-12-12)
+- ADC and DAC (converter) DR figures go in DR Input and DR Output only when the source gives no other figure for that side (AudioBox USB 96). Beside a microphone input or a main or line output figure, the converter figure goes in DR (Unknown Conditions) (ioStation 24c, Quantum 2626; operator decision 2026-12-12)
 
 ## Running a cycle in a git worktree
 
