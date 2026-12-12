@@ -15,10 +15,20 @@
 
 上の pull request の外で決めたもの: Radial SW8-USB と USB-Pro は、USB の音声を再生にだけ使うので載せない (2026-11-05)。
 
+## 照合のどの段もサイトの拒否を回り込まない
+
+- **決定** (2026-12-12): 公式のページが自動の取得を拒否したとき (HTTP 403 や 429、Cloudflare などの確認画面、CAPTCHA、security verification のページ)、両方の段のエージェントは、その行ではそのホストから何も取らず、拒否されたページの保存された写し (Wayback Machine など) も読まず、取得できなかったと記録する。拒否を回り込むためだけにあった段を、`tools/verify/workflow.js` と `tools/verify/recheck-workflow.js` から外した: ブラウザを装う User-Agent、JS の確認画面への対策としての headless Chrome、r.jina.ai のリーダープロキシ、`--dump-dom` が 403 になったときのスクリーンショット。そうして残った行は、メインのセッションが Claude in Chrome 拡張を通して操作者自身の Chrome で確かめる。そこでも Claude は確認画面や CAPTCHA を通さず、操作者の Chrome でも表示できない行は未照合のまま残る。手順は verify-products スキルの「Pages a site refuses」にある。
+- **経緯**: 2026-12-12 の全件の照合し直しで、第 1 段のエージェントが、当時のプロンプトの指示どおりに headless Chrome で Cloudflare の確認画面が通るのを待ち、r.jina.ai を通してページを読んだ。安全チェックがその作業に警告を出し、自動モードの判定がリーダープロキシを Unauthorized Access として止めた。操作者は、取得できなかったものは Chrome の拡張で操作者の環境から表示を試みて対応すると決めた。
+
 ## 照合の第 2 段は自分の取得ラダーを保つ
 
-- **決定** (2026-09-30): 第 2 段のプロンプト (`tools/verify/recheck-workflow.js`) は、自分のラダーを保つ。WebFetch、curl、headless Chrome の `--dump-dom`、どの公式サイトも取れないときの同じ公式 URL の Wayback Machine の写し、の順。第 1 段 (`tools/verify/workflow.js`) の `c2` から `c4` の段 (リーダープロキシ、公式の PDF の直接の取得、スクリーンショット) は入れない。2 つの段の違いは、埋めるべき差として扱わない。
-- **経緯**: [#55](https://github.com/semnil/audio-interface-compare-site/pull/55) が第 1 段でのリーダープロキシの出力の扱いを決めたときに、あわせて決めた。
+- **決定** (2026-09-30、段は 2026-12-12 に改めた): 第 2 段のプロンプト (`tools/verify/recheck-workflow.js`) は、自分のラダーを保つ。WebFetch、curl、仕様を JavaScript で描くページへの headless Chrome の `--dump-dom`、どの公式サイトも取れないときの同じ公式 URL の Wayback Machine の写し (ホストに拒否された URL の写しは使わない)、の順。第 1 段のスクリーンショットの段は入れない。両方の段が上の拒否の規則に従う。2 つの段の違いは、埋めるべき差として扱わない。
+- **経緯**: [#55](https://github.com/semnil/audio-interface-compare-site/pull/55) が第 1 段でのリーダープロキシの出力の扱いを決めたときに、あわせて決めた。リーダープロキシそのものは、2026-12-12 に第 1 段から外した (上の決定)。
+
+## 照合のプロンプトは Chrome を直接起動する
+
+- **決定** (2026-12-12): `tools/verify/workflow.js` と `tools/verify/recheck-workflow.js` の headless Chrome の段は、`/Applications/Google Chrome.app/…` を直接起動する書き方のまま保つ。操作者のマシンにあるブラウザの helper は書かない。
+- **背景**: 操作者の Mac では、シェルからブラウザを直接起動するとフックが止める。2026-12-12 の走行では、エージェントが自分でローカルの helper (`~/.claude/scripts/browser-process.mjs`) に切り替えた (Lyra 1 と Titan の attempts)。操作者は、プロンプトを今のまま保つと決めた。
 
 ## データの更新は 1 回の問いで 1 サイクルを回す
 

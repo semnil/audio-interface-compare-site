@@ -15,10 +15,20 @@ The scope is in AGENTS.md "Product catalog / data updates" and in "Scope" of the
 
 Decided outside those pull requests: Radial SW8-USB and USB-Pro take USB audio for playback only, so they are not listed (2026-11-05).
 
+## No step of the verification gets past a site's refusal
+
+- **Decision** (2026-12-12): when an official page refuses an automated fetch (HTTP 403 or 429, a Cloudflare or other challenge, a CAPTCHA, a security-verification page), the agents of both stages fetch nothing more from that host for that row, read no archived copy of the refused page (the Wayback Machine or any other), and record it as not fetched. The rungs that existed only to get past a refusal were removed from `tools/verify/workflow.js` and `tools/verify/recheck-workflow.js`: the browser-impersonating User-Agent, headless Chrome as a countermeasure to JS challenges, the r.jina.ai reader proxy and the screenshot taken when `--dump-dom` got 403. The rows left that way are checked by the main session in the operator's own Chrome through the Claude in Chrome extension; Claude never completes a challenge or CAPTCHA there, and a row the operator's Chrome cannot show either stays unverified. The procedure is in "Pages a site refuses" of the verify-products skill.
+- **Background**: in the full re-verification of 2026-12-12, the safety check flagged stage 1 agents that waited out a Cloudflare challenge in headless Chrome and read pages through r.jina.ai, as the prompt then told them to, and the auto-mode classifier denied the reader proxy as Unauthorized Access. The operator decided that rows that cannot be fetched are handled by trying them in the operator's environment through the Chrome extension.
+
 ## Stage 2 of the verification keeps its own fetch ladder
 
-- **Decision** (2026-09-30): the stage 2 prompt (`tools/verify/recheck-workflow.js`) keeps its ladder — WebFetch, curl, headless Chrome `--dump-dom`, and the Wayback Machine copy of the same official URL when every official site fails. It does not take the rungs `c2` to `c4` of stage 1 (`tools/verify/workflow.js`: the reader proxy, the direct fetch of official PDFs and the screenshot). The difference between the two stages is not a gap to close.
-- **Background**: decided when [#55](https://github.com/semnil/audio-interface-compare-site/pull/55) settled how the output of the reader proxy is treated in stage 1.
+- **Decision** (2026-09-30, rungs amended 2026-12-12): the stage 2 prompt (`tools/verify/recheck-workflow.js`) keeps its ladder — WebFetch, curl, headless Chrome `--dump-dom` for a page that renders its specs with JavaScript, and the Wayback Machine copy of the same official URL when every official site fails, never of a URL whose host refused. It does not take stage 1's screenshot rung. Both stages follow the refusal rule above. The difference between the two stages is not a gap to close.
+- **Background**: decided when [#55](https://github.com/semnil/audio-interface-compare-site/pull/55) settled how the output of the reader proxy is treated in stage 1. The reader proxy itself was removed from stage 1 on 2026-12-12 (the decision above).
+
+## The verify prompts launch Chrome directly
+
+- **Decision** (2026-12-12): the headless Chrome steps of `tools/verify/workflow.js` and `tools/verify/recheck-workflow.js` keep launching `/Applications/Google Chrome.app/…` directly. They do not name the browser helper of the operator's machine.
+- **Background**: on the operator's Mac a hook stops a shell from launching a browser directly; in the run of 2026-12-12 the agents switched to the local helper (`~/.claude/scripts/browser-process.mjs`) by themselves (the attempts of Lyra 1 and Titan). The operator decided to keep the prompts as they are.
 
 ## A data update runs as one cycle with one question
 

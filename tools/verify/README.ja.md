@@ -16,9 +16,11 @@ flowchart TD
     D -->|invalid は results-invalid/ へ退避| D
     D --> E{missingIds が空?}
     E -->|いいえ: 未完了あり| B
-    E -->|はい: failed の残存は許容| F[export-contested.js\nmismatch を work/contested/ に抽出\n既知 hold/単位差は除外、価格は隔離]
+    E -->|はい| L[メインのセッション: サイトに拒否された failed の行を\nClaude in Chrome で操作者の Chrome に開く\n結果を work/results/product-NNN.json に書込]
+    L -->|読めない行は failed のまま残す| F[export-contested.js\nmismatch を work/contested/ に抽出\n既知 hold/単位差は除外、価格は隔離]
     F --> G[第 2 段: Workflow で recheck-workflow.js\n別モデル + マニュアル/PDF 原文必須\nverdict を work/rechecks/ に書込]
-    G --> H[partition-rechecks.js\nxlsx_correct → 自動 hold、known-holds.json へ追記\npage_correct/要判断 → 質問候補]
+    G --> M[メインのセッション: サイトに拒否された項目を\nClaude in Chrome で操作者の Chrome に開く\nverdict を work/rechecks/ で書き直す]
+    M --> H[partition-rechecks.js\nxlsx_correct → 自動 hold、known-holds.json へ追記\npage_correct/要判断 → 質問候補]
     H --> I[第 3 段: AskUserQuestion で操作者に確認\n原文引用 + 修正候補を提示]
     I --> J[決定をラウンドの\ncorrections JSON に書く]
     J --> K[apply-corrections.js dry-run → 同意 → --apply\nxlsx へ反映 → export で変更行のみ再照合]
@@ -36,20 +38,23 @@ flowchart TD
 - **サーキットブレーカー**: エージェントが完了順で連続 `maxConsecFail` 回 (既定 5) 失敗したら未着手分を打ち切る。利用制限中に残り全件を無駄に失敗させない。制限解除後に、打ち切られた段が続きから進む (第 1 段は validate → nextIds、第 2 段は contested-index.json の id から rechecks/ にあるものを除いたもの)。打ち切りのログの行は最後の失敗 (`agent()` が投げたエラーのメッセージ、null の戻り値、入力ファイルが無いこと) で終わり、戻り値の `agentErrors` は投げられたエラーのメッセージを idx とともに並べる。再起動しても繰り返す原因を、利用制限と見分けるため。
 - **モデル/エフォート指定**: `args.model` / `args.effort` でエージェント単位のモデル・エフォートを指定できる (省略時はセッション継承)。照合は機械的タスクのため下位モデルでもよい。汚染は validate が検出するが、相違の見落とし (false negative) は検出できない点に留意。
 
-## 未照合 (failed) を減らす取得ラダー
+## 取得ラダーと拒否の規則
 
 エージェントは次の順で取得を試み、試行ログを結果の `attempts` に残す:
 
 1. WebFetch
-2. `curl -sL --compressed` + ブラウザ User-Agent
-3. headless Chrome (`--headless=new --dump-dom --virtual-time-budget=15000` + UA 指定) — Cloudflare 等の JS チャレンジ対策
-4. 3 まで 403 / チャレンジで失敗したら r.jina.ai リーダープロキシ (`https://r.jina.ai/<記載 URL>` を curl で取得し、`x-no-cache: true` と `x-with-shadow-dom: true` を付ける) — 返るのは公式ページを変換した本文で、iframe の中身は含まれない (`x-with-iframe` は API キーが必要で、キー無しでは 401)。出力にある記載値は照合に使えるが、出力に見当たらないことを「記載なし」「新製品なし」「掲載終了」の根拠にしない。欠けた部分は 5 (スクリーンショット)・同一公式サイトの別表示・個別の製品ページで補完し、補完できなければ未確認として記録する (小売・レビューサイトは引き続き禁止)
-5. 次のどちらかのときは headless Chrome のスクリーンショット取得 (`--headless=new --screenshot=<path> --window-size=1280,2000 --virtual-time-budget=20000` + UA 指定): `--dump-dom` も 403 になり 4 でも本文が取れない / 取得できた本文 (4 のプロキシ出力を含む) に照合対象の項目が欠け、7 の PDF や同一公式サイトの別ページでも確認できない — レンダリング結果は画像でしか得られないため、Read ツールで画像を視認して製品名・価格・購入ボタン・記載値等を読み取る。テキストとしては抽出できないが、読み取れた値は照合に使い、読めない項目は未確認 (照合では not_stated) として記録する。ページの実在確認・現行性判定にも有効 (curl / WebFetch / `--dump-dom` のどれにも 403 を返すサイトでも、スクリーンショットは描画できることがある)
-6. 404/転送時は同一公式ドメインの sitemap.xml・404 ページ内リンクから正ページを探索 (`wrong_page` として正 URL を記録)
-7. 同一公式サイトの Specifications ページ・データシート/マニュアル PDF (`pdftotext -layout` で解析)
-8. 記載 URL のドメイン廃止時に限り、同一ブランド所有の公式ドメイン (例: focusritepro.com → focusrite.com)。小売・レビューサイトは禁止
+2. `curl -sL --compressed` (curl 自身の User-Agent のまま。ブラウザを装う User-Agent やヘッダーは付けない)
+3. headless Chrome (`--headless=new --dump-dom --virtual-time-budget=15000`、`--user-agent` なし) — 拒否されずに応答したが、仕様を JavaScript で描くページに限る
+4. headless Chrome のスクリーンショット (`--headless=new --screenshot=<path> --window-size=1280,2000 --virtual-time-budget=20000`、`--user-agent` なし) — 拒否されずに取得でき、記載値が画像の中にしかないページに限る。画像は Read ツールで読み、読み取れた値は照合に使い、読めない項目は未確認 (not_stated) として記録する
+5. 404/転送時は同一公式ドメインの sitemap.xml・404 ページ内リンクから正ページを探索 (`wrong_page` として正 URL を記録)
+6. 同一公式サイトの Specifications ページ・データシート/マニュアル PDF (`pdftotext -layout` で解析)。拒否していないホストからに限る
+7. 記載 URL のドメイン廃止時に限り、同一ブランド所有の公式ドメイン (例: focusritepro.com → focusrite.com)。小売・レビューサイトは禁止
 
-Cloudflare Turnstile 等で全手段が失敗するサイトは `failed` として残し、レポートの「Could not be fetched / unverified」セクションに挙げてデータの誤りではないことを明示する。
+第 2 段 (`recheck-workflow.js`) は 1 から 3 と、どの公式サイトも取れないときに限り同じ公式 URL の Wayback Machine の写しを使う。ホストに拒否された URL の写しは使わない。
+
+**拒否の規則**: どの段もサイトの拒否を回り込まない。拒否とは、自動の取得を締め出す応答のこと: HTTP 403 や 429、Cloudflare の「Just a moment」などの確認画面や中間ページ、CAPTCHA、「security verification」「access denied」やボットの確認のページ。あるホストに拒否されたら、エージェントはその行ではそのホストから何も取らない (別の手段、ブラウザを装う User-Agent、headless Chrome、リーダーやキャッシュのプロキシ (r.jina.ai など)、ページの保存された写し (Wayback Machine など)、スクリーンショット、確認画面が通るまで待つこと、のどれも使わない)。その行は `failed` として記録する (第 2 段では、その項目を `judgement_required` にし、note に「refused by the site」と書く)。
+
+その行は、エージェントではなくメインのセッションが、Claude in Chrome 拡張を通して操作者自身の Chrome で、1 つのタブで 1 行ずつ確かめる。結果のファイルはいつもの形で書き、`attempts` に `Chrome (operator's browser, Claude in Chrome): <URL> → <result>` の行を足す。そこでも Claude は確認画面や CAPTCHA を通さない: 操作者が通すか、その行は `failed` のまま残る。手順は verify-products スキルの「Pages a site refuses」にある。そこでも読めない行は `failed` のまま残り、レポートの「Could not be fetched / unverified」セクションに、データの誤りではないことを明示して挙げる。
 
 ## 汚染防止と健全性検証
 
@@ -79,11 +84,15 @@ node tools/verify/export-products.js
 node tools/verify/validate-results.js
 
 # 4. nextIds (= missingIds) が空になるまで 2-3 を繰り返す。
-#    failed (ボット保護等) は残ってよい: nextIds には入らず、レポートに未照合として挙げられる。
-#    failed / partial に再挑戦したいときだけ --retry-failed / --include-partial を付ける
-#    (対象の旧結果は results-retired/ へ退避され nextIds に載る)
+#    failed (サイトの拒否等) は残ってよい: nextIds には入らない。操作者の Chrome で確かめ
+#    (「取得ラダーと拒否の規則」)、その後も failed の行はレポートに未照合として挙げられる。
+#    拒否でない failed / partial に再挑戦したいときだけ --retry-failed / --include-partial を付ける
+#    (対象の旧結果は results-retired/ へ退避され nextIds に載る)。どちらも、サイトに拒否された結果 (notes に
+#    「refused by the site」がある、または取得が HTTP 403 / 429・確認画面・CAPTCHA で終わった) と、操作者の Chrome での
+#    確認が読んだ結果は、エージェントへ戻さない: その結果は今の結果のまま残り、validate が残したものとして挙げる
 
-# 5. 第 2 段: 相違のみ精査して偽陽性を排除する (標準経路)
+# 5. 第 2 段: 相違のみ精査して偽陽性を排除する (標準経路)。第 1 段がサイトの拒否で failed にした行を、先に操作者の
+#    Chrome で確かめておく (上の 4)
 node tools/verify/export-contested.js             # mismatch を work/contested/ に抽出。
 #    既知 hold (work/known-holds.json) と単位差のみの相違は自動除外、
 #    Reference Price の相違は work/price-diffs.json に隔離 (レポートの一括判断セクションへ)
@@ -96,7 +105,8 @@ node tools/verify/export-contested.js             # mismatch を work/contested/
 #    エージェントはマニュアル/データシート PDF の参照が必須で、争点列ごとに
 #    verdict (xlsx_correct / page_correct / judgement_required) + 原文引用 + 修正候補を返す
 
-# 6. 第 3 段: 仕分けと質問解決
+# 6. 第 3 段: 仕分けと質問解決。先に、note に「refused by the site」とある judgement_required の項目を操作者の Chrome で
+#    確かめ、verdict を work/rechecks/product-NNN.json で書き直す (「取得ラダーと拒否の規則」)
 node tools/verify/partition-rechecks.js           # → work/corrections-recheck.json + 質問下書き
 #    読むのは今回の精査だけ (contested-index.json にある ids で、それより後に書かれたファイル。前サイクルの残りは読み飛ばす)。
 #    xlsx_correct は自動 hold (質問不要) で、セル値と一緒に work/known-holds.json へ追記される (次サイクルから、セルがその値のあいだ自動除外される。同じ機種・列の既存の自動 hold は新しい値に書き換わる)。

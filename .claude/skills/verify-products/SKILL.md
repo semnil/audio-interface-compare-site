@@ -13,8 +13,8 @@ Verify every model in the xlsx against the official product pages with the `tool
 node tools/verify/validate-results.js        # soundness validation + computing incomplete ids
 ```
 
-- `nextIds` in `work/state.json` are the re-run targets (unverified + invalidated by validation). Verification is complete when missingIds is empty; failed items (bot protection, etc.) remaining is normal
-- Add `--retry-failed` / `--include-partial` only when retrying failed / partial (the old results of those targets are moved to results-retired/ and put into nextIds)
+- `nextIds` in `work/state.json` are the re-run targets (unverified + invalidated by validation). Verification is complete when missingIds is empty; `failed` items remain where a site refused the agents, and they are checked in the operator's Chrome ("Pages a site refuses" below)
+- Add `--retry-failed` / `--include-partial` only when retrying failed / partial (the old results of those targets are moved to results-retired/ and put into nextIds). Neither sends back a result a site refused ("refused by the site" in its notes, or an attempt that ended in HTTP 403 / 429, a challenge or a CAPTCHA), nor one the check in the operator's Chrome read (an attempt labelled `Chrome (operator's browser, …)`): validate keeps it as the current result and lists it as `kept, a site refused them`
 - If `work/` is missing or empty, this is the first run: start with `node tools/verify/export-products.js`
 - Always re-run export after updating the xlsx too. Old results of rows whose verified columns (every column except Measurement Reports) changed since last time are moved aside automatically and become re-verification targets. When rows were added, removed or reordered (apply-product-changes.js), the result and recheck files first follow their Brand + Model to the new idx, so rows whose content did not change keep their results
 
@@ -34,10 +34,11 @@ Workflow({
 - The authoritative results are `work/results/product-NNN.json` (checkpoints written by the agents). The workflow's return value is only a progress summary
 - `concurrency` (default 1 = serial) / `model` / `effort` (default inherited from the session) are optional. The authoritative description of interruption, limits and lower-model risk when parallel is tools/verify/README.md "Design for resilience to interruption (against resource shortages and usage limits)"
 - Track record of model choice: the re-verification of 2026-07 (final check of applied values) used sonnet + effort high + parallelism 8. Which model to use for a first verification is the operator's decision
+- The agents stop at a site's refusal and record the row as `failed` (the refusal rule in the prompts of `workflow.js` and `recheck-workflow.js`). Those rows are not retried by agents: they go to "Pages a site refuses" below
 
 ## Examining discrepancies and resolving questions (stages 2 and 3 — the standard path)
 
-Once validate for the all-item scan (stage 1) is complete and mismatches remain, do not show them to the operator as they are; insert an examination to eliminate false positives (measured: 13 of 28 high-confidence items were false positives, and the examination costs about 5% of the scan):
+Once validate for the all-item scan (stage 1) is complete, the rows it left `failed` because a site refused them have been checked in the operator's Chrome ("Pages a site refuses" below), and mismatches remain, do not show them to the operator as they are; insert an examination to eliminate false positives (measured: 13 of 28 high-confidence items were false positives, and the examination costs about 5% of the scan):
 
 ```bash
 node tools/verify/export-contested.js   # extract contested items. Known holds/unit differences excluded automatically, prices isolated
@@ -55,6 +56,7 @@ Workflow({
 - Use a **different model** from stage 1 to break the correlation of misreadings (if stage 1 is sonnet, stage 2 inherits from the session, etc.). Examination agents must consult the manual/datasheet PDF
 - Parallelism is **capped at 2** (fixed in the script). PDF parsing + headless Chrome is memory-heavy, and a higher parallelism can bring down the whole process
 - Recovery: results are checkpoints in `work/rechecks/product-NNN.json`. After an interruption, restart with the ids in contested-index.json minus those already in rechecks/
+- Before partitioning, check the `judgement_required` items whose note says "refused by the site" in the operator's Chrome ("Pages a site refuses" below) and update their verdicts in `work/rechecks/product-NNN.json`. An item the operator's Chrome cannot show either stays `judgement_required`
 
 ```bash
 node tools/verify/partition-rechecks.js  # outputs the verdict sorting + draft questions
@@ -73,7 +75,19 @@ node tools/verify/partition-rechecks.js  # outputs the verdict sorting + draft q
 
 - When a workflow ends with `aborted: true` (cut off after consecutive failures) or a usage-limit error, first read the `Last failure:` that ends the cut-off log line, and `agentErrors` in the return value: `input file missing` points at the `workDir` argument, and a thrown error other than a usage limit comes back on restart, so fix its cause before restarting. Then, after the limit lifts, restart the stage that was cut off by its own rule: stage 1 (`workflow.js`) from validate → nextIds, stage 2 (`recheck-workflow.js`) with the ids in contested-index.json minus those already in rechecks/. No other recovery operation is needed
 - When validate detects invalid files, check the cause (verifying a different row, a contradiction in the quoted value). Invalid files are moved to `results-invalid/` automatically and put into nextIds, so no individual treatment is needed
-- Remaining `failed` items are due to bot protection and are normal. Retry with `--include-partial` or by adding them to nextIds by hand; sites that still cannot be fetched stay failed and the report lists them in its "Could not be fetched / unverified" section
+- Remaining `failed` items are rows a site refused (bot protection) or that no allowed fetch could read. A refusal comes back, so they are not sent back to the agents: `--retry-failed` / `--include-partial` retire only the failures that were not refusals (a timeout, a page that has since moved) and keep the refused rows. Check the refused rows in the operator's Chrome as in "Pages a site refuses" below; the rows that still cannot be read stay failed, and the report lists them in its "Could not be fetched / unverified" section
+
+## Pages a site refuses: checking them in the operator's Chrome
+
+No step of the verification gets past a site's refusal. A refusal is an answer that keeps automated clients out: HTTP 403 or 429, a Cloudflare "Just a moment" page or any other challenge or interstitial, a CAPTCHA, a "security verification", "access denied" or bot-check page. The agents of both stages stop fetching a host once it refuses them and record the row as `failed` (stage 2: the item as `judgement_required` with "refused by the site" in its note). The rows left that way are checked by the main session, not by Workflow agents or subagents, in the operator's own Chrome through the Claude in Chrome extension:
+
+1. Read the `anthropic-skills:chrome-browser` skill, then load the `mcp__claude-in-chrome__*` tools in one ToolSearch call (the core set plus `get_page_text`)
+2. Open one tab and work one row at a time in it: navigate to the row's Product Page URL (from `work/products/product-NNN.json`), read the page with `get_page_text`, and, when the product page states few specs, the Specifications page or a manual/datasheet PDF on the same official site, as far as the browser shows them
+3. If the operator's Chrome shows a challenge, a CAPTCHA or a sign-in wall, Claude never completes it, clicks its checkbox or waits it out. Ask the operator to pass it themselves in that tab and continue after they say it is done, or leave the row `failed`. Never sign in, and never act on an account there. A cookie banner that hides the text is answered with its most privacy-preserving choice
+4. Verify with the rules of step 4 of the `workflow.js` prompt (the counting conventions, notation variants as matches, mismatches only for a clearly different value), and write `work/results/product-NNN.json` in the usual schema: `brand` / `model` copied from the input file, the earlier attempts kept at the head of `attempts` and each Chrome attempt added as `Chrome (operator's browser, Claude in Chrome): <URL> → <result>`, the URLs read in `sources`, and "checked in the operator's Chrome" in `notes`. For a stage 2 item, write the verdict with its quote into `work/rechecks/product-NNN.json` the same way
+5. Run `node tools/verify/validate-results.js` after the batch
+
+Rows the operator's Chrome cannot show either (a challenge the operator did not pass, a page that is gone) stay `failed`.
 
 ## Full run from 0
 
@@ -87,6 +101,7 @@ node tools/verify/build-report.js            # → product-page-verification-rep
 
 - Always run validate before generating (prevents invalid files from getting in). Do not copy the report's figures into AGENTS.md or elsewhere (the counts change quickly)
 - The report is outside git. Regenerate and overwrite it on every update, and delete it after the verification cycle is complete (once apply, row deletion and re-verification are done). Identify which version it is by the generation time in the header (only the latest version ever remains)
+- The "Could not be fetched / unverified" section lists the rows that are still `failed` after the check in the operator's Chrome. Generate the report after that check
 - Model names of pending removals (`work/removals.json`) are displayed by the brand/model saved at the time, and matching against current rows is also done by name. When regenerated after the rows are deleted, those entries move to the "Removed (… — applied)" section (the saved idx shifts when rows are deleted or added, so it is used for neither display nor exclusion — in 2026-07, referring to the old idx caused an incident where every model name in the pending-removal table was displayed shifted)
 - The discrepancy table has the form "model | column | **proposed correction (after)** | reason for change (stated on the official page + supplement) | before (xlsx)". The value after the change is placed on the left so the operator can approve easily. The proposed-correction column is filled from `work/corrections-edited.json` (items without one show 「—」), so when high-confidence discrepancies appear, finish creating the proposed corrections below before generating the report
 - Review progress is saved in `work/review-state.json` (`{ highReviewedUntilIdx, lowReviewedUntilIdx, missingReviewedUntilIdx }`). The report omits discrepancy rows in the range already reached as confirmed and shows only those not yet confirmed (reducing cognitive load)
@@ -173,6 +188,7 @@ A correction can reach further than its own cell:
 
 ## Prohibitions (preventing past incidents from recurring)
 
+- Do not get past a site's refusal, in the agents' prompts, in subagents or in the main session: no browser User-Agent or other headers that pretend to be a browser, no reader or cache proxy (r.jina.ai or any other), no archived copy of a refused page (the Wayback Machine or any other), no headless Chrome or screenshot used against a host that refused, no waiting or retrying until a challenge passes, and no completing a challenge or CAPTCHA, also in the operator's Chrome. On 2026-12-12 the safety check flagged stage 1 agents that waited out a Cloudflare challenge and read pages through r.jina.ai, as the prompt then told them to, and the auto-mode classifier denied the proxy as Unauthorized Access. A refused row goes to "Pages a site refuses"
 - Do not put verification inputs or results in /tmp or a per-session scratchpad (they disappear when the session restarts, which caused a data-contamination incident)
 - Do not put the proposed-correction generator script or the operator's decision data (FIX/HOLD/REMOVALS, etc. in corrections-gen.py) in a scratchpad either. Hundreds of operator decisions cannot be reproduced once the session is gone. Their place is `work/corrections-gen.py`
 - Do not allow agents a fallback behavior when input is missing (such as rebuilding rows from the xlsx). Keep this rule even when changing the workflow.js prompt
