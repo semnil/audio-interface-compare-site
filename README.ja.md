@@ -14,7 +14,7 @@
 
 ## ビルド
 
-Node.js 18 以降が必要 (CI は Node 22)。
+Node.js 20、または 22 以降が必要 (CI は Node 22)。
 
 ```bash
 npm ci

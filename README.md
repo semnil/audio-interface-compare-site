@@ -14,7 +14,7 @@ Product pages and per-brand / per-category hub pages are generated statically fr
 
 ## Building
 
-Requires Node.js 18 or later (CI uses Node 22).
+Requires Node.js 20, or 22 or later (CI uses Node 22).
 
 ```bash
 npm ci
