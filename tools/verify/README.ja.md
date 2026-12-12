@@ -50,9 +50,9 @@ flowchart TD
 6. 同一公式サイトの Specifications ページ・データシート/マニュアル PDF (`pdftotext -layout` で解析)。拒否していないホストからに限る
 7. 記載 URL のドメイン廃止時に限り、同一ブランド所有の公式ドメイン (例: focusritepro.com → focusrite.com)。小売・レビューサイトは禁止
 
-第 2 段 (`recheck-workflow.js`) は 1 から 3 と、どの公式サイトも取れないときに限り同じ公式 URL の Wayback Machine の写しを使う。
+第 2 段 (`recheck-workflow.js`) は 1 から 3 と、どの公式サイトも取れないときに限り同じ公式 URL の Wayback Machine の写しを使う。ホストに拒否された URL の写しは使わない。
 
-**拒否の規則**: どの段もサイトの拒否を回り込まない。拒否とは、自動の取得を締め出す応答のこと: HTTP 403 や 429、Cloudflare の「Just a moment」などの確認画面や中間ページ、CAPTCHA、「security verification」「access denied」やボットの確認のページ。あるホストに拒否されたら、エージェントはその行ではそのホストから何も取らない (別の手段、ブラウザを装う User-Agent、headless Chrome、リーダーやキャッシュのプロキシ (r.jina.ai など)、スクリーンショット、確認画面が通るまで待つこと、のどれも使わない)。その行は `failed` として記録する (第 2 段では、その項目を `judgement_required` にし、note に「refused by the site」と書く)。
+**拒否の規則**: どの段もサイトの拒否を回り込まない。拒否とは、自動の取得を締め出す応答のこと: HTTP 403 や 429、Cloudflare の「Just a moment」などの確認画面や中間ページ、CAPTCHA、「security verification」「access denied」やボットの確認のページ。あるホストに拒否されたら、エージェントはその行ではそのホストから何も取らない (別の手段、ブラウザを装う User-Agent、headless Chrome、リーダーやキャッシュのプロキシ (r.jina.ai など)、ページの保存された写し (Wayback Machine など)、スクリーンショット、確認画面が通るまで待つこと、のどれも使わない)。その行は `failed` として記録する (第 2 段では、その項目を `judgement_required` にし、note に「refused by the site」と書く)。
 
 その行は、エージェントではなくメインのセッションが、Claude in Chrome 拡張を通して操作者自身の Chrome で、1 つのタブで 1 行ずつ確かめる。結果のファイルはいつもの形で書き、`attempts` に `Chrome (operator's browser, Claude in Chrome): <URL> → <result>` の行を足す。そこでも Claude は確認画面や CAPTCHA を通さない: 操作者が通すか、その行は `failed` のまま残る。手順は verify-products スキルの「Pages a site refuses」にある。そこでも読めない行は `failed` のまま残り、レポートの「Could not be fetched / unverified」セクションに、データの誤りではないことを明示して挙げる。
 
