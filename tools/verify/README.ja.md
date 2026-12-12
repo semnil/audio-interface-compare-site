@@ -19,7 +19,8 @@ flowchart TD
     E -->|はい| L[メインのセッション: サイトに拒否された failed の行を\nClaude in Chrome で操作者の Chrome に開く\n結果を work/results/product-NNN.json に書込]
     L -->|読めない行は failed のまま残す| F[export-contested.js\nmismatch を work/contested/ に抽出\n既知 hold/単位差は除外、価格は隔離]
     F --> G[第 2 段: Workflow で recheck-workflow.js\n別モデル + マニュアル/PDF 原文必須\nverdict を work/rechecks/ に書込]
-    G --> H[partition-rechecks.js\nxlsx_correct → 自動 hold、known-holds.json へ追記\npage_correct/要判断 → 質問候補]
+    G --> M[メインのセッション: サイトに拒否された項目を\nClaude in Chrome で操作者の Chrome に開く\nverdict を work/rechecks/ で書き直す]
+    M --> H[partition-rechecks.js\nxlsx_correct → 自動 hold、known-holds.json へ追記\npage_correct/要判断 → 質問候補]
     H --> I[第 3 段: AskUserQuestion で操作者に確認\n原文引用 + 修正候補を提示]
     I --> J[決定をラウンドの\ncorrections JSON に書く]
     J --> K[apply-corrections.js dry-run → 同意 → --apply\nxlsx へ反映 → export で変更行のみ再照合]
@@ -90,7 +91,8 @@ node tools/verify/validate-results.js
 #    「refused by the site」がある、または取得が HTTP 403 / 429・確認画面・CAPTCHA で終わった) はエージェントへ戻さない:
 #    その結果は今の結果のまま残り、validate が操作者の Chrome で確かめるものとして挙げる
 
-# 5. 第 2 段: 相違のみ精査して偽陽性を排除する (標準経路)
+# 5. 第 2 段: 相違のみ精査して偽陽性を排除する (標準経路)。第 1 段がサイトの拒否で failed にした行を、先に操作者の
+#    Chrome で確かめておく (上の 4)
 node tools/verify/export-contested.js             # mismatch を work/contested/ に抽出。
 #    既知 hold (work/known-holds.json) と単位差のみの相違は自動除外、
 #    Reference Price の相違は work/price-diffs.json に隔離 (レポートの一括判断セクションへ)
@@ -103,7 +105,8 @@ node tools/verify/export-contested.js             # mismatch を work/contested/
 #    エージェントはマニュアル/データシート PDF の参照が必須で、争点列ごとに
 #    verdict (xlsx_correct / page_correct / judgement_required) + 原文引用 + 修正候補を返す
 
-# 6. 第 3 段: 仕分けと質問解決
+# 6. 第 3 段: 仕分けと質問解決。先に、note に「refused by the site」とある judgement_required の項目を操作者の Chrome で
+#    確かめ、verdict を work/rechecks/product-NNN.json で書き直す (「取得ラダーと拒否の規則」)
 node tools/verify/partition-rechecks.js           # → work/corrections-recheck.json + 質問下書き
 #    読むのは今回の精査だけ (contested-index.json にある ids で、それより後に書かれたファイル。前サイクルの残りは読み飛ばす)。
 #    xlsx_correct は自動 hold (質問不要) で、セル値と一緒に work/known-holds.json へ追記される (次サイクルから、セルがその値のあいだ自動除外される。同じ機種・列の既存の自動 hold は新しい値に書き換わる)。

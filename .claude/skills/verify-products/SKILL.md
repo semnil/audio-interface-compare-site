@@ -38,7 +38,7 @@ Workflow({
 
 ## Examining discrepancies and resolving questions (stages 2 and 3 — the standard path)
 
-Once validate for the all-item scan (stage 1) is complete and mismatches remain, do not show them to the operator as they are; insert an examination to eliminate false positives (measured: 13 of 28 high-confidence items were false positives, and the examination costs about 5% of the scan):
+Once validate for the all-item scan (stage 1) is complete, the rows it left `failed` because a site refused them have been checked in the operator's Chrome ("Pages a site refuses" below), and mismatches remain, do not show them to the operator as they are; insert an examination to eliminate false positives (measured: 13 of 28 high-confidence items were false positives, and the examination costs about 5% of the scan):
 
 ```bash
 node tools/verify/export-contested.js   # extract contested items. Known holds/unit differences excluded automatically, prices isolated
@@ -56,6 +56,7 @@ Workflow({
 - Use a **different model** from stage 1 to break the correlation of misreadings (if stage 1 is sonnet, stage 2 inherits from the session, etc.). Examination agents must consult the manual/datasheet PDF
 - Parallelism is **capped at 2** (fixed in the script). PDF parsing + headless Chrome is memory-heavy, and a higher parallelism can bring down the whole process
 - Recovery: results are checkpoints in `work/rechecks/product-NNN.json`. After an interruption, restart with the ids in contested-index.json minus those already in rechecks/
+- Before partitioning, check the `judgement_required` items whose note says "refused by the site" in the operator's Chrome ("Pages a site refuses" below) and update their verdicts in `work/rechecks/product-NNN.json`. An item the operator's Chrome cannot show either stays `judgement_required`
 
 ```bash
 node tools/verify/partition-rechecks.js  # outputs the verdict sorting + draft questions
@@ -63,7 +64,6 @@ node tools/verify/partition-rechecks.js  # outputs the verdict sorting + draft q
 
 - It reads only the current examination: the ids in contested-index.json, from files written after export-contested wrote it (results of an earlier cycle left in rechecks/ are skipped)
 - `xlsx_correct` is an automatic hold — **do not ask** (settled as a false positive). partition-rechecks.js appends it to `work/known-holds.json` with the cell value, so export-contested and build-report leave it out from the next cycle on while the cell keeps that value
-- Before partitioning, check the `judgement_required` items whose note says "refused by the site" in the operator's Chrome ("Pages a site refuses" below) and update their verdicts in `work/rechecks/product-NNN.json`
 - Confirm only `page_correct` / `judgement_required` with the operator via AskUserQuestion. Group by model, at most 4 questions per batch, include an original-text quote + a proposed correction in each question, and base the choices on "apply correction / no change" (the flow used in this session)
 - Write the operator's decisions as a corrections JSON for the round (`[{ idx, column, current, proposed, note }]`, idx from the current rows-full.json) and apply it with apply-corrections.js (dry-run → consent → `--apply`)
 - Permanent "no change needed" items the operator decides (an error on the page side, a unit difference, a counting policy) are appended to `work/known-holds.json` as `{ brand, model, column, note }`. export-contested and build-report exclude them automatically from the next cycle on

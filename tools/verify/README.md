@@ -19,7 +19,8 @@ flowchart TD
     E -->|Yes| L[Main session: open the failed rows a site refused\nin the operator's Chrome through Claude in Chrome\nwrite work/results/product-NNN.json]
     L -->|rows still unreadable stay failed| F[export-contested.js\nextract mismatches to work/contested/\nknown holds/unit differences excluded, prices isolated]
     F --> G[Stage 2: recheck-workflow.js via Workflow\ndifferent model + manual/PDF original text required\nwrite verdicts to work/rechecks/]
-    G --> H[partition-rechecks.js\nxlsx_correct → automatic hold, appended to known-holds.json\npage_correct/judgement needed → question candidates]
+    G --> M[Main session: check the items refused by the site\nin the operator's Chrome through Claude in Chrome\nupdate their verdicts in work/rechecks/]
+    M --> H[partition-rechecks.js\nxlsx_correct → automatic hold, appended to known-holds.json\npage_correct/judgement needed → question candidates]
     H --> I[Stage 3: confirm with the operator via AskUserQuestion\npresent original-text quotes + proposed corrections]
     I --> J[write the decisions as a\ncorrections JSON for the round]
     J --> K[apply-corrections.js dry-run → consent → --apply\napply to xlsx → export, re-verify changed rows only]
@@ -90,7 +91,8 @@ node tools/verify/validate-results.js
 #    refused ("refused by the site" in its notes, or an attempt that ended in HTTP 403 / 429, a challenge or a CAPTCHA):
 #    it stays the current result, and validate lists it as kept for the check in the operator's Chrome
 
-# 5. Stage 2: examine only the discrepancies to eliminate false positives (the standard path)
+# 5. Stage 2: examine only the discrepancies to eliminate false positives (the standard path), after the rows stage 1 left
+#    failed because a site refused them have been checked in the operator's Chrome (4 above)
 node tools/verify/export-contested.js             # extract mismatches to work/contested/.
 #    Discrepancies that are known holds (work/known-holds.json) or only unit differences are excluded automatically,
 #    and Reference Price discrepancies are isolated in work/price-diffs.json (to the report's bulk-decision section)
@@ -103,7 +105,8 @@ node tools/verify/export-contested.js             # extract mismatches to work/c
 #    Agents must consult the manual/datasheet PDF, and for each contested column return
 #    a verdict (xlsx_correct / page_correct / judgement_required) + an original-text quote + a proposed correction
 
-# 6. Stage 3: sorting and resolving questions
+# 6. Stage 3: sorting and resolving questions. First check the judgement_required items whose note says "refused by the site"
+#    in the operator's Chrome and update their verdicts in work/rechecks/product-NNN.json ("Fetch ladder and the refusal rule")
 node tools/verify/partition-rechecks.js           # → work/corrections-recheck.json + draft questions
 #    It reads only the current examination (ids in contested-index.json, files written after it; leftovers of an earlier
 #    cycle are skipped). xlsx_correct becomes an automatic hold (no question needed) and is appended to work/known-holds.json
