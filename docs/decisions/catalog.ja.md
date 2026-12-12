@@ -25,6 +25,11 @@
 - **決定** (2026-09-30、段は 2026-12-12 に改めた): 第 2 段のプロンプト (`tools/verify/recheck-workflow.js`) は、自分のラダーを保つ。WebFetch、curl、仕様を JavaScript で描くページへの headless Chrome の `--dump-dom`、どの公式サイトも取れないときの同じ公式 URL の Wayback Machine の写し (ホストに拒否された URL の写しは使わない)、の順。第 1 段のスクリーンショットの段は入れない。両方の段が上の拒否の規則に従う。2 つの段の違いは、埋めるべき差として扱わない。
 - **経緯**: [#55](https://github.com/semnil/audio-interface-compare-site/pull/55) が第 1 段でのリーダープロキシの出力の扱いを決めたときに、あわせて決めた。リーダープロキシそのものは、2026-12-12 に第 1 段から外した (上の決定)。
 
+## 照合のプロンプトは Chrome を直接起動する
+
+- **決定** (2026-12-12): `tools/verify/workflow.js` と `tools/verify/recheck-workflow.js` の headless Chrome の段は、`/Applications/Google Chrome.app/…` を直接起動する書き方のまま保つ。操作者のマシンにあるブラウザの helper は書かない。
+- **背景**: 操作者の Mac では、シェルからブラウザを直接起動するとフックが止める。2026-12-12 の走行では、エージェントが自分でローカルの helper (`~/.claude/scripts/browser-process.mjs`) に切り替えた (Lyra 1 と Titan の attempts)。操作者は、プロンプトを今のまま保つと決めた。
+
 ## データの更新は 1 回の問いで 1 サイクルを回す
 
 - **決定** (2026-12-09): データ全体の更新の依頼では update-data スキルを回す。新製品と販売終了の製品を見つけ、足した機種だけを照合し、全機種の Measurement Reports のリンクを集め、そのサイクルで載せる・消す・直す・書き込むものを操作者に 1 回だけ聞く。答えの後に反映して pull request を作り、Codex のレビューが閉じたらマージする。操作者の依頼が、そのサイクルの pull request をマージする指示になる ([#106](https://github.com/semnil/audio-interface-compare-site/pull/106))。

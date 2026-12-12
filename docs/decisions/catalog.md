@@ -25,6 +25,11 @@ Decided outside those pull requests: Radial SW8-USB and USB-Pro take USB audio f
 - **Decision** (2026-09-30, rungs amended 2026-12-12): the stage 2 prompt (`tools/verify/recheck-workflow.js`) keeps its ladder — WebFetch, curl, headless Chrome `--dump-dom` for a page that renders its specs with JavaScript, and the Wayback Machine copy of the same official URL when every official site fails, never of a URL whose host refused. It does not take stage 1's screenshot rung. Both stages follow the refusal rule above. The difference between the two stages is not a gap to close.
 - **Background**: decided when [#55](https://github.com/semnil/audio-interface-compare-site/pull/55) settled how the output of the reader proxy is treated in stage 1. The reader proxy itself was removed from stage 1 on 2026-12-12 (the decision above).
 
+## The verify prompts launch Chrome directly
+
+- **Decision** (2026-12-12): the headless Chrome steps of `tools/verify/workflow.js` and `tools/verify/recheck-workflow.js` keep launching `/Applications/Google Chrome.app/…` directly. They do not name the browser helper of the operator's machine.
+- **Background**: on the operator's Mac a hook stops a shell from launching a browser directly; in the run of 2026-12-12 the agents switched to the local helper (`~/.claude/scripts/browser-process.mjs`) by themselves (the attempts of Lyra 1 and Titan). The operator decided to keep the prompts as they are.
+
 ## A data update runs as one cycle with one question
 
 - **Decision** (2026-12-09): a request to update the data as a whole runs the update-data skill. It detects new and discontinued products, verifies the added models only, collects the Measurement Reports links of every model, and asks the operator once for every listing, removal, correction and link of the cycle; after the answer it applies them and opens the pull request, which is merged once its Codex review is closed. The operator's request is the instruction to merge that cycle's pull request ([#106](https://github.com/semnil/audio-interface-compare-site/pull/106)).
