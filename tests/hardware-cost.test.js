@@ -1,0 +1,454 @@
+import test from "node:test";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Script } from "node:vm";
+import assert from "node:assert/strict";
+import { _build, _productPage, _hardwareScript, _readXlsx, _escapeHtml as escapeHtml, _sanitizeUrl as sanitizeUrl } from "../src/build.js";
+import ExcelJS from "exceljs";
+import { hardwareFixture } from "./fixtures/hardware.js";
+import { readHardware } from "../src/hardware-cost/evidence.js";
+import { areas, calculate, displayRows, enclosureCost, items } from "../src/hardware-cost/model.js";
+import { renderEstimate } from "../src/hardware-cost/render.js";
+
+const page = (d, p, lang) => renderEstimate(d, p, lang, { escapeHtml, sanitizeUrl });
+
+const catalog = await _readXlsx();
+const workbook = hardwareFixture(catalog);
+const actual = new ExcelJS.Workbook();
+await actual.xlsx.load(readFileSync(new URL("../data/audio_interfaces.xlsx", import.meta.url)));
+const read = () => readHardware(workbook, catalog, sanitizeUrl);
+const bySlug = new Map(read().map(d => [d.slug, d]));
+const devices = [
+  "focusrite-scarlett-solo-4th-gen", "focusrite-scarlett-4i4-4th-gen", "yamaha-urx44v", "focusrite-isa-c8x",
+].map(slug => bySlug.get(slug));
+const [solo, four, yamaha, isa] = devices;
+const sum = values => values.reduce((a, b) => a + b, 0);
+
+// Exercise workbook edits in memory, including cells that contain native Excel hyperlinks.
+function withCell(sheet, match, column, value, check) {
+  const ws = workbook.getWorksheet(sheet);
+  const row = ws.getRows(2, ws.rowCount - 1).find(r => match(r.values));
+  assert.ok(row, sheet);
+  const cell = row.getCell(ws.getRow(1).values.indexOf(column));
+  const saved = cell.value;
+  try {
+    cell.value = value;
+    check();
+  } finally {
+    cell.value = saved;
+  }
+}
+
+test("all five hardware sheets supply the calculation and the bilingual notes", () => {
+  const isSolo = row => row[2] === solo.short;
+  const reread = d => read().find(record => record.slug === d.slug);
+  assert.equal(bySlug.size, devices.length);
+  assert.deepEqual(devices.map(d => [d.capture, d.playback]), [[2,2], [4,6], [6,8], [8,16]]);
+  withCell("Hardware", isSolo, "Width (mm)", 175, () => {
+    const changed = reread(solo);
+    assert.equal(changed.size[0], 175);
+    assert.notEqual(enclosureCost(changed), enclosureCost(solo));
+  });
+  withCell("Hardware IO", row => isSolo(row) && row[3] === "hp1", "Sockets", 2, () => {
+    const changed = reread(solo);
+    assert.equal(changed.outputSockets, solo.outputSockets + 1);
+    assert.equal(changed.playback, solo.playback);
+  });
+  withCell("Hardware Parts", row => row[2] === isa.short, "Quantity", 3, () => {
+    assert.equal(items(reread(isa)).find(line => line.label[0] === "LL1538 transformer").qty, 3);
+  });
+  withCell("Hardware Evidence", row => isSolo(row) && row[3] === "function:mix", "Note JA", "A < B", () => {
+    const product = catalog.find(p => p.slug === solo.slug);
+    assert.match(page(reread(solo), product, "ja"), /A &lt; B/);
+    assert.doesNotMatch(page(reread(solo), product, "en"), /A &lt; B/);
+  });
+});
+
+test("empty sheets are valid but a missing sheet fails validation", () => {
+  const empty = new ExcelJS.Workbook();
+  for (const sheet of workbook.worksheets) empty.addWorksheet(sheet.name).addRow(sheet.getRow(1).values);
+  assert.deepEqual(readHardware(empty, catalog, sanitizeUrl), []);
+  empty.removeWorksheet(empty.getWorksheet("Hardware IO").id);
+  assert.throws(() => readHardware(empty, catalog, sanitizeUrl), /header mismatch: Hardware IO/);
+});
+
+test("invalid sheet links, duplicate IDs, cycles and broken citations fail the build", () => {
+  const path = row => row[2] === solo.short && row[3] === "hp1";
+  const source = row => row[2] === solo.short && row[3] === "io:hp1";
+  for (const [sheet, match, field, value, reason] of [
+    ["Hardware", r => r[2] === solo.short, "Model", "Unknown", /missing hardware product/],
+    ["Hardware IO", path, "Path ID", "mic", /duplicate ID/],
+    ["Hardware IO", path, "Shared With", "hp1", /Invalid shared path/],
+    ["Hardware IO", path, "Shared With", "combo", /Invalid shared path/],
+    ["Hardware IO", path, "Sockets", null, /Invalid Sockets/],
+    ["Hardware Evidence", source, "Record", "io:unknown", /Invalid evidence target/],
+    ["Hardware Evidence", source, "Field", "Quantity", /Invalid evidence target/],
+    ["Hardware Evidence", source, "Source URL", { text: "Source", hyperlink: "javascript:void(0)" }, /Invalid source/],
+  ]) {
+    withCell(sheet, match, field, value, () => assert.throws(read, reason));
+  }
+});
+
+test("the published-rate view excludes unpriced functions and prices whole converter packages", () => {
+  const expected = [
+    [1618, [332, 763, 523]],
+    [2176, [664, 763, 749]],
+    [4808, [1328, 1526, 1046, 908]],
+    [6132, [2656, 1526, 1950]],
+  ];
+  for (const [i, d] of devices.entries()) {
+    const lines = items(d);
+    const result = calculate(lines, false, enclosureCost(d));
+    assert.deepEqual([result.total, result.rows.map(r => r.value)], expected[i], d.short);
+    assert.equal(result.costs.filter(n => n == null).length, lines.filter(l => !l.part).length);
+    assert.deepEqual(result.rows.map(r => r.key), ["input","conversion","output", ...(d === yamaha ? ["mix"] : [])]);
+  }
+  assert.equal(items({ ...solo, playback: 9 }).find(l => l.part === "AD1938").qty, 2);
+});
+
+test("switched, shared and parallel connectors do not create extra amplifiers", () => {
+  for (const [d, mic, line, headphone, inputSockets, outputSockets, data] of [
+    [solo, 1, 2, 1, 2, 3, 1], [four, 2, 4, 1, 4, 5, 1],
+    [yamaha, 4, 4, 2, 5, 7, 2], [isa, 8, 12, 2, 22, 16, 1],
+  ]) {
+    const lines = items(d);
+    const count = part => lines.find(l => l.part === part).qty;
+    assert.deepEqual([count("SSM2019"),count("ADA4075-2"),count("SSM6322")], [mic,line,headphone]);
+    assert.equal(lines.find(l => l.group === "input" && !l.part).qty, inputSockets);
+    assert.equal(lines.find(l => l.group === "output" && !l.part).qty, outputSockets);
+    assert.equal(lines.find(l => l.group === "digital" && l.cents === 100).qty, data);
+    assert.deepEqual(lines.filter(l => ["record","video"].includes(l.group)).map(l => l.group),
+      d === yamaha ? ["record","video"] : []);
+  }
+});
+
+test("only tooling changes with lifetime volume and all displayed shares sum to 100%", () => {
+  const expected = [[4850,507],[7167,873],[15808,1658],[33668,5553]];
+  for (const [i,d] of devices.entries()) {
+    const lines = items(d);
+    const reference = calculate(lines, true, enclosureCost(d));
+    const shell = result => result.rows.find(r => r.key === "enclosure").value;
+    assert.deepEqual([reference.total, shell(reference)], expected[i]);
+    for (const units of [1000, 10000, 30000, 100000]) for (const toolingUSD of [0, 10000, 30000]) {
+      const cost = enclosureCost(d, { units, toolingUSD, centsPerCm2: 1 });
+      assert.equal(cost, Math.round(areas(d.size).shell) + Math.round(toolingUSD * 100 / units));
+      for (const trial of [true, false]) {
+        const result = calculate(lines, trial, cost);
+        assert.equal(sum(result.rows.map(r => r.tenths)), 1000);
+        assert.equal(sum(result.rows.map(r => r.value)), result.total);
+        assert.equal(sum(result.costs) + (trial ? cost : 0), result.total);
+        if (trial) {
+          assert.equal(shell(result), cost);
+          assert.equal(result.total - cost, reference.total - shell(reference));
+        }
+      }
+    }
+  }
+  assert.deepEqual(areas(solo.size), { face: 137.28, shell: 496.83 });
+  assert.equal(areas(isa.size).shell, 4553.32);
+});
+
+test("invalid inputs fail, explicit zero differs from an excluded amount", () => {
+  const lines = items(isa);
+  assert.equal(enclosureCost({ ...isa, enclosure: null }), null);
+  for (const invalid of [{ units: 0 }, { toolingUSD: -1 }, { centsPerCm2: NaN }]) {
+    assert.throws(() => enclosureCost(isa, { units: 1000, toolingUSD: 10000, centsPerCm2: 1, ...invalid }), RangeError);
+  }
+  assert.throws(() => calculate(lines, true, -1), RangeError);
+  assert.deepEqual(calculate([], false, null), { total: 0, rows: [], costs: [] });
+  assert.throws(() => areas([1,NaN,1]), RangeError);
+  assert.throws(() => items({ ...solo, mic: -1 }), /Invalid cost line/);
+  const index = lines.findIndex(l => l.group === "control");
+  lines[index].cents = 0;
+  assert.equal(calculate(lines, true, 0).costs[index], 0);
+  assert.equal(calculate(lines, false, 0).costs[index], null);
+  lines[index].cents = -1;
+  assert.throws(() => calculate(lines, true, 0), RangeError);
+});
+
+test("table and clockwise slices rank exact shares, followed by zero and then unpriced rows", () => {
+  const keys = ["mix", "input", "output", "enclosure", "conversion"];
+  const lines = items(solo);
+  const initial = displayRows(keys, calculate(lines, false, enclosureCost(solo)));
+  assert.deepEqual(initial.map(r => r.key), ["conversion", "output", "input", "mix", "enclosure"]);
+  assert.equal(initial[0].offset, 0);
+  assert.equal(initial[1].offset, 100 * 763 / 1618);
+  assert.equal(initial[2].offset, initial[1].offset + 100 * 523 / 1618);
+  const subset = lines.filter(l => keys.includes(l.group));
+  const trial = displayRows(keys, calculate(subset, true, 0));
+  assert.deepEqual(trial.map(r => r.key), ["input", "output", "conversion", "enclosure", "mix"]);
+  assert.equal(trial[3].tenths, 0);
+  assert.equal(trial[4].tenths, undefined);
+  subset.find(l => l.group === "output" && !l.part).cents = 200;
+  assert.equal(displayRows(keys, calculate(subset, true, 0))[0].key, "output");
+  const tied = displayRows(keys, { total: 20001, rows: [
+    { key: "input", value: 10000, tenths: 500 }, { key: "output", value: 10001, tenths: 500 },
+  ] });
+  assert.equal(tied[0].key, "output");
+});
+
+test("both translations preserve evidence, exclude catalog price from the model and disclose reference prices", () => {
+  for (const d of devices) {
+    const p = catalog.find(x => x.slug === d.slug);
+    assert.ok(p);
+    assert.throws(() => page(d, { ...p, slug: "other" }, "ja"), /Recheck evidence/);
+    assert.throws(() => page({ ...d, sources: [] }, p, "en"), /Missing reference/);
+    for (const lang of ["ja", "en"]) {
+      const html = page(d, p, lang);
+      assert.ok(html.includes(lang === "ja" ? "仮単価を加える" : "Include trial rates"));
+      assert.ok(html.includes(lang === "ja" ? "固定の推定額" : "Fixed estimate"));
+      assert.ok(html.includes(lang === "ja" ? "部品の単価は参考値です。" : "Component prices are for reference only."));
+      assert.ok(html.includes(lang === "ja" ? "この試算は製品仕様ではありません。" : "This estimate is not a product specification."));
+      for (const { part, cents } of items(d)) {
+        if (!part) continue;
+        const row = html.split('<div class="component"').find(chunk => chunk.includes("Analog Devices " + part));
+        assert.ok(row.includes("https://www.analog.com/en/products/" + part.toLowerCase() + ".html"));
+        assert.ok(row.includes("$" + (cents / 100).toFixed(2)));
+        assert.ok(row.includes("2026-12-13"));
+        assert.ok(row.includes(lang === "ja" ? "1,000個購入時の公表単価" : "1,000-piece list price"));
+        assert.ok(row.includes(lang === "ja" ? "比較部品です" : "for comparison only"));
+      }
+      const heading = lang === "ja" ? "ハードウェア費の推定内訳" : "Estimated hardware cost breakdown";
+      assert.ok(html.includes(`<h2 id="cost-heading">${heading}</h2>`));
+      assert.ok(html.includes(`data-enclosure-cents="${enclosureCost(d)}"`));
+      const enclosure = html.match(/<details [^>]*data-key="enclosure"[\s\S]*?<\/details>/)[0];
+      assert.doesNotMatch(enclosure, /<input|data-cents/);
+      assert.match(enclosure, /Lifetime units|累計生産台数/);
+      assert.match(enclosure, /Tooling cost|金型費/);
+      assert.ok(enclosure.includes(d.enclosure.units.toLocaleString("en-US")));
+      assert.match(enclosure, /\$10,000/);
+      assert.match(enclosure, /1 (US cents|米セント)\/cm²/);
+      const note = lang === "ja"
+        ? "金額が不明な部品には仮単価を使っています。各項目を開くと根拠を確認でき、一部の仮単価を変更できます。"
+        : "We use trial rates for components with unknown prices. Open a row to see the evidence and edit any adjustable rates.";
+      const notice = html.match(/<p class="notice">([\s\S]*?)<\/p>\s*<div class="layout">/)[1];
+      assert.ok(notice.includes(`<strong class="scenario" hidden>${note}</strong>`));
+      assert.equal(html.split(note).length, 2);
+      const guide = html.match(/<div class="heading">([\s\S]*?)<div id="entries">/)[1];
+      assert.ok(guide.includes(`<span class="base">${lang === "ja" ? "項目を開いて根拠を確認" : "Open a row to see evidence"}</span>`));
+      assert.doesNotMatch(guide, /「仮単価を加える」を選ぶと|Select “Include trial rates”/);
+      assert.ok(guide.includes(lang === "ja" ? "項目を開いて根拠を確認・仮単価を入力" : "Open a row to see evidence and edit trial rates"));
+      for (const [, key, summary, detail] of html.matchAll(/data-key="(\w+)">\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)) {
+        const editable = detail.includes('type="number"');
+        assert.equal(summary.includes(lang === "ja" ? "入力可" : "Editable"), editable, key);
+        if (editable) assert.match(summary, /class="rate-tag scenario" hidden/);
+      }
+      const entries = [...html.matchAll(/data-key="(\w+)"/g)].map(m => m[1]);
+      const slices = [...html.matchAll(/data-slice="(\w+)"/g)].map(m => m[1]);
+      assert.deepEqual(slices, entries);
+      const keys = calculate(items(d), false, enclosureCost(d)).rows.sort((a,b) => b.value - a.value).map(r => r.key);
+      assert.deepEqual(entries.slice(0, keys.length), keys);
+      const percentages = [...html.matchAll(/class="percent">([\d.]+)%/g)].map(m => Number(m[1]));
+      assert.deepEqual(percentages, [...percentages].sort((a,b) => b - a));
+      assert.equal((html.match(/role="alert"/g) || []).length, items(d).filter(l => !l.part).length);
+      assert.doesNotMatch(html, /\s(?:on\w+|style)=|undefined|NaN/);
+      for (const [,url] of d.sources) assert.ok(html.includes(url));
+      assert.equal(page(d, { ...p, price: 99999, bundle: "Other" }, lang), html);
+      assert.equal((html.match(/data-key="/g) || []).length, d === yamaha ? 12 : 10);
+    }
+  }
+});
+
+test("the estimate changes only its section and assets in both builds", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "estimate-output-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const variant of ["empty", "with"]) {
+    const book = new ExcelJS.Workbook();
+    const first = book.addWorksheet("Products");
+    const selected = new Set(devices.map(d => d.short));
+    const sheet = actual.worksheets[0];
+    const modelIndex = sheet.getRow(1).values.indexOf("Model");
+    sheet.eachRow((row, i) => {
+      if (i === 1 || selected.has(row.getCell(modelIndex).value)) first.addRow(row.values);
+    });
+    for (const ws of workbook.worksheets) {
+      const copy = book.addWorksheet(ws.name);
+      ws.eachRow((row, i) => { if (i === 1 || variant === "with") copy.addRow(row.values); });
+    }
+    await _build(book, join(dir, variant), "2026-01-01");
+  }
+  const readFile = (variant, file) => readFileSync(join(dir, variant, file), "utf8");
+  for (const file of ["products.json", "compare.js"])
+    assert.equal(readFile("with", file), readFile("empty", file), file);
+  for (const { slug } of devices) for (const prefix of ["", "ja/"]) {
+    const file = prefix + "products/" + slug + "/index.html";
+    const output = readFile("with", file);
+    assert.match(output, /<section id="hardware-cost"/);
+    assert.equal(output.replace(/<section id="hardware-cost"[^]*?<\/section>/, "")
+      .replace(/<link rel="stylesheet" href="[^"]*hardware-cost\.css">/, "")
+      .replace(/<script src="[^"]*hardware-cost\.js"><\/script>/, ""), readFile("empty", file), file);
+  }
+});
+
+test("any model can omit signal paths, rates and assumptions", () => {
+  const p = catalog.find(x => x.slug === solo.slug);
+  for (const [patch, absent] of [
+    [{ hp: 0 }, "SSM6322"], [{ mic: 0 }, "SSM2019"], [{ line: 0 }, "ADA4075-2"],
+    [{ usb: 0 }, "USB audio controller"],
+  ]) assert.ok(!page({ ...solo, ...patch }, p, "en").includes(absent));
+  const zero = { ...solo, mic: 0, hp: 0, line: 0, usb: 0, capture: 0, playback: 0, inputSockets: 0, outputSockets: 0 };
+  assert.doesNotMatch(page(zero, p, "en"), /NaN|Infinity|data-part="reference"/);
+  const fixture = hardwareFixture(catalog);
+  const sheet = fixture.getWorksheet("Hardware Assumptions");
+  // Keep only the column headers.
+  fixture.removeWorksheet(sheet.id);
+  fixture.addWorksheet("Hardware Assumptions").addRow(workbook.getWorksheet("Hardware Assumptions").getRow(1).values);
+  const row = fixture.getWorksheet("Hardware").getRow(2);
+  row.getCell("I").value = "Battery";
+  row.getCell("O").value = "OLED";
+  const device = readHardware(fixture, catalog, sanitizeUrl).find(d => d.slug === p.slug);
+  const html = page(device, p, "en");
+  assert.doesNotMatch(html, /Fixed estimate|undefined|NaN|Assumed production/);
+  for (const key of ["enclosure", "panel", "power"]) {
+    assert.match(html.split('data-key="' + key + '"')[1].split("</details>")[0], /Unpriced/);
+    assert.ok(!calculate(items(device), true, enclosureCost(device)).rows.some(r => r.key === key));
+  }
+});
+
+test("a fifth product with no analogue or USB connections builds from its own records", () => {
+  const p = { ...catalog.find(x => x.slug === solo.slug), brand: "Test", model: "Digital",
+    slug: "test-digital", micPre: 0, hpOut: 0, lineOut: 0, mainOut: 0 };
+  const book = hardwareFixture(catalog);
+  book.getWorksheet("Hardware").addRow([p.brand, p.model, 100, 45, 100, null, null, null, "Battery",
+    null, null, null, null, null, "Other"]);
+  for (const record of ["device", "function:control", "function:mix"]) {
+    book.getWorksheet("Hardware Evidence").addRow([p.brand, p.model, record, "*",
+      "https://example.org/test", new Date("2026-01-01"), "Specifications", "Test", "Test"]);
+  }
+  const device = readHardware(book, [...catalog, p], sanitizeUrl).find(d => d.slug === p.slug);
+  assert.deepEqual(items(device).map(l => l.group), ["control", "wiring"]);
+  assert.doesNotThrow(() => _productPage(p, [...catalog, p], "2026-01-01", device, "ja"));
+  assert.equal(enclosureCost(device), null);
+});
+
+test("the sheet sets the DSP assumption and each enclosure input independently of the slug", () => {
+  const row = key => r => r[2] === solo.short && r[3] === key;
+  const readSolo = () => read().find(d => d.slug === solo.slug);
+  withCell("Hardware Assumptions", row("Separate DSP"), "Value", "Yes", () => {
+    assert.ok(items(readSolo()).some(line => line.part === "ADAU1452"));
+  });
+  withCell("Hardware Assumptions", row("Lifetime Units"), "Value", 1000, () => {
+    assert.equal(enclosureCost(readSolo()), enclosureCost(solo) + 990);
+  });
+  withCell("Hardware Assumptions", row("Tooling (USD)"), "Assumption", "Lifetime Units", () => {
+    assert.throws(read, /duplicate assumption/);
+  });
+});
+
+test("bad counts, routes, assumptions and field types identify the product", () => {
+  const path = r => r[2] === solo.short && r[3] === "hp1";
+  const unit = r => r[2] === solo.short && r[3] === "Lifetime Units";
+  for (const [sheet, match, column, value] of [
+    ["Hardware IO", path, "Output Channels", 3], ["Hardware IO", path, "Sockets", -1],
+    ["Hardware IO", path, "Routing", null], ["Hardware", r => r[2] === solo.short, "Width (mm)", "143"],
+    ["Hardware", r => r[2] === solo.short, "Display Type", "Not a display"],
+    ["Hardware Assumptions", unit, "Value", 0], ["Hardware Assumptions", unit, "Reason JA", ""],
+    ["Hardware Assumptions", unit, "Assumption", "Unknown"],
+  ]) withCell(sheet, match, column, value, () => assert.throws(read, /scarlett-solo|Scarlett Solo/));
+});
+
+const dist = new URL("../dist/", import.meta.url);
+const built = file => readFileSync(new URL(file, dist), "utf8");
+
+test("only products with evidence include the estimate, on both existing detail pages", { skip: !existsSync(dist) }, () => {
+  const products = JSON.parse(built("products.json"));
+  const covered = new Set(readHardware(actual, catalog, sanitizeUrl).map(d => d.slug));
+  for (const file of ["hardware-cost.js", "hardware-cost.css"]) {
+    assert.equal(existsSync(new URL(file, dist)), covered.size > 0);
+  }
+  for (const prefix of ["", "ja/"]) {
+    for (const p of products) {
+      const output = built(prefix + "products/" + p.slug + "/index.html");
+      const has = covered.has(p.slug);
+      for (const token of ['id="hardware-cost"', 'hardware-cost.js"', 'hardware-cost.css"']) {
+        assert.equal(output.includes(token), has, p.slug + " " + token);
+      }
+      assert.ok(!output.includes('href="#hardware-cost"'), p.slug);
+      const example = bySlug.get(p.slug);
+      if (!example) continue;
+      const html = _productPage(p, products, "2026-01-01", example, prefix ? "ja" : "en");
+      assert.ok(html.indexOf('class="spec-table"') < html.indexOf('id="hardware-cost"'));
+      assert.ok(html.indexOf('id="hardware-cost"') < html.indexOf('class="compare-links"'));
+      const section = html.split('id="hardware-cost"')[1].split("</section>")[0];
+      assert.ok(section.includes(prefix ? "ハードウェア費の推定内訳" : "Estimated hardware cost breakdown"));
+      assert.ok(!section.includes(prefix ? "Include trial rates" : "仮単価を加える"));
+      const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+      assert.equal(ids.length, new Set(ids).size, p.slug);
+      for (const [,id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
+      for (const [,id] of section.matchAll(/aria-describedby="([^"]+)"/g)) assert.ok(ids.includes(id), id);
+    }
+    assert.doesNotMatch(built(prefix + "index.html"), /hardware-cost/);
+  }
+  if (covered.size) assert.equal(built("hardware-cost.js"), _hardwareScript());
+});
+
+// Exercise the emitted script against one reference component and one editable line.
+test("an invalid draft preserves the last accepted rate across mode changes until correction or reset", { skip: !existsSync(dist) }, () => {
+  const events = {};
+  const warning = {};
+  const trial = { checked: false };
+  const attrs = new Map([["aria-describedby", "message"]]);
+  const rate = {
+    value: "1.50", defaultValue: "1.50",
+    get valueAsNumber() { return Number(this.value); },
+    get validity() { return { valid: ["1.50", "30.00", "0"].includes(this.value) }; },
+    getAttribute: key => attrs.get(key),
+    setAttribute: (key, value) => attrs.set(key, value),
+    removeAttribute: key => attrs.delete(key),
+    closest: () => editable,
+  };
+  const amount = {};
+  const editable = {
+    dataset: { group: "control", qty: "1", cents: "150", part: "" },
+    querySelector: selector => selector === "input" ? rate : amount,
+  };
+  const fixed = {
+    dataset: { group: "input", qty: "1", cents: "332", part: "reference" },
+    querySelector: selector => selector === "input" ? null : {},
+  };
+  const region = {
+    classList: { toggle() {} },
+    addEventListener: (event, fn) => { events[event] = fn; },
+    querySelector: () => ({ dataset: { reference: "332", enclosureCents: "507" } }),
+    querySelectorAll: selector => ({ ".component": [fixed, editable], ".component input": [rate] })[selector] || [],
+  };
+  const ids = {
+    "hardware-cost": region, trial, message: warning, mode: {}, extra: {}, total: {}, count: {},
+    reset: { addEventListener: (event, fn) => { events[event] = fn; } },
+  };
+  const document = { documentElement: { lang: "ja" }, getElementById: id => ids[id] };
+  new Script(_hardwareScript()).runInNewContext({ document });
+  const change = value => {
+    rate.value = value;
+    events.input({ target: rate });
+    events.change({ target: rate });
+  };
+  assert.equal(ids.total.textContent, "$3.32");
+  trial.checked = true;
+  events.change({ target: trial });
+  assert.equal(ids.total.textContent, "$9.89");
+  change("30.00");
+  assert.equal(ids.total.textContent, "$38.39");
+  change("1.234");
+  assert.equal(rate.value, "1.234");
+  assert.equal(attrs.get("aria-invalid"), "true");
+  assert.equal(warning.hidden, false);
+  assert.match(warning.textContent, /\$30\.00/);
+  assert.equal(ids.total.textContent, "$38.39");
+  trial.checked = false;
+  events.change({ target: trial });
+  assert.equal(ids.total.textContent, "$3.32");
+  trial.checked = true;
+  events.change({ target: trial });
+  assert.equal(amount.textContent, "$30.00");
+  change("0");
+  assert.equal(amount.textContent, "$0.00");
+  assert.ok(warning.hidden);
+  assert.equal(attrs.has("aria-invalid"), false);
+  change("-1");
+  events.click();
+  assert.ok(warning.hidden && trial.checked);
+  assert.equal(rate.value, "1.50");
+  assert.equal(ids.total.textContent, "$9.89");
+});

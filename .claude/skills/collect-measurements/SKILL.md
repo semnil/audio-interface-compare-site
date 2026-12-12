@@ -7,6 +7,8 @@ description: Operational skill that collects, into the Measurement Reports colum
 
 Collect and apply, into the final xlsx column `Measurement Reports`, markdown links to pages publishing each model's objective measurements. The work area is `tools/measurements/work/` (outside git). Application goes through `tools/update-xlsx.js`, writing with **`--apply` after the operator's consent**.
 
+The hardware research sheets use first-party product or component evidence. Keep measurement links on the first sheet. Route hardware findings to discover-products step 4c. A measurement report alone does not establish the fitted hardware.
+
 ## Scope (what to list as a measurement source)
 
 `Measurement Reports` is not a column of grounds for the spec body; it is a column that gathers pages publishing objective measurements. **For this column only, measurement sources other than the manufacturer may be listed** (the same convention as discover-products). The line between listing and not listing is drawn by "does it present real measurement data".

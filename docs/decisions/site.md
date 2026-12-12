@@ -35,3 +35,9 @@ Decided and recorded in [#91](https://github.com/semnil/audio-interface-compare-
 - **Decision** (2026-10-20): documents are written in English with a Japanese counterpart beside them, and CLAUDE.md and the skills are English only ([#63](https://github.com/semnil/audio-interface-compare-site/pull/63); the rule itself is the override line in CLAUDE.md "Project overview"). The titles and bodies of the pull requests merged before that day were translated as well.
 - **Decision** (2026-10-20): issue [#8](https://github.com/semnil/audio-interface-compare-site/issues/8), the contact route that needs no GitHub account, stays written in both languages in one issue.
 - **Japanese kept on purpose**: the lists are in [#65](https://github.com/semnil/audio-interface-compare-site/pull/65) (the product strings of `/ja/`, and the Japanese the tests compare with `/ja/` output or pass in as input) and [#66](https://github.com/semnil/audio-interface-compare-site/pull/66) (the markers `validate-results.js` looks for in the notes of existing results, and a quoted discontinuation notice).
+
+## Keep estimated hardware costs separate from specifications
+
+- **Decision** (2026-12-13, [#114](https://github.com/semnil/audio-interface-compare-site/pull/114)). The sole exception to the rule against guessing is a separate estimate section on product pages. Leave prices, specifications and comparison data untouched. Disclose reference prices, sources and assumptions there. Apply the same model to every product, leaving unsupported functions unpriced. Collect hardware evidence only on request.
+- **Reason**. Public specifications cannot establish actual costs. Readers need to inspect the assumptions behind each share while retaining a consistent specification across pages.
+- **Alternatives turned down**. Close the PR without an estimate, or document an exception only in AGENTS.md while retaining hidden price sources and changes to the specification table.

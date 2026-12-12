@@ -17,6 +17,12 @@ One run of this skill is one update cycle, from the official sites to the merged
 | 6 | Apply, build and test | the three skills |
 | 7 | Pull request, review, merge, cleanup | this skill |
 
+## Hardware research in the cycle
+
+For a request limited to existing products' additional hardware fields, use discover-products step 4c and verify-products “Hardware-only verification” only. This does not authorize an update cycle, workbook write, pull request or merge.
+
+A data update cycle does not collect hardware evidence or set assumptions. Reconcile Brand/Model keys across all five hardware sheets for renames and removals. Include the affected records in the operator review at stage 5. At stage 6 check that all other hardware records, links and dates survive the first-sheet writers. A product without hardware records keeps its ordinary page.
+
 ## What the trigger authorizes
 
 - The operator's request that starts this skill is the instruction to commit, push, open the pull request of this cycle and merge it once its review is closed (stage 7). It covers this cycle's pull request only; the next cycle needs the operator's request again.

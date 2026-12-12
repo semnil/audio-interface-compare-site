@@ -1,0 +1,139 @@
+:root {
+  --c-input: #2663c9;
+  --c-conversion: #087e76;
+  --c-output: #c55c1e;
+  --c-mix: #7750bd;
+  --c-digital: #297eac;
+  --c-control: #985075;
+  --c-panel: #70791b;
+  --c-power: #b53c52;
+  --c-wiring: #64758c;
+  --c-enclosure: #364264;
+  --c-record: #086155;
+  --c-video: #964619;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-input: #73aaff;
+    --c-conversion: #47d3bf;
+    --c-output: #ff995d;
+    --c-mix: #c3a1ff;
+    --c-digital: #71cfed;
+    --c-control: #ef91bd;
+    --c-panel: #c5d765;
+    --c-power: #fc8791;
+    --c-wiring: #a0b5ca;
+    --c-enclosure: #b4bef2;
+    --c-record: #7ddba1;
+    --c-video: #ffcf80;
+  }
+}
+.hardware-cost { scroll-margin-top: 16px; margin-top: 32px; background: var(--surface); border-radius: 12px; box-shadow: 0 1px 3px var(--shadow); padding: 24px; font-variant-numeric: tabular-nums; }
+.hardware-cost h2 { font-size: 1.2rem; line-height: 1.4; margin: 0; }
+.hardware-cost .bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
+.hardware-cost a { color: var(--accent); text-underline-offset: 3px; }
+.hardware-cost .visual a, .hardware-cost .sources a { display: inline-block; padding-block: 10px; }
+.hardware-cost .input { --slice: var(--c-input); }
+.hardware-cost .conversion { --slice: var(--c-conversion); }
+.hardware-cost .output { --slice: var(--c-output); }
+.hardware-cost .mix { --slice: var(--c-mix); }
+.hardware-cost .digital { --slice: var(--c-digital); }
+.hardware-cost .control { --slice: var(--c-control); }
+.hardware-cost .panel { --slice: var(--c-panel); }
+.hardware-cost .power { --slice: var(--c-power); }
+.hardware-cost .wiring { --slice: var(--c-wiring); }
+.hardware-cost .enclosure { --slice: var(--c-enclosure); }
+.hardware-cost .record { --slice: var(--c-record); }
+.hardware-cost .video { --slice: var(--c-video); }
+.hardware-cost fieldset { display: flex; margin: 0; border: 0; padding: 3px; border-radius: 9px; background: var(--group-header-bg); }
+.hardware-cost fieldset label { position: relative; display: grid; flex: 1; }
+.hardware-cost fieldset input { opacity: 0; position: absolute; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.hardware-cost fieldset span { padding: 8px 15px; text-align: center; border-radius: 7px; font-size: .88rem; font-weight: 650; color: var(--text-muted); white-space: nowrap; }
+.hardware-cost fieldset :checked + span { color: var(--on-accent); background: var(--accent-fill); }
+.hardware-cost fieldset input:focus-visible + span, .hardware-cost :is(summary, button, input[type="number"], a):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.hardware-cost .notice, .hardware-cost .note { color: var(--text-muted); line-height: 1.7; font-size: .9rem; margin: 10px 0 16px; }
+.hardware-cost .notice strong { color: var(--text); font-weight: 700; }
+.hardware-cost .layout { display: grid; grid-template-columns: minmax(260px, 34%) minmax(0, 1fr); align-items: start; gap: 4%; }
+.hardware-cost .visual { text-align: center; padding: 15px 0; font-size: .88rem; }
+.hardware-cost .ring { position: relative; width: min(90%, 276px); margin: 0 auto 18px; }
+.hardware-cost .ring svg { width: 100%; display: block; fill: none; stroke-width: 33px; }
+.hardware-cost .ring circle { stroke: var(--slice); }
+.hardware-cost .ring div { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; color: var(--text-muted); font-size: .82rem; }
+.hardware-cost .ring strong { font-size: clamp(1.1rem, 2.6vw, 1.95rem); line-height: 1.55; color: var(--text); letter-spacing: -.04em; white-space: nowrap; margin-inline: auto; }
+.hardware-cost .note { text-align: left; font-size: .83rem; margin-bottom: 0; }
+.hardware-cost .controls { padding: 12px 16px; background: var(--group-header-bg); border-radius: 10px; }
+.hardware-cost .controls .split, .hardware-cost .component { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.hardware-cost button, .hardware-cost input[type="number"] { font: inherit; color: var(--text); border: 1px solid var(--text-secondary); background: var(--surface); padding: 6px; border-radius: 6px; min-height: 44px; }
+.hardware-cost button { cursor: pointer; }
+.hardware-cost .controls .split { margin-top: 0; padding-block: 4px; }
+.hardware-cost .controls button { margin-top: 10px; border-color: var(--sep); padding-inline: 14px; }
+.hardware-cost .controls button:hover { background: var(--accent-light); }
+.hardware-cost .component .warning { flex-basis: 100%; background: var(--warn-bg); color: var(--warn-text); font-size: .88rem; padding: 8px 10px; border-left: 3px solid var(--warn-border); }
+.hardware-cost .heading, .hardware-cost .entry summary { align-items: center; gap: 10px; display: grid; grid-template-columns: 14px minmax(0, 1fr) 64px 88px 16px; padding: 0 10px; }
+.hardware-cost .heading { color: var(--text-muted); font-weight: 600; font-size: .8rem; padding-block: 9px; background: var(--group-header-bg); border-radius: 6px; }
+.hardware-cost .heading .action { grid-column: span 2; }
+.hardware-cost .heading > span:not(.action), .hardware-cost .percent, .hardware-cost .amount { text-align: right; }
+.hardware-cost .function-name { overflow-wrap: anywhere; display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; }
+.hardware-cost .rate-tag, .hardware-cost .fixed-tag { font-size: .75rem; font-weight: 600; color: var(--accent); background: var(--accent-light); border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+.hardware-cost .entry { border-bottom: 1px solid var(--border); }
+.hardware-cost .entry summary { min-height: 47px; cursor: pointer; list-style: none; padding-block: 6px; font-size: .93rem; }
+.hardware-cost .entry summary::-webkit-details-marker { display: none; }
+.hardware-cost .entry summary::after { content: ""; width: 7px; height: 7px; border-bottom: 2px solid; border-right: 2px solid; transform: rotate(45deg); justify-self: center; color: var(--text-muted); }
+.hardware-cost .entry[open] summary::after { transform: rotate(225deg); }
+.hardware-cost .entry[open], .hardware-cost .entry summary:hover { background: var(--thead-bg); }
+.hardware-cost .dot { background: var(--slice); width: 12px; height: 12px; border-radius: 3px; }
+.hardware-cost .percent:empty + .amount { color: var(--text-muted); font-size: .84rem; font-weight: 400; }
+.hardware-cost .entry:has(.percent:empty) .dot { background: transparent; border: 1px dashed var(--text-secondary); }
+.hardware-cost .evidence { padding: 0 16px 14px 34px; font-size: .88rem; }
+.hardware-cost .evidence p { margin: 0 0 8px; }
+.hardware-cost .component { border-top: 1px dashed var(--sep); padding-top: 8px; }
+.hardware-cost .component input { width: 100px; font-size: 1rem; text-align: right; }
+.hardware-cost .unpriced { color: var(--text-muted); }
+.hardware-cost .fixed-tag { white-space: normal; background: var(--group-header-bg); color: var(--text-muted); }
+.hardware-cost .assumptions { display: block; margin-top: 8px; }
+.hardware-cost .assumptions ul { margin: 6px 0 8px; padding-inline-start: 1.3em; }
+.hardware-cost .reference-source { flex-basis: 100%; font-size: .88rem; color: var(--text-secondary); }
+.hardware-cost .reference-source > span { display: block; }
+.hardware-cost .reference-source time { white-space: nowrap; }
+.hardware-cost .controls .fixed { color: var(--text-muted); font-size: .81rem; }
+.hardware-cost .entry [aria-invalid="true"] { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn-text); }
+.hardware-cost .component > span { min-width: 0; overflow-wrap: anywhere; }
+.hardware-cost .component label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-block: 5px; }
+.hardware-cost .quantity { white-space: nowrap; display: inline-block; margin-left: 5px; }
+.hardware-cost .amount, .hardware-cost .percent, .hardware-cost .component strong, .hardware-cost .split b, .hardware-cost .heading > span:not(.action) { white-space: nowrap; }
+.hardware-cost .sources { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 20px; color: var(--text-muted); font-size: .83rem; }
+.hardware-cost .sources h3 { display: inline; font-size: .95rem; color: var(--text); margin: 0 12px 0 0; }
+.hardware-cost .sources ol { padding-left: 1.5em; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 0 40px; }
+.hardware-cost .sources li { scroll-margin-top: 16px; }
+.hardware-cost .sources li:target { background: var(--accent-light); }
+.hardware-cost.long-amounts .ring strong { font-size: 1rem; }
+.hardware-cost.long-amounts :is(.heading, .entry summary) { grid-template-columns: 14px minmax(0,1fr) 64px 120px 16px; }
+@media (max-width: 880px) {
+  .hardware-cost .layout { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .hardware-cost .visual { padding: 0; }
+  .hardware-cost .ring { max-width: 220px; margin-bottom: 8px; }
+  .hardware-cost .ring strong { font-size: 1.42rem; }
+  .hardware-cost .controls { max-width: 420px; margin: auto; }
+  .hardware-cost .entry summary { min-height: 48px; }
+  .hardware-cost fieldset span { min-height: 44px; display: grid; align-items: center; }
+}
+@media (max-width: 600px) {
+  .hardware-cost { padding: 18px 12px; margin-top: 24px; }
+  .hardware-cost h2 { font-size: 1.1rem; }
+  .hardware-cost .notice { font-size: .86rem; }
+  .hardware-cost fieldset { width: 100%; min-width: 0; }
+  .hardware-cost fieldset span { font-size: .81rem; padding: 5px; white-space: normal; }
+  .hardware-cost :is(.heading, .entry summary) { grid-template-columns: 10px minmax(0,1fr) 52px 63px 12px; padding-inline: 1px; gap: 4px; font-size: .82rem; }
+  .hardware-cost .heading { font-size: .74rem; }
+  .hardware-cost .dot { width: 10px; height: 10px; }
+  .hardware-cost .evidence { padding: 5px 8px 12px; }
+  .hardware-cost .component { gap: 6px; }
+  .hardware-cost .entry .fixed-tag { padding-inline: 4px; }
+  .hardware-cost .controls { padding-inline: 10px; }
+  .hardware-cost .sources h3 { display: block; }
+  .hardware-cost.long-amounts :is(.heading, .entry summary) { grid-template-columns: 10px minmax(0,1fr) auto 12px; }
+  .hardware-cost.long-amounts .function-name { grid-column: 2 / 4; }
+  .hardware-cost.long-amounts .heading .action { grid-column: 1 / 4; }
+  .hardware-cost.long-amounts .percent, .hardware-cost.long-amounts .heading > span:nth-child(2) { grid-column: 2; text-align: left; }
+  .hardware-cost.long-amounts summary::after { grid-column: 4; grid-row: 1 / 3; }
+}

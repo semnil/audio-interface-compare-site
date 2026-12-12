@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { groups } from "../src/hardware-cost/model.js";
 import { _CSS as CSS } from "../src/build.js";
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
@@ -134,4 +135,21 @@ describe("pages", { skip: existsSync(DIST) ? false : "dist/ not built" }, () => 
   test("style.css is the stylesheet the tokens were read from", () => {
     assert.ok(readFileSync(join(DIST, "style.css"), "utf8").includes(DARK_OPEN));
   });
+});
+
+test("every cost slice is a theme token with at least 3:1 contrast on the surface", () => {
+  const css = readFileSync(new URL("../src/hardware-cost/style.css", import.meta.url), "utf8");
+  const light = blockAfter(css, css.indexOf(":root"));
+  const dark = blockAfter(css, css.indexOf(":root", css.indexOf(DARK_OPEN)));
+  const rest = css.slice(0, light.start) + css.slice(light.end, dark.start) + css.slice(dark.end);
+  assert.doesNotMatch(rest, /#[0-9a-f]{3,8}\b|(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color)a?\(/i);
+  const expected = Object.keys(groups).map(key => "--c-" + key).sort();
+  for (const [block, theme] of [[light, LIGHT], [dark, DARK]]) {
+    const tokens = tokensOf(block.body);
+    assert.deepEqual(Object.keys(tokens).sort(), expected);
+    for (const name of expected) {
+      assert.ok(rest.includes("var(" + name + ")"), name);
+      assert.ok(contrast(tokens[name], theme["--surface"]) >= 3, name + " " + tokens[name]);
+    }
+  }
 });
