@@ -176,6 +176,7 @@ A correction can reach further than its own cell:
 - When a jack count was wrong on one row, check the rows that share its manual and the rows of other brands written the same way
 - When a row is switched to another generation of the product, remove the Measurement Reports links that measured the old generation, and remove or re-key the known holds that assumed it (holds are keyed by Brand + Model)
 - A DR figure whose official source states A-weighted goes in the A-weighted column, not in DR (Unknown Conditions)
+- A DR figure the source does not tie to the inputs or the outputs (a system or "digital audio" dynamic range) goes in DR (Unknown Conditions), also when it is stated A-weighted (operator decision 2026-12-12)
 
 ## Running a cycle in a git worktree
 
