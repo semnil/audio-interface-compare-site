@@ -40,6 +40,21 @@ export function knownHoldMatcher(holds) {
   };
 }
 
+// A site refused the agents for this result: its notes carry the marker the prompts write ("refused by the site"), or the
+// outcome of one of its attempts (the text after the last arrow of "method: URL → result") is HTTP 403 or 429, a challenge
+// or interstitial, a CAPTCHA, a security-verification, access-denied or bot-check page. Older prompts wrote no marker, so the
+// outcomes are read too. Such a result is not sent back to the agents: a refusal comes back, and the row is checked in the
+// operator's Chrome instead (verify-products "Pages a site refuses")
+const REFUSAL_OUTCOME = /\b(?:403|429)\b|just a moment|challenge|captcha|security verification|access denied|bot[- ]?check/i;
+export function isRefused(r) {
+  if (/refused by the site/i.test(String(r?.notes ?? ""))) return true;
+  return (Array.isArray(r?.attempts) ? r.attempts : []).some((a) => {
+    const s = String(a);
+    const cut = Math.max(s.lastIndexOf("→"), s.lastIndexOf("->"));
+    return REFUSAL_OUTCOME.test(cut >= 0 ? s.slice(cut) : s);
+  });
+}
+
 export const pad = (i) => String(i).padStart(3, "0");
 export const resultFile = (idx) => join(WORK_DIR, "results", `product-${pad(idx)}.json`);
 

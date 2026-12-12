@@ -4,6 +4,8 @@
  * usage: node tools/verify/validate-results.js [--retry-failed] [--include-partial]
  *   --retry-failed    adds results with fetch_status=failed to the retry targets (old results are moved to results-retired/)
  *   --include-partial also adds fetch_status=partial to the retry targets (same as above)
+ *   Neither adds a result a site refused (isRefused in lib.js): it stays as the current result for the check in the
+ *   operator's Chrome, and its idx is listed in refusedKept
  *
  * Validates each work/results/product-NNN.json against the actual xlsx data (rows-full.json):
  *  - whether the copied brand / model match the corresponding row (detects contamination from verifying a different row)
@@ -19,7 +21,7 @@
  */
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { WORK_DIR, STATUSES, pad, scanResults, retireResult, norm } from "./lib.js";
+import { WORK_DIR, STATUSES, pad, scanResults, retireResult, norm, isRefused } from "./lib.js";
 
 const retryFailed = process.argv.includes("--retry-failed");
 const includePartial = process.argv.includes("--include-partial");
@@ -86,11 +88,16 @@ for (const { idx, file: path, r: parsed, error } of scanResults()) {
 
 // Retrying failed / partial (opt-in): moves the old results aside and returns them to incomplete
 const retiredIds = [];
+const refusedKept = [];
 if (retryFailed || includePartial) {
   mkdirSync(join(WORK_DIR, "results-retired"), { recursive: true });
   for (const [idx, { r }] of valid) {
     const retire = (retryFailed && r.fetch_status === "failed") || (includePartial && r.fetch_status === "partial");
     if (!retire) continue;
+    if (isRefused(r)) {
+      refusedKept.push(idx);
+      continue;
+    }
     retireResult(idx);
     valid.delete(idx);
     retiredIds.push(idx);
@@ -109,6 +116,7 @@ const state = {
   invalid,
   warns,
   retiredIds,
+  refusedKept,
   missingIds,
   nextIds: missingIds,
 };
@@ -117,9 +125,10 @@ writeFileSync(join(WORK_DIR, "state.json"), JSON.stringify(state, null, 1));
 console.log(`valid: ${valid.size}/${rows.length}  byStatus: ${JSON.stringify(state.byStatus)}`);
 console.log(`invalid (moved aside): ${invalid.length}  warn: ${warns.length}  retired (retry targets): ${retiredIds.length}`);
 for (const x of invalid) console.log(`  invalid idx ${x.idx}: ${x.problems.join(" / ")}`);
+if (refusedKept.length) console.log(`kept, a site refused them (check them in the operator's Chrome): ${JSON.stringify(refusedKept)}`);
 if (missingIds.length) {
   console.log(`nextIds (${missingIds.length}): ${JSON.stringify(missingIds)}`);
 } else {
   const failedLeft = state.byStatus.failed || 0;
-  console.log(`nextIds: none — verification complete${failedLeft ? ` (${failedLeft} failed are tolerated as unverified. Check the rows a site refused in the operator's Chrome (verify-products "Pages a site refuses"); retry other failures with --retry-failed)` : ""}. The report can be generated with node tools/verify/build-report.js`);
+  console.log(`nextIds: none — verification complete${failedLeft ? ` (${failedLeft} failed are tolerated as unverified. Check the rows a site refused in the operator's Chrome (verify-products "Pages a site refuses"); --retry-failed retries the others)` : ""}. The report can be generated with node tools/verify/build-report.js`);
 }

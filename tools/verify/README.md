@@ -86,7 +86,9 @@ node tools/verify/validate-results.js
 #    failed (refused by the site, etc.) may remain: they are not in nextIds. Check them in the operator's Chrome
 #    ("Fetch ladder and the refusal rule"); the rows still failed after that are listed in the report as unverified.
 #    Add --retry-failed / --include-partial only when you want to retry failed / partial that were not refusals
-#    (the old results of those targets are moved to results-retired/ and put into nextIds)
+#    (the old results of those targets are moved to results-retired/ and put into nextIds). Neither sends back a result a site
+#    refused ("refused by the site" in its notes, or an attempt that ended in HTTP 403 / 429, a challenge or a CAPTCHA):
+#    it stays the current result, and validate lists it as kept for the check in the operator's Chrome
 
 # 5. Stage 2: examine only the discrepancies to eliminate false positives (the standard path)
 node tools/verify/export-contested.js             # extract mismatches to work/contested/.

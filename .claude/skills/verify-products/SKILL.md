@@ -14,7 +14,7 @@ node tools/verify/validate-results.js        # soundness validation + computing 
 ```
 
 - `nextIds` in `work/state.json` are the re-run targets (unverified + invalidated by validation). Verification is complete when missingIds is empty; `failed` items remain where a site refused the agents, and they are checked in the operator's Chrome ("Pages a site refuses" below)
-- Add `--retry-failed` / `--include-partial` only when retrying failed / partial (the old results of those targets are moved to results-retired/ and put into nextIds)
+- Add `--retry-failed` / `--include-partial` only when retrying failed / partial (the old results of those targets are moved to results-retired/ and put into nextIds). Neither sends back a result a site refused ("refused by the site" in its notes, or an attempt that ended in HTTP 403 / 429, a challenge or a CAPTCHA): validate keeps it as the current result and lists it as `kept, a site refused them`
 - If `work/` is missing or empty, this is the first run: start with `node tools/verify/export-products.js`
 - Always re-run export after updating the xlsx too. Old results of rows whose verified columns (every column except Measurement Reports) changed since last time are moved aside automatically and become re-verification targets. When rows were added, removed or reordered (apply-product-changes.js), the result and recheck files first follow their Brand + Model to the new idx, so rows whose content did not change keep their results
 
@@ -75,7 +75,7 @@ node tools/verify/partition-rechecks.js  # outputs the verdict sorting + draft q
 
 - When a workflow ends with `aborted: true` (cut off after consecutive failures) or a usage-limit error, first read the `Last failure:` that ends the cut-off log line, and `agentErrors` in the return value: `input file missing` points at the `workDir` argument, and a thrown error other than a usage limit comes back on restart, so fix its cause before restarting. Then, after the limit lifts, restart the stage that was cut off by its own rule: stage 1 (`workflow.js`) from validate → nextIds, stage 2 (`recheck-workflow.js`) with the ids in contested-index.json minus those already in rechecks/. No other recovery operation is needed
 - When validate detects invalid files, check the cause (verifying a different row, a contradiction in the quoted value). Invalid files are moved to `results-invalid/` automatically and put into nextIds, so no individual treatment is needed
-- Remaining `failed` items are rows a site refused (bot protection) or that no allowed fetch could read. Do not send them back to the agents with `--retry-failed`: a refusal comes back. Check them in the operator's Chrome as in "Pages a site refuses" below; the rows that still cannot be read stay failed, and the report lists them in its "Could not be fetched / unverified" section. `--retry-failed` / `--include-partial` are for failures that were not refusals (a timeout, a page that has since moved)
+- Remaining `failed` items are rows a site refused (bot protection) or that no allowed fetch could read. A refusal comes back, so they are not sent back to the agents: `--retry-failed` / `--include-partial` retire only the failures that were not refusals (a timeout, a page that has since moved) and keep the refused rows. Check the refused rows in the operator's Chrome as in "Pages a site refuses" below; the rows that still cannot be read stay failed, and the report lists them in its "Could not be fetched / unverified" section
 
 ## Pages a site refuses: checking them in the operator's Chrome
 
