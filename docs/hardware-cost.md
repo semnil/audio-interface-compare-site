@@ -1,0 +1,102 @@
+# Estimated audio interface hardware cost breakdown
+
+[日本語](hardware-cost.ja.md) · Product evidence and component prices checked on 2026-12-13
+
+## What the pie measures
+
+What share of the **priced hardware subtotal** goes to each function when all four examples use a common rate card? Catalog prices select the examples. They never enter the cost model. Bundled software, engineering, licences, promotions, distribution, taxes and profit are excluded. This subtotal also omits factory assembly, testing, yield losses and packaging.
+
+- **List prices only** is the default. It multiplies assumed quantities of reference chips by published component prices. Pages describe prices as reference values that vary by date and quantity. This document records the comparison chip models, pricing sources and order size. Pages keep the product specification sources. Unpriced functions stay visible and outside the denominator.
+- **Include trial rates** adds illustrative charges for the enclosure, boards, power and other functions. The page shows the amount added by assumptions separately. The shared introduction above the chart and table ends with a bold note about trial rates and how to change them. The table header also explains how to enter trial rates. Readers can open rows marked **Editable** to enter rates for boards, power and other parts. **Reset trial rates** restores all editable rates, recalculates the subtotal and shares, and reorders the rows and chart without changing the selected scope. Enclosure assumptions stay internal. Neither view gives complete manufacturing cost.
+- The **Estimated hardware cost breakdown** ranks shares from largest to smallest, clockwise from twelve o’clock on the chart and top to bottom in the table. Changing scope or a rate updates both in the same order. Equal displayed percentages use the underlying shares. Unpriced functions appear last in the table.
+- All amounts are USD per unit. Round each line to cents, then total by function. Arc lengths use the exact ratios of those sums. Round percentages down to tenths and distribute leftover tenths in descending order of fractional remainder to reach 100%. An explicit zero rate differs from an excluded charge.
+
+## Four price tiers
+
+Prices come from `data/audio_interfaces.xlsx`. Product links give specifications and dimensions. The last column identifies evidence for counting physical parts and signal paths. These four examples cannot establish a sales-weighted market average.
+
+|Product and tier|Reference price|Evidence and modelling consequence|
+|---|---:|---|
+|[Focusrite Scarlett Solo 4th Gen](https://userguides.focusrite.com/hc/en-gb/articles/17505454908562-Scarlett-Solo-4th-Gen-Specifications) · Entry|$160|[Line and instrument share the front socket](https://userguides.focusrite.com/hc/en-gb/articles/17505454690706-Scarlett-Solo-4th-Gen-hardware-features). The mic uses a separate XLR. Line and headphone outputs share playback audio. Model two inputs, two playback channels and one additional stereo headphone amp.|
+|[Focusrite Scarlett 4i4 4th Gen](https://userguides.focusrite.com/hc/en-gb/articles/18676425695890-Scarlett-4i4-4th-Gen-Specifications) · Mid-Range|$300|[Two combo inputs, two rear lines and independent headphone playback](https://userguides.focusrite.com/hc/en-gb/articles/18676425481362-Scarlett-4i4-4th-Gen-hardware-features) give four inputs and six playback channels. Only one USB port carries data. The other is a 7.5 W power input. The [included adapter](https://userguides.focusrite.com/hc/en-gb/articles/28618054162322-Introduction-to-the-Scarlett-4i4-4th-Gen) is rated at 15 W.|
+|[YAMAHA URX44V](https://usa.yamaha.com/audio/music-audio-production/products/interfaces/urx/urx44v/specs.html) · Upper Mid-Range|$800|[Four combo inputs, stereo AUX and two headphone paths](https://usa.yamaha.com/audio/music-audio-production/products/interfaces/urx/urx44v/) motivate six inputs and eight playback channels. Headset and phones 1 are exclusive. Assign the touchscreen, five encoders, microSD, HDMI and 16 V supply by purpose. The 18 USB tracks do not specify converter count.|
+|[Focusrite ISA C8X](https://userguides.focusrite.com/hc/en-gb/articles/35160496880018-ISA-ISA-C8X-Specifications) · Professional|$2,299.99|[Connector routing](https://userguides.focusrite.com/hc/en-gb/articles/35160509654674-ISA-C8X-hardware-features) supports eight input paths and 12 line paths. Parallel XLR and jack sockets on outputs 1 and 2 give 14 line sockets. Count two stereo headphone amplifiers separately. Both [Focusrite](https://eu.focusrite.com/products/isa-c8x) and [Lundahl](https://www.lundahltransformers.com/focusrite-isa-c8x-a-new-chapter-in-a-40-year-lundahl-story/) identify LL1538 transformers on channels 1 and 2. Their purchase price is unknown.|
+
+Conversion counts are design assumptions. Connector counts alone cannot establish internal converter topology. The ISA C8X headphone DAC count is unresolved. Either 12 or 16 output channels would fit two reference codecs below.
+
+## Result categories and supporting evidence
+
+Jack type, resistor count, board layers and aluminium finish belong in the underlying cost lines. The pie uses common functions.
+
+|Function|Cost drivers and attribution|
+|---|---|
+|Analogue input|Mic preamplification, input transformers, line and high-impedance instrument (Hi-Z) stages, switching, sockets and channel-specific phantom power distribution. Count input stages separately from sockets. A Hi-Z label cannot identify the op amp.|
+|Conversion & clock|Analogue-to-digital converters (ADCs), digital-to-analogue converters (DACs), clock generation and external clock BNC sockets. Package capacity determines the number required.|
+|Analogue output|Monitor and line drivers, headphone amplifiers and their connectors. Different loads may require distinct drivers even with shared playback signals.|
+|Processing & mixing|Digital signal processors (DSPs), dedicated memory, analogue mixers and compressors. Effect names do not count processors. Only the URX44V has a separate reference DSP allowance in this study.|
+|Digital connections|USB audio transport controller, data sockets and signal protection, optical, coaxial and MIDI interfaces. Count physical ports once across alternative protocols.|
+|Device control|Control sensing, settings storage and switching logic. The trial budgets settings memory and control I/O without presuming a separate microcontroller.|
+|Controls & display|Knobs, switches, lights, meters and touch displays vary by type and count. Charge a potentiometer in the signal path to its circuit and a separate knob to controls.|
+|Power supply|Power-only sockets, included supply, voltage conversion, regulation and 48 V generation. Supply method and capacity drive the choice.|
+|Boards & wiring|Printed circuit board area, quantity, layers and cable lengths. The trial uses footprint only. Layer count and separate wiring costs remain unknown.|
+|Enclosure & fittings|Housing, panels, fasteners, forming, finishing, dedicated tooling and fixtures. Separate size-related charges from initial costs shared across production.|
+|Onboard recording|Where applicable, storage socket and dedicated circuits. Track count cannot determine socket or processor count.|
+|Video I/O|Where applicable, HDMI input, pass-through and capture. Keep shared USB under digital connections.|
+
+Assign passive parts such as resistors and capacitors to their circuits. Charge a shared part once to its primary function and describe secondary uses. Retain any priced line with no identifiable owner as unallocated. None occur in this dataset. Hide the two optional functions for devices without them.
+
+## Published comparison rates
+
+Analog Devices starting prices under “1ku List Price”, in USD per piece at 1,000 pieces. This exercise does not match performance, prove substitutability or account for manufacturer discounts.
+
+|Function and reference part|Rate|Quantity assumption|
+|---|---:|---|
+|Input [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|One per microphone path. A transformer is separate.|
+|Conversion [AD1938](https://www.analog.com/en/products/ad1938.html?doc=EVAL-ADAU1452REVBZ-UG-1662.pdf)|$7.63|Four ADCs, eight DACs and clock circuitry in one package. Round up the larger of input count / 4 and playback count / 8. A 192 kHz, 24-bit example.|
+|Line output [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|One dual op amp for the positive and negative legs of each line output.|
+|Headphones [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|One per stereo headphone path.|
+|Processing [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|One reference DSP for the URX44V.|
+
+### Results with list prices only
+
+|Device|Input|Conversion & clock|Output|Processing|Subtotal|
+|---|---:|---:|---:|---:|---:|
+|Solo|20.5%|47.2%|32.3%|Unpriced|$16.18|
+|4i4|30.5%|35.1%|34.4%|Unpriced|$21.76|
+|URX44V|27.6%|31.7%|21.8%|18.9%|$48.08|
+|ISA C8X|43.3%|24.9%|31.8%|Unpriced|$61.32|
+
+Both Scarlett models fit a single codec. The same $7.63 represents a smaller share on the 4i4 because it has more inputs and outputs. Processing is priced only for the URX44V. Compare amounts for the first three functions to hold scope constant. Removing the $9.08 DSP leaves $39.00 on the URX44V. The two ISA C8X transformers are unpriced here, so the input share cannot establish actual input circuit cost.
+
+## Enclosure size and production volume
+
+[Protolabs describes how initial mould costs spread across production](https://www.protolabs.com/resources/design-tips/11-tips-to-reduce-injection-molding-costs/). Tool use, processes and volumes for these devices are unknown. Machined or sheet metal parts may need no dedicated die. A fixture holds a workpiece during processing.
+
+Unit cost combines quantities times rates at the relevant order size, materials and processing, dedicated tooling and fixtures divided by lifetime units sharing those tools, and setup divided by batch size. Batch charges and volume discounts are omitted for lack of evidence. Exclude separately amortised tooling from any charge that already includes it.
+
+The internal `enclosureRates` table in `src/hardware-cost/model.js` stores lifetime units, tooling cost and the surface rate for each of the four products. The builder sends only the combined enclosure amount per unit and published dimensions or material information to the page. The assumptions apply only to these four devices.
+
+For illustration, assume $10,000 fixed and $0.01 per cm² of surface for a rectangular box. Dimensions in mm give `2 × (width × height + height × depth + width × depth) / 100` cm². Defaults explore a progression from inexpensive high-volume devices to expensive low-volume devices. Price alone cannot establish volume.
+
+|Device|Surface in cm²|Assumed lifetime units|Material & forming|Tooling per unit|Enclosure & fittings|
+|---|---:|---:|---:|---:|---:|
+|Solo|496.83|100,000|$4.97|$0.10|$5.07|
+|4i4|840.00|30,000|$8.40|$0.33|$8.73|
+|URX44V|1,557.92|10,000|$15.58|$1.00|$16.58|
+|ISA C8X|4,553.32|1,000|$45.53|$10.00|$55.53|
+
+With the ISA C8X dimensions held constant, the enclosure costs $45.63 at 100,000 units or $45.53 with no fixed charge. Box area cannot establish gauge, cutouts, material or finish rates.
+
+All other trial rates serve sensitivity analysis only. `items` in `src/hardware-cost/model.js` defines the other cost lines. In particular $40 for an LL1538, $25 for the touchscreen and encoders and $0.02 per cm² of footprint for the board are illustrative inputs. Seek quotes first for functions sensitive to these choices. Publishing actual cost estimates requires evidence for fitted parts, quantities, procurement terms, process quotations and production sharing.
+
+## Product detail pages and verification
+
+The normal `npm run build` adds the estimate to `/products/{slug}/` and `/ja/products/{slug}/` when hardware records are present. With header-only sheets the four examples run in tests and no estimates are published. The **Estimated hardware cost breakdown** link near the price jumps to `#hardware-cost` after the specifications and before the comparison list. Only these pages request the shared `hardware-cost.css` and `hardware-cost.js`. The initial list-price view and evidence remain available without JavaScript.
+
+- Trial rates allow $0 to $9,999 with up to two decimal places. An invalid draft stays in the field. The inline message gives the limits and the previous accepted rate used in calculations. Switching scope preserves accepted values. Reset clears warnings and restores defaults. Reloading or changing languages starts a fresh scenario.
+- **Enclosure & fittings** carries the **Fixed estimate** label. The subtotal lists the portion of the additional amount that stays when all editable rates are zero. **Product specification sources** identify the basis of hardware observations. Price sources stay in this design.
+- The notes separate USB MAIN, USB SUB and microSD recording and playback counts from the [URX44V specification](https://usa.yamaha.com/audio/music-audio-production/products/interfaces/urx/urx44v/specs.html). The gain cell separates mic inputs 1–2 and 3–8 per the [ISA C8X specification](https://userguides.focusrite.com/hc/en-gb/articles/35160496880018-ISA-ISA-C8X-Specifications) and [channel layout](https://userguides.focusrite.com/hc/en-gb/articles/35160509654674-ISA-C8X-hardware-features). These clarifications apply to product details only.
+
+The two price-card links share a row when they fit. A language switch drops the local `#hardware-cost` jump and keeps the comparison fragment on comparison pages.
+
+`src/hardware-cost/evidence.js` reads the additional workbook sheets, matches brand and model and derives signal counts. `model.js` calculates amounts and shares. `render.js` generates the initial section and `browser.js` handles interaction. After building, run `node --test --test-concurrency=1 tests/hardware-cost.test.js`. See the [workbook column design](hardware-columns.md) for input rules and handling of missing data.

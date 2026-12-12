@@ -1,0 +1,123 @@
+# Workbook columns for hardware estimates
+
+[日本語](hardware-columns.ja.md) · [Estimation method](hardware-cost.md)
+
+## Placement and data rules
+
+The build reads four additional worksheets through `src/hardware-cost/evidence.js`. The four sheets start with headers only. The first-sheet verification results exclude them. The four worked examples in the method document are test cases.
+
+### Collecting and checking additional fields
+
+Run `node tools/hardware.js targets` for current products and field names. Follow [hardware collection](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-for-new-and-existing-products) and [verification](../.claude/skills/verify-products/SKILL.md#hardware-only-verification). Run `node tools/hardware.js check work/hardware/batch.json` to check coverage, field types, source records, conflicts and sharing links. Both commands are read-only. Missing products and conflicts cause a nonzero exit status. A structurally valid batch can still include refusals and unconfirmed values.
+
+The four sheets in `data/audio_interfaces.xlsx` follow `Audio Interfaces` and `Category Summary`. Keep the first sheet's 45 columns with `Measurement Reports` last. This keeps comparison fields, measurement updates and automated specification checks separate from the detailed evidence used in estimates.
+
+- Use the exact English headers below in row 1 of each sheet, in order and without duplicates. Start data in row 2. Store values with units in the headings.
+- Match each `Brand` and `Model` pair to one catalog row, independent of row number. Reconcile related rows on rename or removal. Use stable lowercase letters, digits and hyphens for local IDs.
+- Leave missing and inapplicable cells blank. For example, an output-only socket has a blank input count. Enter zero only for a documented absence. Record a checked but unresolved question in the evidence. Never total blanks as zeros.
+- `text` holds strings, `integer` whole numbers, `decimal` numeric values including whole numbers and `enum` one listed choice. Use native Excel numbers and dates. Allow only HTTP and HTTPS sources.
+
+## Hardware
+
+Device specifications
+
+One row per model. Compute surface area and footprint from dimensions. Use voltage and current from the same supply option and describe other modes in the evidence. The 4i4 needs 7.5 W at its dedicated input and ships with a 15 W supply. Those values go in separate columns.
+
+|Column|Header|Type|Meaning|
+|---|---|---|---|
+|A|`Brand`|text|Catalog brand|
+|B|`Model`|text|Catalog model including generation|
+|C|`Width (mm)`|decimal > 0|Enclosure width|
+|D|`Height (mm)`|decimal > 0|Enclosure height|
+|E|`Depth (mm)`|decimal > 0|Enclosure depth|
+|F|`Case Material`|text|Enclosure material, distinct from panel material|
+|G|`Case Finish`|text|Surface treatment such as Anodised|
+|H|`Case Process`|text|Fabrication method when documented|
+|I|`Power Source`|enum|USB / USB or DC / DC / AC / Battery / Other|
+|J|`Adapter Included`|enum|Included AC adapter. Yes / No|
+|K|`DC Input (V)`|decimal > 0|Rated DC input voltage at the device|
+|L|`DC Input (A)`|decimal > 0|Rated input current for the same supply|
+|M|`Device Power (W)`|decimal > 0|Device power requirement with conditions in evidence|
+|N|`Adapter Power (W)`|decimal > 0|Rated power of the supplied adapter|
+|O|`Display Type`|text|Display technology or indicator type|
+|P|`Screen Size (in)`|decimal > 0|Screen diagonal in inches|
+|Q|`Encoders`|integer ≥ 0|Rotary encoder count|
+|R|`Knobs`|integer ≥ 0|Other knobs, excluding encoders|
+|S|`Buttons`|integer ≥ 0|Push button count|
+
+## Hardware IO
+
+Sockets and signal sharing
+
+One row per group of sockets with identical conditions or per recording medium. The key is `Brand`, `Model` and `Path ID`. Count a multifunction jack once in the primary row. References must resolve within the model. Reject self references, cycles and missing targets.
+
+- `Independent` denotes separate signals. `Shared` reuses a signal. `Parallel` exposes the same output on different sockets. `Switched` selects a function on a path. `Exclusive` identifies mutually exclusive paths. The last four require `Shared With`. For multiple modes represented by a single row, describe the switch in the evidence.
+- Solo shares stereo playback between the line outputs and one headphone amp. Count two playback channels and one headphone amp. ISA C8X outputs 1 and 2 use four sockets for two signals. Record mic gain separately for inputs 1–2 and 3–8.
+- URX44V AUX carries two signals through one socket. Record input and output tracks as 18 and 18 for USB MAIN, 2 and 2 for USB SUB, and 16 and 2 for microSD. Estimate converter needs from independent `Analog` signals. Exclude USB, media and digital channel counts from that sum.
+
+|Column|Header|Type|Meaning|
+|---|---|---|---|
+|A|`Brand`|text|Catalog brand|
+|B|`Model`|text|Catalog model|
+|C|`Path ID`|text|Unique path within this model, e.g. hp1|
+|D|`Interface`|text|Physical connector or medium, with separate USB MAIN and microSD rows|
+|E|`Domain`|enum|Analog / USB / Digital / Media / Video / Power / Clock|
+|F|`Sockets`|integer ≥ 0|Physical sockets, counting shared sockets once|
+|G|`Input Channels`|integer ≥ 0|Input channels or maximum recording tracks|
+|H|`Output Channels`|integer ≥ 0|Output channels or maximum playback tracks|
+|I|`Routing`|enum|Independent / Shared / Parallel / Switched / Exclusive|
+|J|`Shared With`|text|Parent Path ID for shared paths, blank if independent|
+|K|`Mic Gain (dB)`|decimal ≥ 0|Gain span of this mic group|
+
+## Hardware Parts
+
+Installed components and boards
+
+Group identical parts with the same role and sharing conditions. The key is `Brand`, `Model` and `Part ID`. Allowed functions are `input`, `conversion`, `output`, `mix`, `digital`, `control`, `panel`, `power`, `wiring`, `enclosure`, `record` and `video`. Count a shared chip only in its primary function. Leave the function blank and exclude the amount when its assignment is unknown.
+
+ISA C8X has two LL1538 transformers. Keep comparison preamps and codecs out of this inventory. DSP effects alone cannot establish a separate processor count. Record each board type separately. Enter area and layer count only when known.
+
+|Column|Header|Type|Meaning|
+|---|---|---|---|
+|A|`Brand`|text|Catalog brand|
+|B|`Model`|text|Catalog model|
+|C|`Part ID`|text|Unique component group or board within this model|
+|D|`Function`|enum|Primary function key|
+|E|`Kind`|text|Component category such as Transformer, DSP, Codec or PCB|
+|F|`Part Number`|text|Verified fitted part number|
+|G|`Quantity`|integer > 0|Installed count, or number of identical boards|
+|H|`Shared Functions`|text|Other function keys, comma separated|
+|I|`ADC Channels`|integer ≥ 0|Analogue input conversion capacity per part|
+|J|`DAC Channels`|integer ≥ 0|Analogue output conversion capacity per part|
+|K|`Board Area (cm²)`|decimal > 0|Documented area per physical board|
+|L|`Layers`|integer > 0|Copper layers per board|
+
+## Hardware Evidence
+
+Evidence and conditions
+
+One row per source and target. Examples of `Record` are `device`, `io:hp1` and `part:mic-trafo`. Resolve each in the same product. Use multiple rows for multiple sources. A `Field` of `*` supplies row context or general support. Name the column when a source supports one value. Check duplicates by brand, model, record, field, target URL, date and section together. When sources conflict, retain both sets of conditions and withhold the value until resolved.
+
+|Column|Header|Type|Meaning|
+|---|---|---|---|
+|A|`Brand`|text|Catalog brand|
+|B|`Model`|text|Catalog model|
+|C|`Record`|text|device, io:Path ID, part:Part ID or function:key|
+|D|`Field`|text|Exact column label, or * for the row|
+|E|`Source URL`|URL|Official source with the full hyperlink target|
+|F|`Checked On`|date|Source check date in year-month-day order|
+|G|`Section`|text|Section or page locator|
+|H|`Note EN`|text|English explanation of conditions or sharing|
+|I|`Note JA`|text|Japanese explanation of the same conditions|
+
+Use `device` with section `Specifications` for the dimensions. Use field `Case Finish` for a documented finish. A record such as `function:input` supplies the bilingual explanation shown under a function. Use `*` for the field and repeat the same explanation for each supporting URL. The build numbers the sources separately on each product page.
+
+## Connecting the data to estimates
+
+1. Check the mic preamp, line and stereo headphone counts derived from the paths against the catalog. The catalog's main and line output counts together cover the line paths. Reconcile differences with socket and signal records by inspecting shared, exclusive and parallel paths. Keep measurements of different things separate.
+2. The four sheets hold evidence. Derive channel requirements, reference chip quantities, areas, amounts, shares and display order at build time. Keep comparison prices, purchase quantities, price sources and dates in the [estimation method](hardware-cost.md). Store trial rates and assumptions about volume, tooling, fixtures and processing in the internal model.
+3. Test the four products in both modes after any change. Exclude unsupported functions from the subtotal. Edits to trial rates stay in the browser.
+
+A product with no related records keeps its ordinary detail page without a jump link, chart, cost table or calculator assets. Keep all four headers even if there are no records. A missing sheet, an orphaned record, missing dimensions, a broken shared path or missing required evidence stops the build. Optional fields such as voltage may remain blank. The build never substitutes zero for a missing socket count.
+
+The records cover selected functions and known parts. They do not enumerate every fitted part. Read the link target in each `Source URL` cell. The validation ranges cover rows 2–500. Extend them when adding more rows.
