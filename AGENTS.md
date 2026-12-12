@@ -25,7 +25,7 @@ flowchart LR
   root --> readme["README.md / README.ja.md<br>Overview of the site, building, tests and data maintenance (English / Japanese)"]
   root --> decisions["docs/decisions/<br>Closed decisions and the alternatives turned down (site.md: the site and its documents, catalog.md: the catalog and its verification. English / Japanese)"]
   root --> gitignore[".gitignore<br>node_modules/, dist/, .claude/* (skills/ tracked, skills/*-workspace/ excluded), tools/{verify,discover,measurements}/work/, work/, product-page-verification-report.md"]
-  root --> pkg["package.json<br>Node >=18, dependencies: exceljs, @napi-rs/canvas (og:image generation)"]
+  root --> pkg["package.json<br>Node 20 || >=22, dependencies: exceljs, @napi-rs/canvas (og:image generation)"]
   root --> xlsx["data/audio_interfaces.xlsx<br>Spec data (the source. Final column = Measurement Reports)"]
   root --> buildJs["src/build.js<br>Build script (generates JSON, static HTML, compare.js and og images from the xlsx)"]
   root --> skills[".claude/skills/<br>Operational skills (update-data: the whole data update cycle through the merge, verify-products: spec verification, discover-products: new product detection, collect-measurements: Measurement Reports collection. *-workspace/ is outside git)"]
