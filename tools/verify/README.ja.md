@@ -16,7 +16,8 @@ flowchart TD
     D -->|invalid は results-invalid/ へ退避| D
     D --> E{missingIds が空?}
     E -->|いいえ: 未完了あり| B
-    E -->|はい: failed の残存は許容| F[export-contested.js\nmismatch を work/contested/ に抽出\n既知 hold/単位差は除外、価格は隔離]
+    E -->|はい| L[メインのセッション: サイトに拒否された failed の行を\nClaude in Chrome で操作者の Chrome に開く\n結果を work/results/product-NNN.json に書込]
+    L -->|読めない行は failed のまま残す| F[export-contested.js\nmismatch を work/contested/ に抽出\n既知 hold/単位差は除外、価格は隔離]
     F --> G[第 2 段: Workflow で recheck-workflow.js\n別モデル + マニュアル/PDF 原文必須\nverdict を work/rechecks/ に書込]
     G --> H[partition-rechecks.js\nxlsx_correct → 自動 hold、known-holds.json へ追記\npage_correct/要判断 → 質問候補]
     H --> I[第 3 段: AskUserQuestion で操作者に確認\n原文引用 + 修正候補を提示]

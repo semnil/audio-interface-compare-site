@@ -16,7 +16,8 @@ flowchart TD
     D -->|invalid moved to results-invalid/| D
     D --> E{missingIds empty?}
     E -->|No: incomplete items remain| B
-    E -->|Yes: remaining failed is acceptable| F[export-contested.js\nextract mismatches to work/contested/\nknown holds/unit differences excluded, prices isolated]
+    E -->|Yes| L[Main session: open the failed rows a site refused\nin the operator's Chrome through Claude in Chrome\nwrite work/results/product-NNN.json]
+    L -->|rows still unreadable stay failed| F[export-contested.js\nextract mismatches to work/contested/\nknown holds/unit differences excluded, prices isolated]
     F --> G[Stage 2: recheck-workflow.js via Workflow\ndifferent model + manual/PDF original text required\nwrite verdicts to work/rechecks/]
     G --> H[partition-rechecks.js\nxlsx_correct → automatic hold, appended to known-holds.json\npage_correct/judgement needed → question candidates]
     H --> I[Stage 3: confirm with the operator via AskUserQuestion\npresent original-text quotes + proposed corrections]
