@@ -14,7 +14,8 @@
  *
  * Output: work/state.json — { validCount, invalid, warns, missingIds, retiredIds, nextIds }
  * Passing nextIds as is to workflow.js's args.ids resumes from where it stopped.
- * The end condition is "missingIds is empty". failed may remain when caused by bot protection (the report states it as unverified).
+ * The end condition is "missingIds is empty". failed may remain where a site refused the agents (bot protection); those rows are checked
+ * in the operator's Chrome (verify-products "Pages a site refuses"), and the report states the rest as unverified.
  */
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -120,5 +121,5 @@ if (missingIds.length) {
   console.log(`nextIds (${missingIds.length}): ${JSON.stringify(missingIds)}`);
 } else {
   const failedLeft = state.byStatus.failed || 0;
-  console.log(`nextIds: none — verification complete${failedLeft ? ` (${failedLeft} failed are tolerated as unverified because of bot protection or similar. Retry with --retry-failed)` : ""}. The report can be generated with node tools/verify/build-report.js`);
+  console.log(`nextIds: none — verification complete${failedLeft ? ` (${failedLeft} failed are tolerated as unverified. Check the rows a site refused in the operator's Chrome (verify-products "Pages a site refuses"); retry other failures with --retry-failed)` : ""}. The report can be generated with node tools/verify/build-report.js`);
 }

@@ -114,7 +114,7 @@ md.push("|---|---:|---|");
 md.push(`| ok | ${byStatus.ok || 0} | Page fetched and the main specs confirmed |`);
 md.push(`| partial | ${byStatus.partial || 0} | Fetched, but the page states few specs, so only some were confirmed |`);
 md.push(`| wrong_page | ${byStatus.wrong_page || 0} | The listed URL is 404, another product, or redirects to a category top (verified against an alternative official page) |`);
-md.push(`| failed | ${byStatus.failed || 0} | The page could not be fetched because of bot protection or similar; unverified |`);
+md.push(`| failed | ${byStatus.failed || 0} | The page could not be fetched (the site refused automated fetches, or similar); unverified |`);
 md.push("");
 md.push(`No discrepancies (ok and no mismatch): **${cleanCount}** / discrepancies found: **${mismatchCount}** models`);
 if (knownCount) md.push(`${knownCount} items matching known holds (confirmed permanent discrepancies, work/known-holds.json) are excluded from every table.`);
@@ -200,7 +200,7 @@ if (wrongPending.length) {
 const failedPending = failed.filter((i) => !removedIdx.has(i));
 md.push(`## Could not be fetched / unverified (failed, ${failedPending.length} models)`);
 md.push("");
-md.push("Models whose pages could not be fetched and verified because of bot protection (Cloudflare, etc.). This does not mean the data is wrong.");
+md.push("Models whose pages could not be fetched and verified, because the site refused automated fetches (bot protection such as Cloudflare) or for similar reasons. Rows a site refused are checked in the operator's Chrome (verify-products \"Pages a site refuses\"). This does not mean the data is wrong.");
 md.push("");
 if (failedPending.length) {
   md.push("| Model | Listed URL |");

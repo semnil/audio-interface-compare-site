@@ -36,20 +36,23 @@ For a large cycle like the first one (hundreds of discrepancies), the bulk revie
 - **Circuit breaker**: if agents fail `maxConsecFail` times in a row in completion order (default 5), the items not yet started are cut off. This avoids pointlessly failing all remaining items while a usage limit is in effect. After the limit lifts, the stage that was cut off continues from where it stopped (stage 1: validate → nextIds; stage 2: the ids in contested-index.json minus those already in rechecks/). The cut-off's log line ends with the last failure (the message of an error `agent()` threw, a null return, or a missing input file), and the return value lists the message of each thrown error in `agentErrors` with its idx, so a cause that would come back on restart can be told from a usage limit.
 - **Model/effort selection**: `args.model` / `args.effort` set the model and effort per agent (inherited from the session when omitted). Verification is a mechanical task, so a lower model is acceptable. Note that validate detects contamination but cannot detect missed discrepancies (false negatives).
 
-## Fetch ladder for reducing unverified (failed) items
+## Fetch ladder and the refusal rule
 
 Agents try fetching in the following order and leave a log of the attempts in the result's `attempts`:
 
 1. WebFetch
-2. `curl -sL --compressed` + a browser User-Agent
-3. headless Chrome (`--headless=new --dump-dom --virtual-time-budget=15000` + UA) — a countermeasure to JS challenges such as Cloudflare
-4. If everything up to 3 fails with 403 / a challenge, the r.jina.ai reader proxy (fetch `https://r.jina.ai/<listed URL>` with curl, adding `x-no-cache: true` and `x-with-shadow-dom: true`) — what comes back is a body converted from the official page, without iframe contents (`x-with-iframe` requires an API key, and gives 401 without one). Values stated in the output may be used for verification, but something missing from the output is not grounds for "記載なし" (not stated), "新製品なし" (no new products) or "掲載終了" (no longer listed). Missing parts are filled from 5 (screenshot), another presentation on the same official site or the individual product page, and recorded as unconfirmed if they cannot be filled (retail and review sites remain forbidden)
-5. A headless Chrome screenshot (`--headless=new --screenshot=<path> --window-size=1280,2000 --virtual-time-budget=20000` + UA) when either of the following holds: `--dump-dom` also gets 403 and the body cannot be obtained with 4 either / the body obtained (including 4's proxy output) lacks items to verify, and they cannot be confirmed in 7's PDF or another page of the same official site either — the rendering result is available only as an image, so read the product name, price, buy button, stated values, etc. by viewing the image with the Read tool. It cannot be extracted as text, but values that could be read are used for verification, and items that cannot be read are recorded as unconfirmed (not_stated in verification). Also useful for confirming that a page exists and is current: a site that answers 403 to curl, WebFetch and `--dump-dom` alike can still render in a screenshot
-6. On 404/redirect, search for the correct page from sitemap.xml on the same official domain and links on the 404 page (record the correct URL as `wrong_page`)
-7. The Specifications page on the same official site, datasheet/manual PDFs (parsed with `pdftotext -layout`)
-8. Only when the domain of the listed URL has been retired, an official domain owned by the same brand (e.g. focusritepro.com → focusrite.com). Retail and review sites are forbidden
+2. `curl -sL --compressed` with curl's own User-Agent (no browser User-Agent or other headers that pretend to be a browser)
+3. headless Chrome (`--headless=new --dump-dom --virtual-time-budget=15000`, no `--user-agent`) — only for a page that answered without a refusal but renders its specs with JavaScript
+4. A headless Chrome screenshot (`--headless=new --screenshot=<path> --window-size=1280,2000 --virtual-time-budget=20000`, no `--user-agent`) — only for a page fetched without a refusal that states its values only in images. The image is read with the Read tool; values that could be read are used for verification, and items that cannot be read are recorded as unconfirmed (not_stated)
+5. On 404/redirect, search for the correct page from sitemap.xml on the same official domain and links on the 404 page (record the correct URL as `wrong_page`)
+6. The Specifications page on the same official site, datasheet/manual PDFs (parsed with `pdftotext -layout`), from a host that has not refused
+7. Only when the domain of the listed URL has been retired, an official domain owned by the same brand (e.g. focusritepro.com → focusrite.com). Retail and review sites are forbidden
 
-Sites where every method fails, such as with Cloudflare Turnstile, are left as `failed`, and the report lists them in its "Could not be fetched / unverified" section, stating that this does not mean the data is wrong.
+Stage 2 (`recheck-workflow.js`) uses 1 to 3 and, only when every official site fails, the Wayback Machine copy of the same official URL.
+
+**Refusal rule**: no step gets past a site's refusal. A refusal is an answer that keeps automated clients out: HTTP 403 or 429, a Cloudflare "Just a moment" page or any other challenge or interstitial, a CAPTCHA, a "security verification", "access denied" or bot-check page. Once a host refuses an agent, the agent fetches nothing more from that host for that row — no other method, browser User-Agent, headless Chrome, reader or cache proxy (r.jina.ai or any other), screenshot, or waiting until a challenge passes — and records the row as `failed` (stage 2: the item as `judgement_required` with "refused by the site" in its note).
+
+Those rows are then checked by the main session, not by agents, in the operator's own Chrome through the Claude in Chrome extension, one row at a time in one tab, and their result files are written in the usual schema with `Chrome (operator's browser, Claude in Chrome): <URL> → <result>` lines in `attempts`. Claude never completes a challenge or CAPTCHA there: the operator passes it, or the row stays `failed`. The procedure is in "Pages a site refuses" of the verify-products skill. Rows that cannot be read there either stay `failed`, and the report lists them in its "Could not be fetched / unverified" section, stating that this does not mean the data is wrong.
 
 ## Contamination prevention and soundness validation
 
@@ -79,8 +82,9 @@ node tools/verify/export-products.js
 node tools/verify/validate-results.js
 
 # 4. Repeat 2-3 until nextIds (= missingIds) is empty.
-#    failed (bot protection, etc.) may remain: they are not in nextIds, and the report lists them as unverified.
-#    Add --retry-failed / --include-partial only when you want to retry failed / partial
+#    failed (refused by the site, etc.) may remain: they are not in nextIds. Check them in the operator's Chrome
+#    ("Fetch ladder and the refusal rule"); the rows still failed after that are listed in the report as unverified.
+#    Add --retry-failed / --include-partial only when you want to retry failed / partial that were not refusals
 #    (the old results of those targets are moved to results-retired/ and put into nextIds)
 
 # 5. Stage 2: examine only the discrepancies to eliminate false positives (the standard path)

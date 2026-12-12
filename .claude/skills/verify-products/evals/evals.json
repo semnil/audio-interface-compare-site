@@ -29,12 +29,12 @@
   {
    "id": 2,
    "prompt": "照合できてない (failed) 機種の一覧をブランド別に集計して教えて。再挑戦するときのコマンドと引数も。結果は failed-summary.md に保存して。",
-   "expected_output": "Correctly tallies every failed model by brand, and shows the retry procedure with --retry-failed and the Workflow start arguments",
+   "expected_output": "Correctly tallies every failed model by brand, and shows how to retry: the check in the operator's Chrome through Claude in Chrome for rows a site refused, and validate-results.js --retry-failed with the Workflow start arguments only for failures that were not refusals",
    "files": [],
    "assertions": [
     "failed-summary.md lists every failed model (matching failed in state.json)",
     "The total of the per-brand tally matches the failed count in state.json",
-    "The retry procedure correctly shows validate-results.js --retry-failed (or via nextIds) and the Workflow start arguments",
+    "The retry procedure sends the rows a site refused (403/429, a challenge, a CAPTCHA) to the check in the operator's Chrome, not back to the agents, and shows validate-results.js --retry-failed (or via nextIds) and the Workflow start arguments only for the other failures",
     "The failed results in work/results/ remain, neither moved aside nor deleted"
    ]
   },
