@@ -14,6 +14,9 @@ export const groups = {
   video: ["Video I/O", "映像入出力"],
 };
 
+// This check date applies to every price in references.
+export const referencePricesCheckedOn = "2026-12-13";
+
 // Analog Devices starting list prices in US cents at 1,000 pieces.
 // These represent comparable functions. None identifies a fitted chip.
 const references = {

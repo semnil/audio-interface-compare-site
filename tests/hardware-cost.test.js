@@ -8,7 +8,7 @@ import { _build, _productPage, _hardwareScript, _readXlsx, _escapeHtml as escape
 import ExcelJS from "exceljs";
 import { hardwareFixture } from "./fixtures/hardware.js";
 import { readHardware } from "../src/hardware-cost/evidence.js";
-import { areas, calculate, displayRows, enclosureCost, items } from "../src/hardware-cost/model.js";
+import { areas, calculate, displayRows, enclosureCost, items, referencePricesCheckedOn } from "../src/hardware-cost/model.js";
 import { renderEstimate } from "../src/hardware-cost/render.js";
 
 const page = (d, p, lang) => renderEstimate(d, p, lang, { escapeHtml, sanitizeUrl });
@@ -188,6 +188,13 @@ test("table and clockwise slices rank exact shares, followed by zero and then un
   assert.equal(tied[0].key, "output");
 });
 
+test("both method documents date the comparison prices consistently with the rate table", () => {
+  for (const file of ["hardware-cost.md", "hardware-cost.ja.md"]) {
+    const header = readFileSync(new URL("../docs/" + file, import.meta.url), "utf8").split(/\r?\n/)[2];
+    assert.deepEqual(header.match(/\d{4}-\d{2}-\d{2}/g), [referencePricesCheckedOn], file);
+  }
+});
+
 test("both translations preserve evidence, exclude catalog price from the model and disclose reference prices", () => {
   for (const d of devices) {
     const p = catalog.find(x => x.slug === d.slug);
@@ -205,7 +212,8 @@ test("both translations preserve evidence, exclude catalog price from the model 
         const row = html.split('<div class="component"').find(chunk => chunk.includes("Analog Devices " + part));
         assert.ok(row.includes("https://www.analog.com/en/products/" + part.toLowerCase() + ".html"));
         assert.ok(row.includes("$" + (cents / 100).toFixed(2)));
-        assert.ok(row.includes("2026-12-13"));
+        const checked = lang === "ja" ? "確認日" : "Checked on";
+        assert.ok(row.includes(`<time datetime="${referencePricesCheckedOn}">${checked} ${referencePricesCheckedOn}</time>`));
         assert.ok(row.includes(lang === "ja" ? "1,000個購入時の公表単価" : "1,000-piece list price"));
         assert.ok(row.includes(lang === "ja" ? "比較部品です" : "for comparison only"));
       }
@@ -338,6 +346,23 @@ test("the sheet sets the DSP assumption and each enclosure input independently o
 
 test("bad counts, routes, assumptions and field types identify the product", () => {
   const path = r => r[2] === solo.short && r[3] === "hp1";
+  const enclosure = ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)"];
+  for (const one of enclosure) {
+    for (const missing of [[one], enclosure.filter(name => name !== one)]) {
+      const book = hardwareFixture(catalog);
+      const sheet = book.getWorksheet("Hardware Assumptions");
+      sheet.eachRow(row => {
+        if (row.getCell(2).value === solo.short && missing.includes(row.getCell(3).value))
+          row.values = [];
+      });
+      assert.throws(() => readHardware(book, catalog, sanitizeUrl), error => {
+        assert.ok(error.message.includes(solo.slug), error.message);
+        for (const name of enclosure)
+          assert.equal(error.message.includes(name), missing.includes(name), error.message);
+        return true;
+      });
+    }
+  }
   const unit = r => r[2] === solo.short && r[3] === "Lifetime Units";
   for (const [sheet, match, column, value] of [
     ["Hardware IO", path, "Output Channels", 3], ["Hardware IO", path, "Sockets", -1],

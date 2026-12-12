@@ -38,6 +38,6 @@ Decided and recorded in [#91](https://github.com/semnil/audio-interface-compare-
 
 ## Keep estimated hardware costs separate from specifications
 
-- **Decision** (2026-12-13, [#114](https://github.com/semnil/audio-interface-compare-site/pull/114)). The sole exception to the rule against guessing is a separate estimate section on product pages. Leave prices, specifications and comparison data untouched. Disclose reference prices, sources and assumptions there. Apply the same model to every product, leaving unsupported functions unpriced. Collect hardware evidence only on request.
-- **Reason**. Public specifications cannot establish actual costs. Readers need to inspect the assumptions behind each share while retaining a consistent specification across pages.
-- **Alternatives turned down**. Close the PR without an estimate, or document an exception only in AGENTS.md while retaining hidden price sources and changes to the specification table.
+- **Decision** (2026-12-13, [#114](https://github.com/semnil/audio-interface-compare-site/pull/114)): The sole exception to the rule against guessing is a separate estimate section on product pages. Leave prices, specifications and comparison data untouched. Disclose reference prices, sources and assumptions there. Apply the same model to every product, leaving unsupported functions unpriced. Collect hardware evidence only on request.
+- **Reason**: Public specifications cannot establish actual costs. Readers need to inspect the assumptions behind each share while retaining a consistent specification across pages.
+- **Alternatives turned down**: Close the PR without an estimate, or document an exception only in AGENTS.md while retaining hidden price sources and changes to the specification table.

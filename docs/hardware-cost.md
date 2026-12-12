@@ -33,7 +33,7 @@ Jack type, resistor count, board layers and aluminium finish belong in the under
 |Analogue input|Mic preamplification, input transformers, line and high-impedance instrument (Hi-Z) stages, switching, sockets and channel-specific phantom power distribution. Count input stages separately from sockets. A Hi-Z label cannot identify the op amp.|
 |Conversion & clock|Analogue-to-digital converters (ADCs), digital-to-analogue converters (DACs), clock generation and external clock BNC sockets. Package capacity determines the number required.|
 |Analogue output|Monitor and line drivers, headphone amplifiers and their connectors. Different loads may require distinct drivers even with shared playback signals.|
-|Processing & mixing|Digital signal processors (DSPs), dedicated memory, analogue mixers and compressors. Effect names do not count processors. Only the URX44V has a separate reference DSP allowance in this study.|
+|Processing & mixing|Digital signal processors (DSPs), dedicated memory, analogue mixers and compressors. Effect names do not count processors. Include a reference DSP only when `Separate DSP` in `Hardware Assumptions` is `Yes`.|
 |Digital connections|USB audio transport controller, data sockets and signal protection, optical, coaxial and MIDI interfaces. Count physical ports once across alternative protocols.|
 |Device control|Control sensing, settings storage and switching logic. The trial budgets settings memory and control I/O without presuming a separate microcontroller.|
 |Controls & display|Knobs, switches, lights, meters and touch displays vary by type and count. Charge a potentiometer in the signal path to its circuit and a separate knob to controls.|
@@ -55,7 +55,7 @@ Analog Devices starting prices under “1ku List Price”, in USD per piece at 1
 |Conversion [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|Four ADCs, eight DACs and clock circuitry in one package. Round up the larger of input count / 4 and playback count / 8. A 192 kHz, 24-bit example.|
 |Line output [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|One dual op amp for the positive and negative legs of each line output.|
 |Headphones [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|One per stereo headphone path.|
-|Processing [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|One reference DSP for the URX44V.|
+|Processing [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|One reference DSP only when `Separate DSP` is `Yes`.|
 
 ### Results with list prices only
 
@@ -66,7 +66,7 @@ Analog Devices starting prices under “1ku List Price”, in USD per piece at 1
 |URX44V|27.6%|31.7%|21.8%|18.9%|$48.08|
 |ISA C8X|43.3%|24.9%|31.8%|Unpriced|$61.32|
 
-Both Scarlett models fit a single codec. The same $7.63 represents a smaller share on the 4i4 because it has more inputs and outputs. Processing is priced only for the URX44V. Compare amounts for the first three functions to hold scope constant. Removing the $9.08 DSP leaves $39.00 on the URX44V. The two ISA C8X transformers are unpriced here, so the input share cannot establish actual input circuit cost.
+Both Scarlett models fit a single codec. The same $7.63 represents a smaller share on the 4i4 because it has more inputs and outputs. This example sets `Separate DSP` to `Yes` only for the URX44V. Compare amounts for the first three functions to hold scope constant. Removing the $9.08 DSP leaves $39.00 on the URX44V. The two ISA C8X transformers are unpriced here, so the input share cannot establish actual input circuit cost.
 
 ## Enclosure size and production volume
 
@@ -74,7 +74,7 @@ Both Scarlett models fit a single codec. The same $7.63 represents a smaller sha
 
 Unit cost combines quantities times rates at the relevant order size, materials and processing, dedicated tooling and fixtures divided by lifetime units sharing those tools, and setup divided by batch size. Batch charges and volume discounts are omitted for lack of evidence. Exclude separately amortised tooling from any charge that already includes it.
 
-`Hardware Assumptions` holds lifetime units, tooling cost, rate per cm² and the assumption about a separate DSP per product. The estimate discloses these site assumptions and their reasons in the page language. Missing any enclosure input leaves that amount unpriced. Only an explicit Yes adds a DSP.
+`Hardware Assumptions` holds lifetime units, tooling cost, rate per cm² and the assumption about a separate DSP per product. The estimate discloses these site assumptions and their reasons in the page language. Omitting all three enclosure rows leaves the enclosure unpriced. Supplying only one or two stops the build with the product and missing inputs. Only `Separate DSP` set to `Yes` adds a reference DSP.
 
 For illustration, assume $10,000 fixed and $0.01 per cm² of surface for a rectangular box. Dimensions in mm give `2 × (width × height + height × depth + width × depth) / 100` cm². Defaults explore a progression from inexpensive high-volume devices to expensive low-volume devices. Price alone cannot establish volume.
 

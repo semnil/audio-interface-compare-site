@@ -125,7 +125,7 @@ Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys
 |E|`Reason EN`|text|Required reason in English|
 |F|`Reason JA`|text|Required reason in Japanese|
 
-The first three inputs enable enclosure pricing. Only `Separate DSP` set to Yes adds a comparison DSP. Missing assumptions and unsupported power or display rates leave the respective costs unpriced.
+Enter `Lifetime Units`, `Tooling (USD)` and `Rate (cents/cm²)` together or omit all three rows. Omitting them leaves the enclosure unpriced. A partial set stops the build and identifies the product and missing inputs. `Separate DSP` is independent and adds a comparison DSP only when set to `Yes`. Unsupported power or display rates leave those functions unpriced.
 
 ## Connecting the data to estimates
 

@@ -1,4 +1,4 @@
-import { areas, calculate, displayRows, enclosureCost, groups, items } from "./model.js";
+import { areas, calculate, displayRows, enclosureCost, groups, items, referencePricesCheckedOn } from "./model.js";
 
 const usd = cents => "$" + (cents / 100).toFixed(2);
 const number = n => n.toLocaleString("en-US", { maximumFractionDigits: 12 });
@@ -24,19 +24,18 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   const { face, shell } = areas(d.size);
   const reason = key => esc(t(...d.assumptions[key].reasons));
   function enclosureDetails() {
-    const rows = [];
-    const { units, toolingUSD, centsPerCm2 } = d.assumptions;
-    function add(key, label, value) {
-      rows.push(`<li>${label} <b>${value}</b> · ${reason(key)}</li>`);
-    }
-    if (units) add("units", t("Lifetime units", "累計生産台数"), number(units.value));
-    if (toolingUSD) add("toolingUSD", t("Tooling cost", "金型費"), "$" + number(toolingUSD.value));
-    if (centsPerCm2) add("centsPerCm2", t("Surface rate", "面積単価"), number(centsPerCm2.value) + t(" US cents/cm²", " 米セント/cm²"));
-    if (!rows.length) return "";
-    const formula = d.enclosure ? t(
+    if (!d.enclosure) return "";
+    const { units, toolingUSD, centsPerCm2 } = d.enclosure;
+    const row = (key, label, value) => `<li>${label} <b>${value}</b> · ${reason(key)}</li>`;
+    const rows = [
+      row("units", t("Lifetime units", "累計生産台数"), number(units)),
+      row("toolingUSD", t("Tooling cost", "金型費"), "$" + number(toolingUSD)),
+      row("centsPerCm2", t("Surface rate", "面積単価"), number(centsPerCm2) + t(" US cents/cm²", " 米セント/cm²")),
+    ];
+    const formula = t(
       `Surface area (${number(shell)} cm²) × rate + tooling cost ÷ lifetime units. The result is fixed at ${usd(enclosureCents)} per unit in the trial view.`,
       `表面積（${number(shell)} cm²）× 面積単価に、金型費を累計生産台数で割った額を加えます。仮単価での試算では1台あたり ${usd(enclosureCents)} で固定します。`
-    ) : t("Incomplete assumptions. No enclosure amount is included.", "仮定がそろっていないため外装費は未算入です。");
+    );
     return `<div class="assumptions"><b>${t("Enclosure assumptions set by this site", "このサイトで設定した筐体費の仮定")}</b><ul>${rows.join("")}</ul>${formula}</div>`;
   }
   const size = d.size.join(" × ") + " mm";
@@ -67,7 +66,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
       `<label>${assumptions} <input aria-label="${esc(name + " " + assumptions)}" aria-describedby="rate-error-${i}" type="number" inputmode="decimal" min="0" max="9999" step="0.01" required value="${(cents/100).toFixed(2)}"></label>`;
     const reference = part ? `<span class="reference-source">
       ${link("https://www.analog.com/en/products/" + part.toLowerCase() + ".html", "Analog Devices " + part)}
-      <span>${t("1,000-piece list price", "1,000個購入時の公表単価")} · <time datetime="2026-12-13">${t("Checked on", "確認日")} 2026-12-13</time></span>
+      <span>${t("1,000-piece list price", "1,000個購入時の公表単価")} · <time datetime="${referencePricesCheckedOn}">${t("Checked on", "確認日")} ${referencePricesCheckedOn}</time></span>
       <span>${t("This part is for comparison only. Its use in this product is unverified.", "試算用の比較部品です。実機への搭載は確認していません。")}</span></span>` : "";
     return `<div class="component" data-qty="${qty}" data-cents="${cents}" data-part="${part ? "reference" : ""}" data-group="${item.group}"${part ? "" : " hidden"}>
       <span>${esc(name)}<br>${price}<span class="quantity">× ${number(qty)}${item.group === "wiring" ? " cm²" : ""}</span></span>

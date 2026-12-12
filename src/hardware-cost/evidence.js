@@ -147,10 +147,13 @@ function citations({ product, paths, parts, evidence }, sanitizeUrl) {
 // These inputs describe the site's model. They never establish a product specification.
 function assumptionsFor(rows, slug) {
   const estimates = {};
-  const rules = {
+  const enclosureRules = {
     "Lifetime Units": ["units", v => Number.isSafeInteger(v) && v > 0],
     "Tooling (USD)": ["toolingUSD", v => Number.isFinite(v) && v >= 0],
     "Rate (cents/cm²)": ["centsPerCm2", v => Number.isFinite(v) && v >= 0],
+  };
+  const rules = {
+    ...enclosureRules,
     "Separate DSP": ["dsp", v => v === "Yes" || v === "No"],
   };
   for (const row of rows) {
@@ -163,6 +166,10 @@ function assumptionsFor(rows, slug) {
       throw new Error("Invalid or duplicate assumption for " + slug + " " + name);
     estimates[key] = { value, reasons };
   }
+  const names = Object.keys(enclosureRules);
+  const missing = names.filter(name => !Object.hasOwn(estimates, enclosureRules[name][0]));
+  if (missing.length && missing.length < names.length)
+    throw new Error("Missing enclosure assumptions for " + slug + ": " + missing.join(", "));
   return estimates;
 }
 
@@ -190,7 +197,7 @@ function estimateInputs(entry, sanitizeUrl) {
   if ((panel && !refs.facts.panel) || (supply && !refs.facts.power)) throw new Error("Missing reference for " + slug);
   const assumptions = assumptionsFor(entry.assumptions, slug);
   const { units, toolingUSD, centsPerCm2, dsp } = assumptions;
-  const enclosure = units && toolingUSD && centsPerCm2 ? {
+  const enclosure = units ? {
     units: units.value, toolingUSD: toolingUSD.value, centsPerCm2: centsPerCm2.value,
   } : null;
   const size = ["Width (mm)", "Height (mm)", "Depth (mm)"].map(k => hardware[k]);
