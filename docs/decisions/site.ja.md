@@ -45,7 +45,7 @@
 
 ## ハードウェア費の比較単価を公式ページで確認できない場合
 
-- **決定**（2026-12-13、[#115](https://github.com/semnil/audio-interface-compare-site/pull/115)） [手順4c](../../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request)では、analog.com を読めず、操作者がその回の使用を承認した場合に限り、Findchips の「Analog Devices Inc Direct Manufacturer」欄にある数量1,000の米ドル単価を出典付きで使える。[小売・レビューサイトを出典にしない規約の例外](../../AGENTS.md#hardware-reference-price-override)は試算の比較単価だけに適用する。製品の仕様や搭載部品の根拠には使わない。
-- **理由**　2026-12-13 に curl と操作者の Chrome の両方で analog.com が「Access Denied」を返した。
-- **却下した案**　別のネットワークから analog.com で5部品の価格を確認し、それまで20機種の登録を見送る案。#114 のマージ時点では手順4cで公式ページの確認を求めていた。操作者は 2026-12-13 にこの案を退けた。
-- **受け入れた代償**　Findchips の数量別単価は公式の公表価格とは異なる場合がある。掲載される型番が公式ページより少ない場合があり、ADAU1452 の最安の単価は確定できなかった。計算例では $9.08 を未確認の値として残し、製品ページの試算には使わない。
+- **決定** (2026-12-13、[#115](https://github.com/semnil/audio-interface-compare-site/pull/115)): [手順4c](../../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request)では、analog.com を読めず、操作者がその回の使用を承認した場合に限り、Findchips の「Analog Devices Inc Direct Manufacturer」欄にある数量1,000の米ドル単価を出典付きで使える。[小売・レビューサイトを出典にしない規約の例外](../../AGENTS.md#hardware-reference-price-override)は試算の比較単価だけに適用する。製品の仕様や搭載部品の根拠には使わない。
+- **理由**: 2026-12-13 に curl と操作者の Chrome の両方で analog.com が「Access Denied」を返した。
+- **却下した案**: 別のネットワークから analog.com で5部品の価格を確認し、それまで20機種の登録を見送る案。#114 のマージ時点では手順4cで公式ページの確認を求めていた。操作者は 2026-12-13 にこの案を退けた。
+- **受け入れた代償**: Findchips の数量別単価は公式の公表価格とは異なる場合がある。掲載される型番が公式ページより少ない場合があり、ADAU1452 の最安の単価は確定できなかった。計算例では $9.08 を未確認の値として残し、製品ページの試算には使わない。
