@@ -17,8 +17,8 @@
 
 ## 照合のどの段もサイトの拒否を回り込まない
 
-- **決定** (2026-12-12): 公式のページが自動の取得を拒否したとき (HTTP 403 や 429、Cloudflare などの確認画面、CAPTCHA、security verification のページ)、両方の段のエージェントは、その行ではそのホストから何も取らず、拒否されたページの保存された写し (Wayback Machine など) も読まず、取得できなかったと記録する。拒否を回り込むためだけにあった段を、`tools/verify/workflow.js` と `tools/verify/recheck-workflow.js` から外した: ブラウザを装う User-Agent、JS の確認画面への対策としての headless Chrome、r.jina.ai のリーダープロキシ、`--dump-dom` が 403 になったときのスクリーンショット。そうして残った行は、メインのセッションが Claude in Chrome 拡張を通して操作者自身の Chrome で確かめる。そこでも Claude は確認画面や CAPTCHA を通さず、操作者の Chrome でも表示できない行は未照合のまま残る。手順は verify-products スキルの「Pages a site refuses」にある。
-- **経緯**: 2026-12-12 の全件の照合し直しで、第 1 段のエージェントが、当時のプロンプトの指示どおりに headless Chrome で Cloudflare の確認画面が通るのを待ち、r.jina.ai を通してページを読んだ。安全チェックがその作業に警告を出し、自動モードの判定がリーダープロキシを Unauthorized Access として止めた。操作者は、取得できなかったものは Chrome の拡張で操作者の環境から表示を試みて対応すると決めた。
+- **決定** (2026-12-12、2026-12-13 に改定、[#116](https://github.com/semnil/audio-interface-compare-site/pull/116)): 公式のページが自動の取得を拒否したとき (HTTP 403 や 429、Cloudflare などの確認画面、CAPTCHA、security verification のページ)、両方の段のエージェントは、その行ではそのホストから何も取らず、拒否されたページの保存された写し (Wayback Machine など) も読まず、取得できなかったと記録する。拒否を回り込むためだけにあった段を、`tools/verify/workflow.js` と `tools/verify/recheck-workflow.js` から外した: ブラウザを装う User-Agent、JS の確認画面への対策としての headless Chrome、r.jina.ai のリーダープロキシ、`--dump-dom` が 403 になったときのスクリーンショット。通常の照合では、メインのセッションだけが Claude in Chrome 拡張を使い、操作者自身の Chrome で残った行を確かめる。ハードウェアだけを調べる場合は、調査のたびに操作者の許可を得たうえで、Codex のメインのセッションが Codex Chrome 拡張を使い、操作者がすでに開いている Chrome の 1 つのタブで確かめてもよい。Claude も Codex も、確認画面や CAPTCHA、サインイン画面で入力やクリックをしたり、通過を待ったりしない。Chrome でも表示できない行は未照合のまま残す。手順は verify-products スキルの「Pages a site refuses」にある。
+- **経緯**: 2026-12-12 の全件の照合し直しで、第 1 段のエージェントが、当時のプロンプトの指示どおりに headless Chrome で Cloudflare の確認画面が通るのを待ち、r.jina.ai を通してページを読んだ。安全チェックがその作業に警告を出し、自動モードの判定がリーダープロキシを Unauthorized Access として止めた。操作者は、取得できなかったものは Chrome の拡張で操作者の環境から表示を試みて対応すると決めた。2026-12-13 に操作者は、ハードウェアの調査で自動取得を拒否されたページの確認に Codex Chrome 拡張を使うことを許可し、手順をスキルに記すよう求めた。
 
 ## 照合の第 2 段は自分の取得ラダーを保つ
 
