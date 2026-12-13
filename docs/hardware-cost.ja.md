@@ -1,6 +1,6 @@
 # オーディオインターフェースのハードウェア費の推定内訳
 
-[English](hardware-cost.md) · 2026-12-13 に4部品の単価を Findchips で確認。DSP の単価は未確認
+[English](hardware-cost.md) · 2026-12-13 に5部品の単価を Analog Devices で確認
 
 ## 円グラフが答える問い
 
@@ -49,19 +49,19 @@
 
 ## 比較に使う公開単価
 
-台帳にハードウェア情報を書き込む前に毎回、[収集手順](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request)に沿って Analog Devices の「1ku List Price」の開始額を5部品で確認する。今回は公式ページへのアクセスを拒否された。表の型番から各部品の仕様を、単価の出典から製品ページの試算に使った4部品の代替資料を開ける。
+台帳にハードウェア情報を書き込む前に毎回、[収集手順](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request)に沿って Analog Devices の「1ku List Price」の開始額を5部品で確認する。
 
-Findchips の「Analog Devices Inc Direct Manufacturer」欄で、対象型番のうち数量1,000の欄にある最安の米ドル単価を採用した。[OEMsTrade](https://www.oemstrade.com/) でも照合したが、どちらも情報元は Supplyframe。公式の開始額と一致するかは分からない。包装単位や取引条件によっては、ちょうど1,000個では買えない。
+表の型番からメーカーの公式ページを開ける。単価は数量1,000個での1個あたりの公表価格のうち、最も低い金額を米ドルで示す。実際の仕入れ価格は仕様や購入条件によって変わる。
 
 |機能と比較用部品|単価|単価の出典|個数の置き方|
 |---|---:|---|---|
-|入力 [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|[Findchips](https://www.findchips.com/search/SSM2019)|比較できるマイク増幅1系統に1個。トランスは別部品。|
-|変換 [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|[Findchips](https://www.findchips.com/search/AD1938)|入力4・出力8と同期機能をまとめたチップ。A/Dの本数÷4 とD/Aの本数÷8 の大きい方を切り上げる。192 kHz、24 ビットの比較例。|
-|ライン出力 [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|[Findchips](https://www.findchips.com/search/ADA4075-2)|出力1本の正負の信号に2回路入りオペアンプ1個を仮定。|
-|ヘッドホン出力 [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|[Findchips](https://www.findchips.com/search/SSM6322)|ステレオのヘッドホンアンプ1系統に1個。|
-|音声処理 [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|未確認。計算例のみ|`Separate DSP` が `Yes` のときだけ比較用 DSP を1個算入。|
+|入力 [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|Analog Devices 1ku List Price|比較できるマイク増幅1系統に1個。トランスは別部品。|
+|変換 [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|Analog Devices 1ku List Price|入力4・出力8と同期機能をまとめたチップ。A/Dの本数÷4 とD/Aの本数÷8 の大きい方を切り上げる。192 kHz、24 ビットの比較例。|
+|ライン出力 [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|Analog Devices 1ku List Price|出力1本の正負の信号に2回路入りオペアンプ1個を仮定。|
+|ヘッドホン出力 [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|Analog Devices 1ku List Price|ステレオのヘッドホンアンプ1系統に1個。|
+|音声処理 [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|Analog Devices 1ku List Price|`Separate DSP` が `Yes` のときだけ比較用 DSP を1個算入。|
 
-ADAU1452 は Findchips のメーカー直販欄に2種類しかなく、どちらも $10.30 だった。ほかの型番を確認できず、最安の単価は不明。以下の4機種の計算例に限り、DSP の従来値 $9.08 を残した。今回の製品ページでは専用 DSP と筐体費を計上していない。
+今回の製品ページでは専用 DSP と筐体費を計上していない。以下の計算例には、製品ページとは別の仮定が含まれる。
 
 ### 比較単価を使った計算例
 

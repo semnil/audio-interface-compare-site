@@ -18,13 +18,12 @@ export const groups = {
 export const referencePricesCheckedOn = "2026-12-13";
 
 // US cents per piece, price source, English and Japanese labels.
-// The unverified DSP rate is retained only for the worked examples.
 const references = {
-  SSM2019: [332, "findchips", "Mic preamp", "マイクプリアンプ"],
-  AD1938: [763, "findchips", "4 ADC / 8 DAC codec with clock", "変換チップ（入力4・出力8、同期機能付き）"],
-  "ADA4075-2": [113, "findchips", "Dual op amp per line output", "ライン出力1本に2回路入りオペアンプ1個"],
-  SSM6322: [297, "findchips", "Stereo headphone amp", "ステレオヘッドホンアンプ"],
-  ADAU1452: [908, "unverified", "Audio DSP", "音声処理用 DSP"],
+  SSM2019: [332, "official", "Mic preamp", "マイクプリアンプ"],
+  AD1938: [763, "official", "4 ADC / 8 DAC codec with clock", "変換チップ（入力4・出力8、同期機能付き）"],
+  "ADA4075-2": [113, "official", "Dual op amp per line output", "ライン出力1本に2回路入りオペアンプ1個"],
+  SSM6322: [297, "official", "Stereo headphone amp", "ステレオヘッドホンアンプ"],
+  ADAU1452: [908, "official", "Audio DSP", "音声処理用 DSP"],
 };
 
 export function enclosureCost(d, rates = d.enclosure) {

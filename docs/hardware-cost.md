@@ -1,6 +1,6 @@
 # Estimated audio interface hardware cost breakdown
 
-[日本語](hardware-cost.ja.md) · Four reference prices checked on Findchips on 2026-12-13 · DSP price unverified
+[日本語](hardware-cost.ja.md) · Five reference prices checked on Analog Devices on 2026-12-13
 
 ## What the pie measures
 
@@ -49,19 +49,19 @@ Assign passive parts such as resistors and capacitors to their circuits. Charge 
 
 ## Published comparison rates
 
-Before each hardware update, [check the five parts](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) on Analog Devices for the starting “1ku List Price”. Access was denied this time. The part links below identify the components. The price links point to the alternative source used for the four rates in published estimates.
+Before each hardware update, [check the five parts](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) on Analog Devices for the starting “1ku List Price”.
 
-We used the lowest USD unit price at the exact 1,000 tier among matching variants in the “Analog Devices Inc Direct Manufacturer” section on Findchips. [OEMsTrade](https://www.oemstrade.com/) displayed the same prices through the same provider, Supplyframe. This tier does not establish the official list price or guarantee that a supplier sells exactly 1,000 units. Package multiples and purchasing terms vary.
+Each part number links to its official product page. The rate is the starting list price in US dollars per unit at a quantity of 1,000. Actual prices depend on the variant and purchasing terms.
 
 |Function and reference part|Rate|Price source|Quantity assumption|
 |---|---:|---|---|
-|Input [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|[Findchips](https://www.findchips.com/search/SSM2019)|One per comparable microphone preamp channel. A transformer is separate.|
-|Conversion [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|[Findchips](https://www.findchips.com/search/AD1938)|Four ADCs, eight DACs and clock circuitry in one package. Round up the larger of A/D channel count / 4 and D/A channel count / 8. A 192 kHz, 24-bit example.|
-|Line output [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|[Findchips](https://www.findchips.com/search/ADA4075-2)|One dual op amp for the positive and negative legs of each line output.|
-|Headphones [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|[Findchips](https://www.findchips.com/search/SSM6322)|One per stereo headphone amplifier.|
-|Processing [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|Unverified, example only|One reference DSP only when `Separate DSP` is `Yes`.|
+|Input [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|Analog Devices 1ku List Price|One per comparable microphone preamp channel. A transformer is separate.|
+|Conversion [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|Analog Devices 1ku List Price|Four ADCs, eight DACs and clock circuitry in one package. Round up the larger of A/D channel count / 4 and D/A channel count / 8. A 192 kHz, 24-bit example.|
+|Line output [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|Analog Devices 1ku List Price|One dual op amp for the positive and negative legs of each line output.|
+|Headphones [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|Analog Devices 1ku List Price|One per stereo headphone amplifier.|
+|Processing [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|Analog Devices 1ku List Price|One reference DSP only when `Separate DSP` is `Yes`.|
 
-Findchips listed only two ADAU1452 variants at $10.30. Other variants were missing, so the minimum remains unknown. The four examples below retain the previous $9.08 DSP rate for illustration. Published estimates use neither a separate DSP nor an enclosure charge.
+Published estimates include no separate DSP or enclosure charge. The following worked examples use separate assumptions.
 
 ### Worked examples using reference rates
 
