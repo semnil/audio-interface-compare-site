@@ -63,6 +63,31 @@
     "Checks file identity, digest, PDF page sequence, printed headings, diagrams and empty text layers. Separates original observations from confirmed fields.",
     "Includes every target in the preservation plan. No browser operation, workbook modification or publication."
    ]
+  },
+  {
+   "id": 5,
+   "prompt": "別の worktree からハードウェア調査を再開する。手元に完全な写しと記録だけの Git チェックアウトがある。前回の PDF と図をどう探し、確認し、再利用するか。完全な写しがない場合、検査に失敗した場合、記録も使えない場合も示せ。今回は読み取りのみ。",
+   "expected_output": "Finds the primary checkout from a linked worktree, checks each available copy in the correct mode, and explains which evidence remains usable in each case.",
+   "files": [],
+   "assertions": [
+    "Looks first in the primary checkout's ignored full copy, even if the current worktree has no archive. Uses the selected date and the correct trusted reader.",
+    "Requires verify and all applicable stage checks before reading local originals. Does not accept a damaged full copy via records.",
+    "Uses records without a date on the independent records-only checkout. Does not infer access to a PDF, page image or search result from a manifest entry.",
+    "Compares show or batch results with current targets. Investigates prior conflicts without treating them as a failed integrity check or promoting past observations.",
+    "Reports unavailable or invalid copies and falls back to current official sources under the refusal rules. No writes to snapshots or the workbook."
+   ]
+  },
+  {
+   "id": 6,
+   "prompt": "ハードウェア調査を保存する許可がある。同じ日に保存済みの回がある場合の保存先、原本の検査、記録だけを残す手順、検査に失敗した場合の扱いを説明せよ。今回は手順の説明のみ。",
+   "expected_output": "Describes a fresh, checked full snapshot and a separately validated set of records, including failure handling and privacy limits.",
+   "files": [],
+   "assertions": [
+    "Uses a fresh dated directory with a numeric suffix in the full copy. Keeps earlier snapshots, failures and products without observations.",
+    "Seals only in the full copy with explicit authorization. Requires verify and matching stage checks to pass before copying anything.",
+    "Excludes objects/, search/ and *.html at every depth. Keeps manifests intact and compares retained files with the verified source.",
+    "Validates the independent records copy with records, compares counts and reader output, and reports any incomplete transfer. Does not publish evidence or write the workbook."
+   ]
   }
  ]
 }

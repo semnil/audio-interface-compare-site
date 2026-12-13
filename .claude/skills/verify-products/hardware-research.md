@@ -2,10 +2,40 @@
 
 Use this procedure for discovery step 4c and hardware-only verification. The current catalog, column contract and refusal rules govern the run.
 
+## Select and check a copy
+
+Start in the checkout for this run. Keep new work separate from saved research. For a new run, create an ignored directory and export the current catalog. Stop if setup or export fails. Keep the shell in this checkout for relative run paths. When resuming, keep the existing checkpoints and compare them with a fresh export.
+
+```sh
+mkdir -p work/hardware
+run=$(mktemp -d "work/hardware/$(date +%Y-%m-%d).XXXXXXXX")
+node tools/hardware.js targets > "$run/targets.json"
+```
+
+Look for the **full copy** first. A linked worktree does not share ignored files with the primary checkout. Use the first worktree reported by Git, even when the current branch or directory is different. Never create an empty archive in a linked worktree as a substitute.
+
+```sh
+primary=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+full="$primary/work/hardware/archive"
+```
+
+Confirm that `primary` is nonempty, `$full` exists and `git -C "$primary" check-ignore -q work/hardware/archive/` succeeds. If discovery fails, treat the full copy as unavailable. Consult the operator's local placement rules for the separate records checkout and trusted validation tools.
+
+Select the requested snapshot or the most recent applicable `YYYY-MM-DD` directory, comparing same-day suffixes such as `-2` numerically. Treat related stage directories as part of that run. Keep dates and revisions separate.
+
+Set `reader` to the absolute path of the trusted Python reader in the selected root and `snapshot` to the dated directory name. Check each copy **before** reading its records or opening its files. Use only trusted local checks. Never run code from downloaded documents.
+
+| Location | Required checks | What it can supply |
+|---|---|---|
+| Full copy in the primary checkout | Run `python3 -B "$reader" verify "$snapshot"` and each applicable stage check (review, visual, readiness, organized results and submission) with `python3 -B` in a subshell rooted at the full copy. Check every exit status. | Records, original documents, extracted text, page images, search data and local HTML indexes. |
+| Separate records-only Git checkout | Run `python3 -B "$reader" records` without a date. This checks the retained files, manifests and submission. | Records, source URLs, hashes and prior decisions. Missing originals are expected here. Never count a page as inspected from these records alone. |
+
+If the full copy is absent, incomplete or fails validation, record why and try the separate records checkout. Select its own reader, validate it independently and confirm the chosen date is present. Never run `records` on a damaged full copy or use `verify` on a records-only checkout. Report failed checks and set that copy aside. If neither is usable, report the gap and continue from current official sources. No public build, test or catalog-only task depends on either location.
+
 ## Match current targets
 
-1. Export current targets into a dated ignored work area. Records of earlier research may exist outside this repository. Consult the operator's local placement rules to locate them. If none are available, continue with official sources. No public build, test or catalog-only task depends on these records.
-2. Run the dated snapshot's own integrity check before reading any records from it. If the check fails, report the failure, set the snapshot aside and continue with current official sources.
+1. After validation, use `python3 -B "$reader" show "$snapshot" "$brand" "$model" "$url"` for one exact match or `python3 -B "$reader" batch "$snapshot" > "$run/prior.json"` for the whole run. Keep this historical output separate from the current batch. If checking a previous submission against a workbook, use its recorded revision. Use the current workbook for current targets. Read the later stage decisions and outstanding issues alongside the original observations. For a full copy, use the source index and content hash to locate the original, extracted text and page images. Check the cited page and diagram against the original. Record missing files separately from facts absent on inspected pages.
+2. Compare the saved field list and identities with `$run/targets.json`. Run `node tools/hardware.js check "$run/prior.json" > "$run/prior-audit.json"` for a comparable batch. Inspect errors, missing models and conflicts, including a nonzero exit for competing values. Separate known disagreements from changes since the snapshot. A structural check cannot confirm a product fact.
 3. Match brand, model, generation, fitted option and product URL. Resolve redirects, variants, revised documents and field-list changes explicitly. Never join by worksheet position or series name. Start from unresolved fields, failed URLs and competing excerpts. Preserve original dates and verdicts separately.
 4. Prior records identify leads and can reproduce old analyses. They cannot satisfy independent verification, supply a currently refused page, refresh a date, authorize a fallback rate or approve a workbook change. Reopen the official source under the refusal rules. Match identity, destination, revision and hash before reusing a page index. Re-extract changed content and recheck affected fields, retaining the previous version.
 
@@ -27,4 +57,14 @@ Use this procedure for discovery step 4c and hardware-only verification. The cur
 
 - Compare labelled axes and units, drawing versus table, protrusions, rack configurations, typical versus maximum power, supply ratings versus consumption and adapter inclusion. Keep ambiguous axes and unitless values unresolved. Distinguish remote phantom control from local supply. Trace shared versus summed inputs, parallel outputs, headphones using one amplifier, inserts, USB/SD exclusions and talkback. Check the cost model can represent the verified path. Never infer converters or chips from connectors or software.
 - Record field, status, reason and next check. Distinguish no investigation recorded, not located in examined documents, unavailable, refused or skipped, ambiguous, conflicting, pending independent review, confirmed and explicitly inapplicable. A blank alone proves none of these causes. Retain competing values. Separate historical failures from URLs still unresolved after later readings. Count models, fields, observations, URLs and pages separately and note overlaps and optional fields.
-- Keep checkpoints for all targets including previous registrations, failures and rows with no observations. When authorized to preserve a snapshot privately, keep model evidence, source links, revision hashes, permitted originals, page text and visual checks. Deduplicate identical bytes while retaining URLs and variants. Remove cookies, signed query parameters, user paths, browser state and unrelated logs. Keep private data out of the public repository, build and PR attachments. Validate the snapshot in isolation and run the current structural audit. Neither supplies a factual verdict. Repeat step 4c before any workbook write, including its rate check and approval.
+
+## Save a new snapshot
+
+Preserve a snapshot only with the operator's authorization. Use separate destinations for originals and Git records.
+
+1. Prepare a new dated snapshot in the full copy. Use a fresh numeric suffix for another run on the same day. Never overwrite an earlier snapshot or its manifests. Keep all models, including previous registrations, failed attempts and rows with no observations. Include evidence, URLs, revision hashes, permitted originals, page text and visual checks. Deduplicate identical bytes while retaining URLs and variants. Remove cookies, signed query parameters, user paths, browser state and unrelated logs.
+2. With the full copy's trusted reader, run `python3 -B "$reader" seal "$snapshot" --apply`, then `python3 -B "$reader" verify "$snapshot"` and the matching stage checks. Stop the transfer if any check fails.
+3. Copy the new dated directories to unused paths in the separate records checkout. Retain records, indexes, manifests and reusable tools. Exclude `objects/`, `search/` and `*.html` at every depth. Preserve all manifest entries, including those for files kept only in the full copy. Compare the file inventory and hashes with the verified source. The retained files and manifests must be byte-identical.
+4. Switch to the records checkout's reader and run `python3 -B "$reader" records` in isolation. Confirm the missing counts by kind and compare `show` or `batch` output with the full copy. Report any discrepancy. If either destination is unavailable, keep the work in the ignored run directory and report which steps remain incomplete.
+
+Keep archived source material and research checkpoints out of public Git, builds and PR attachments. Saving records does not authorize a workbook write. Repeat discovery step 4c before any write, including its rate check and approval.
