@@ -8,7 +8,7 @@ The build reads six additional worksheets through `src/hardware-cost/evidence.js
 
 ### Collecting and checking additional fields
 
-Run `node tools/hardware.js targets` for current products and field names. Follow [hardware collection](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) and [verification](../.claude/skills/verify-products/SKILL.md#hardware-only-verification). Run `node tools/hardware.js check work/hardware/batch.json` to check coverage, field types, source records, conflicts and sharing links. Both commands are read-only. Missing products and conflicts cause a nonzero exit status. A structurally valid batch can still include refusals and unconfirmed values.
+Run `node tools/hardware.js targets` for current products and field names. Follow [hardware collection](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) and [verification](../.claude/skills/verify-products/SKILL.md#hardware-only-verification). Run `node tools/hardware.js check work/hardware/batch.json` to check coverage, field types, source records, conflicts and sharing links. Both commands are read-only. Missing products, conflicts and incomplete or inconsistent stage records (`unresolvedStages`) cause a nonzero exit status. A structurally valid batch can still include refusals and unconfirmed values.
 
 The six sheets in `data/audio_interfaces.xlsx` follow `Audio Interfaces` and `Category Summary`. Keep the first sheet's 45 columns with `Measurement Reports` last. This keeps comparison fields, measurement updates and automated specification checks separate from the detailed evidence used in estimates.
 
