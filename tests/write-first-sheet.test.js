@@ -69,7 +69,8 @@ describe("write-first-sheet: a write changes only the first sheet of the xlsx", 
     const before = readFileSync(file);
     const sstBefore = entryText(parts(file).get("xl/sharedStrings.xml"));
     const items = (xml) => xml.match(/<si\b[^>]*?(?:\/>|>[\s\S]*?<\/si>)/g);
-    const value = `write-first-sheet test ${Date.now()}`;
+    const value = "write-first-sheet: a string the table does not have";
+    assert.ok(!sstBefore.includes(value), "the string is new to the table");
     const col = column(ws, "Notes");
     ws.getRow(2).getCell(col).value = value;
     assert.deepEqual((await writeFirstSheet(wb, file)).sort(), ["xl/sharedStrings.xml", "xl/worksheets/sheet1.xml"]);
