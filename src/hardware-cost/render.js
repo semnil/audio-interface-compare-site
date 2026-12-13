@@ -59,6 +59,14 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
     return `${note} <span class="assumptions">${message} ${reason("dsp")}</span>`;
   };
   const assumptions = t("Trial rate (USD)", "仮単価（米ドル）");
+  function priceBasis({ part, source }) {
+    if (source === "unverified") return t("Unverified example rate", "計算例の単価（未確認）");
+    const date = `<time datetime="${referencePricesCheckedOn}">${t("Checked on", "確認日")} ${referencePricesCheckedOn}</time>`;
+    if (source === "official") return t("Analog Devices 1ku List Price", "Analog Devices の1,000個購入時の公表単価") + " · " + date;
+    if (source !== "findchips") throw new Error("Unknown reference price source for " + part);
+    const listing = link("https://www.findchips.com/search/" + part, t("Findchips manufacturer listing", "Findchips のメーカー直販欄"));
+    return `${listing} · ${t("Reference price at 1,000 units", "数量1,000の参考単価")} · ${date}`;
+  }
   function line(item, i) {
     const { part, qty, cents, label } = item;
     const name = t(...label);
@@ -66,7 +74,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
       `<label>${assumptions} <input aria-label="${esc(name + " " + assumptions)}" aria-describedby="rate-error-${i}" type="number" inputmode="decimal" min="0" max="9999" step="0.01" required value="${(cents/100).toFixed(2)}"></label>`;
     const reference = part ? `<span class="reference-source">
       ${link("https://www.analog.com/en/products/" + part.toLowerCase() + ".html", "Analog Devices " + part)}
-      <span>${t("1,000-piece list price", "1,000個購入時の公表単価")} · <time datetime="${referencePricesCheckedOn}">${t("Checked on", "確認日")} ${referencePricesCheckedOn}</time></span>
+      <span>${priceBasis(item)}</span>
       <span>${t("This part is for comparison only. Its use in this product is unverified.", "試算用の比較部品です。実機への搭載は確認していません。")}</span></span>` : "";
     return `<div class="component" data-qty="${qty}" data-cents="${cents}" data-part="${part ? "reference" : ""}" data-group="${item.group}"${part ? "" : " hidden"}>
       <span>${esc(name)}<br>${price}<span class="quantity">× ${number(qty)}${item.group === "wiring" ? " cm²" : ""}</span></span>
@@ -100,7 +108,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   <div class="bar">
     <h2 id="cost-heading">${heading}</h2>
     <fieldset id="mode" hidden><legend class="sr-only">${t("Calculation scope","集計範囲")}</legend>
-      <label><input type="radio" name="mode" value="parts" checked><span>${t("List prices only","公開単価のみ")}</span></label>
+      <label><input type="radio" name="mode" value="parts" checked><span>${t("Published prices only","公開単価のみ")}</span></label>
       <label><input type="radio" name="mode" id="trial" value="scenario"><span>${t("Include trial rates","仮単価を加える")}</span></label>
     </fieldset>
   </div>

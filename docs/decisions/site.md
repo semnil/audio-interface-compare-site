@@ -25,7 +25,7 @@ Decided and recorded in [#91](https://github.com/semnil/audio-interface-compare-
 ## CLAUDE.md follows the global conventions
 
 - **Decision** (2026-10-17): where CLAUDE.md contradicted the operator's global conventions, the conventions win, and CLAUDE.md declares an override only where this repository differs on purpose ([#59](https://github.com/semnil/audio-interface-compare-site/pull/59)).
-- **Overrides declared**: the dependencies exceljs and @napi-rs/canvas, and citing measurement data within review sites in the Measurement Reports column.
+- **Overrides declared**: the dependencies exceljs and @napi-rs/canvas, citing measurement data within review sites in the Measurement Reports column, and using the [Findchips manufacturer listing](../../AGENTS.md#hardware-reference-price-override) for hardware comparison rates only when the official price cannot be read and the operator approves that run.
 - **Alternatives turned down**: for the measurement sources, removing those sources from the collect-measurements skill, which would have covered most of the links already in the column.
 - **Decision** (2026-10-17): the items that were open at the time — matching the xlsx header row, highlighting THD+N and EIN, dark mode, an English fallback on `/ja/`, exporting the helpers the tests use — are implemented, so that the code follows the conventions. This was finished on 2026-11-06 ([#89](https://github.com/semnil/audio-interface-compare-site/pull/89), [#90](https://github.com/semnil/audio-interface-compare-site/pull/90), [#91](https://github.com/semnil/audio-interface-compare-site/pull/91), [#94](https://github.com/semnil/audio-interface-compare-site/pull/94)).
 - **Alternatives turned down**: declaring an override for each item; writing each one into CLAUDE.md as something the site does not provide.
@@ -42,3 +42,10 @@ Decided and recorded in [#91](https://github.com/semnil/audio-interface-compare-
 - **Reason**: Public specifications cannot establish actual costs. Readers need to inspect the assumptions behind each share while retaining a consistent specification across pages.
 - **Alternatives turned down**: Close the PR without an estimate, or document an exception only in AGENTS.md while retaining hidden price sources and changes to the specification table.
 - **Accepted cost**: The five prices read on 2026-12-13 came from indexed copies and may predate that day. The header-only workbook publishes no estimates. We declined to check the five pages from another network before merging. Step 4c defers the direct check on analog.com until the first hardware write and repeats it before every subsequent write, recording the date of each reading.
+
+## Hardware comparison rates when the official price is unavailable
+
+- **Decision** (2026-12-13, [#115](https://github.com/semnil/audio-interface-compare-site/pull/115)): [Step 4c](../../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) allows the attributed USD rate at 1,000 units from the “Analog Devices Inc Direct Manufacturer” listing on Findchips only when analog.com cannot be read and the operator approves that run. The [override of the rule against retail and review sources](../../AGENTS.md#hardware-reference-price-override) covers only comparison rates for the estimate. It never applies to product evidence.
+- **Reason**: On 2026-12-13 analog.com returned “Access Denied” to both curl and the operator’s Chrome.
+- **Alternatives turned down**: Read all five prices on analog.com from another network and keep the 20 products in staging until then. Step 4c required direct verification when #114 merged. The operator declined this approach on 2026-12-13.
+- **Accepted cost**: The Findchips tier does not establish the official list price and may cover fewer variants than analog.com. The minimum for ADAU1452 remains unresolved. The worked examples retain $9.08 as an unverified rate, excluded from published estimates.

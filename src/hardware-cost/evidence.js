@@ -97,8 +97,8 @@ function citations({ product, paths, parts, evidence }, sanitizeUrl) {
   for (const id of paths.keys()) targets.set("io:" + id, headers["Hardware IO"]);
   for (const id of parts.keys()) targets.set("part:" + id, headers["Hardware Parts"]);
   const sources = [], facts = {}, dates = new Set(), seen = new Set(), supported = new Set();
-  const conversion = new Set();
-  let dimensions, finish;
+  const conversion = new Set(), dimensions = new Set();
+  let finish;
   for (const row of evidence) {
     const { Record: record, Field: field, Section: section } = row;
     const group = typeof record === "string" && record.startsWith("function:") ? record.slice(9) : null;
@@ -119,7 +119,7 @@ function citations({ product, paths, parts, evidence }, sanitizeUrl) {
     if (!ref) ref = sources.push([link.text || url, url]);
     const en = row["Note EN"], ja = row["Note JA"];
     if ([en, ja].some(note => note != null && typeof note !== "string")) throw new Error("Invalid note for " + product.slug);
-    if (record === "device" && section === "Specifications") dimensions = ref;
+    if (record === "device" && field === "*") dimensions.add(ref);
     if (record === "device" && field === "Case Finish" && en && ja) finish = [ref, en, ja];
     if (record.startsWith("io:") && ["Analog", "Clock"].includes(paths.get(record.slice(3)).Domain))
       conversion.add(ref);
@@ -140,8 +140,8 @@ function citations({ product, paths, parts, evidence }, sanitizeUrl) {
     if (path.Domain === "Media") required.push("record");
     if (path.Domain === "Video") required.push("video");
   }
-  if (!dimensions || required.some(key => !facts[key])) throw new Error("Missing reference for " + product.slug);
-  return { sources, facts, finish, dimensions, conversion: [...conversion], checked: [...dates].sort().join(", ") };
+  if (!dimensions.size || required.some(key => !facts[key])) throw new Error("Missing reference for " + product.slug);
+  return { sources, facts, finish, dimensions: [...dimensions], conversion: [...conversion], checked: [...dates].sort().join(", ") };
 }
 
 // These inputs describe the site's model. They never establish a product specification.
@@ -193,7 +193,13 @@ function estimateInputs(entry, sanitizeUrl) {
   if (transformers.some(p => !Number.isSafeInteger(p.Quantity) || p.Quantity < 1))
     throw new Error("Invalid transformer quantity for " + slug);
   const panel = { "Light rings": "rings", "Light rings and meter": "rings", Touchscreen: "touch", Meters: "meters" }[hardware["Display Type"]];
-  const supply = { USB: "bus", "USB or DC": "aux", DC: "adapter", AC: "mains" }[hardware["Power Source"]];
+  const included = hardware["Adapter Included"] === "Yes";
+  const supply = {
+    USB: "bus",
+    "USB or DC": included ? "aux" : "bus",
+    DC: included ? "adapter" : undefined,
+    AC: "mains",
+  }[hardware["Power Source"]];
   if ((panel && !refs.facts.panel) || (supply && !refs.facts.power)) throw new Error("Missing reference for " + slug);
   const assumptions = assumptionsFor(entry.assumptions, slug);
   const { units, toolingUSD, centsPerCm2, dsp } = assumptions;
