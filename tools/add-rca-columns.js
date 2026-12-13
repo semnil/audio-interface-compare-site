@@ -2,7 +2,8 @@
  * add-rca-columns.js — adds the RCA Input / RCA Output columns to the xlsx (a one-time schema migration)
  *
  * usage: node tools/add-rca-columns.js [--apply]
- *   Dry-run by default. With --apply it writes data/audio_interfaces.xlsx.
+ *   Dry-run by default. With --apply it writes data/audio_interfaces.xlsx (only the first sheet's part and the shared
+ *   string table change; tools/write-first-sheet.js).
  *
  * Inserts 2 columns right before Measurement Reports (the final-column convention).
  * exceljs's spliceColumns belongs to the splice family with a record of defects, so it is not used;
@@ -11,6 +12,7 @@
  */
 import ExcelJS from "exceljs";
 import { DATA_FILE, readHeaders } from "./verify/lib.js";
+import { writeFirstSheet } from "./write-first-sheet.js";
 
 const NEW_COLS = ["RCA Input", "RCA Output"];
 const apply = process.argv.includes("--apply");
@@ -49,8 +51,8 @@ if (apply) {
       row.getCell(mrCol + k).value = r === 1 ? h : null;
     });
   }
-  await wb.xlsx.writeFile(DATA_FILE);
-  console.log(`Write complete: ${DATA_FILE} (${last - 1} data rows)`);
+  const parts = await writeFirstSheet(wb, DATA_FILE);
+  console.log(`Write complete: ${DATA_FILE} (${last - 1} data rows; parts changed: ${parts.join(", ") || "none"})`);
   console.log("Next: regenerate the input with node tools/verify/export-products.js");
 } else {
   console.log("Nothing was written. Run with --apply.");

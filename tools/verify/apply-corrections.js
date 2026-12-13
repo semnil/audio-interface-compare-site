@@ -3,7 +3,8 @@
  *
  * usage: node tools/verify/apply-corrections.js <corrections.json> [--apply]
  *   Dry-run by default: only lists the changes (model / column / old value → new value) and writes nothing.
- *   With --apply it writes data/audio_interfaces.xlsx.
+ *   With --apply it writes data/audio_interfaces.xlsx: only the first sheet's part changes, and the shared string table
+ *   when a new string is written (tools/write-first-sheet.js).
  *
  * corrections.json: [{ idx, column, current, proposed, brand?, model?, hold?, unreviewed? }] (the output of propose-corrections.js,
  * edited. proposed is the value actually written. Entries with hold (the reason for holding) or unreviewed (awaiting the operator's confirmation)
@@ -19,6 +20,7 @@
 import { readFileSync } from "node:fs";
 import ExcelJS from "exceljs";
 import { DATA_FILE, plain, readHeaders } from "./lib.js";
+import { writeFirstSheet } from "../write-first-sheet.js";
 
 const src = process.argv[2];
 const apply = process.argv.includes("--apply");
@@ -100,7 +102,7 @@ if (!apply) {
   console.error("Writing was aborted because of inconsistencies. Fix corrections.json and run again.");
   process.exit(1);
 } else {
-  await wb.xlsx.writeFile(DATA_FILE);
-  console.log(`Write complete: ${DATA_FILE}`);
+  const parts = await writeFirstSheet(wb, DATA_FILE);
+  console.log(`Write complete: ${DATA_FILE} (parts changed: ${parts.join(", ") || "none"})`);
   console.log("Next: node tools/verify/export-products.js (old verification results of changed rows are moved aside automatically) → re-verify those rows");
 }

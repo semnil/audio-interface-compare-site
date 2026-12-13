@@ -5,12 +5,14 @@
  * The result JSON is the collection result format of the collect-measurements skill.
  * Accepts .result.products[] = {product, urls:[{source,url,measurementType,title}]} or {products:[...]}.
  * Idempotent: overwrites the existing "Measurement Reports" column if there is one, otherwise appends it as the final column.
- * Dry-run by default (only a per-model write preview). Writes the xlsx only with --apply.
+ * Dry-run by default (only a per-model write preview). Writes the xlsx only with --apply, changing only the first sheet's
+ * part and the shared string table (tools/write-first-sheet.js).
  */
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import ExcelJS from "exceljs";
+import { writeFirstSheet } from "./write-first-sheet.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = join(__dirname, "..", "data", "audio_interfaces.xlsx");
@@ -128,7 +130,7 @@ for (const key of Object.keys(mdByProduct)) {
 
 if (apply) {
   headerRow.commit();
-  await wb.xlsx.writeFile(DATA_FILE);
+  await writeFirstSheet(wb, DATA_FILE);
 }
 
 console.log(`Header column: ${targetCol} ("${HEADER}")`);

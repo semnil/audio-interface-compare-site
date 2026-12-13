@@ -6,11 +6,13 @@
  * new-rows JSON is an array of {Header:value} objects (keys match the xlsx header names).
  * Removals are listed in REMOVALS as "Brand Model" (rewritten for each cycle; empty when only adding).
  * Reads the existing rows → excludes the removals → appends the new rows → sorts by Brand, Model → rewrites the data area.
+ * Only the first sheet's part and the shared string table of the xlsx change (tools/write-first-sheet.js).
  */
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import ExcelJS from "exceljs";
+import { writeFirstSheet } from "./write-first-sheet.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = join(__dirname, "..", "data", "audio_interfaces.xlsx");
@@ -125,6 +127,6 @@ if (removedCount !== REMOVALS.size) {
 if (!apply) {
   console.log("Dry-run: nothing written. Pass --apply to write data/audio_interfaces.xlsx.");
 } else {
-  await wb.xlsx.writeFile(DATA_FILE);
-  console.log("Written: data/audio_interfaces.xlsx");
+  const parts = await writeFirstSheet(wb, DATA_FILE);
+  console.log(`Written: data/audio_interfaces.xlsx (parts changed: ${parts.join(", ") || "none"})`);
 }

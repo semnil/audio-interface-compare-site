@@ -36,6 +36,7 @@ describe("apply-corrections: an entry must name the row at its idx", () => {
     mkdirSync(join(base, "tools", "verify"), { recursive: true });
     mkdirSync(join(base, "data"), { recursive: true });
     for (const f of ["apply-corrections.js", "lib.js"]) copyFileSync(join(ROOT, "tools", "verify", f), join(base, "tools", "verify", f));
+    copyFileSync(join(ROOT, "tools", "write-first-sheet.js"), join(base, "tools", "write-first-sheet.js"));
     data = join(base, "data", "audio_interfaces.xlsx");
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Audio Interfaces");
@@ -82,6 +83,7 @@ describe("apply-corrections: entries that correct Brand or Model are checked aga
         mkdirSync(join(base, "tools", "verify"), { recursive: true });
         mkdirSync(join(base, "data"), { recursive: true });
         for (const f of ["apply-corrections.js", "lib.js"]) copyFileSync(join(ROOT, "tools", "verify", f), join(base, "tools", "verify", f));
+        copyFileSync(join(ROOT, "tools", "write-first-sheet.js"), join(base, "tools", "write-first-sheet.js"));
         const data = join(base, "data", "audio_interfaces.xlsx");
         const wb = new ExcelJS.Workbook();
         const ws = wb.addWorksheet("Audio Interfaces");
@@ -131,6 +133,7 @@ describe("apply-corrections: a written pure number becomes a number", () => {
         mkdirSync(join(base, "tools", "verify"), { recursive: true });
         mkdirSync(join(base, "data"), { recursive: true });
         for (const f of ["apply-corrections.js", "lib.js"]) copyFileSync(join(ROOT, "tools", "verify", f), join(base, "tools", "verify", f));
+        copyFileSync(join(ROOT, "tools", "write-first-sheet.js"), join(base, "tools", "write-first-sheet.js"));
         const data = join(base, "data", "audio_interfaces.xlsx");
         const wb = new ExcelJS.Workbook();
         const ws = wb.addWorksheet("Audio Interfaces");
