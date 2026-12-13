@@ -4,7 +4,7 @@
  * usage: node tools/verify/apply-corrections.js <corrections.json> [--apply]
  *   Dry-run by default: only lists the changes (model / column / old value → new value) and writes nothing.
  *   With --apply it writes data/audio_interfaces.xlsx: only the first sheet's part changes, and the shared string table
- *   when a new string is written (tools/write-first-sheet.js).
+ *   when a new string is written or the number of cells that use it changes (tools/write-first-sheet.js).
  *
  * corrections.json: [{ idx, column, current, proposed, brand?, model?, hold?, unreviewed? }] (the output of propose-corrections.js,
  * edited. proposed is the value actually written. Entries with hold (the reason for holding) or unreviewed (awaiting the operator's confirmation)

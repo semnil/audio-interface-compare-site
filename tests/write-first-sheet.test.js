@@ -1,6 +1,7 @@
 // tests/write-first-sheet.test.js
 // Runs tools/write-first-sheet.js on a copy of data/audio_interfaces.xlsx and checks that a write changes only the
-// first sheet's part (and the shared string table when a new string is written), that every other part keeps its
+// first sheet's part (and the shared string table when a string is appended or the number of cells that use it
+// changes, its count following the shared string cells of every sheet), that every other part keeps its
 // compressed bytes, that the first sheet's string and style numbers point into the file's own tables, and that a write
 // the file's tables cannot carry stops without touching the file. Also checks that no tool writes the xlsx another way
 import { test, describe, before, after } from "node:test";
@@ -25,6 +26,14 @@ describe("write-first-sheet: a write changes only the first sheet of the xlsx", 
     await wb.xlsx.readFile(file);
     return { file, wb, ws: wb.worksheets[0] };
   };
+  // A copy written once with no change, so that the table's count already follows the file's cells
+  const settled = async () => {
+    const { file, wb } = await copy();
+    await writeFirstSheet(wb, file);
+    const fresh = new ExcelJS.Workbook();
+    await fresh.xlsx.readFile(file);
+    return { file, wb: fresh, ws: fresh.worksheets[0] };
+  };
   const column = (ws, name) => {
     let col;
     ws.getRow(1).eachCell((c, i) => { if (String(c.value).trim() === name) col = i; });
@@ -48,27 +57,70 @@ describe("write-first-sheet: a write changes only the first sheet of the xlsx", 
     return b.filter((e, i) => !e.data.equals(a[i].data) || e.crc !== a[i].crc).map((e) => e.name);
   };
 
+  // The shared string table's entries and attributes, and the shared string cells of every sheet
+  const items = (xml) => xml.match(/<si\b[^>]*?(?:\/>|>[\s\S]*?<\/si>)/g);
+  const table = (file) => {
+    const all = parts(file);
+    const xml = entryText(all.get("xl/sharedStrings.xml"));
+    const attr = (name) => Number(xml.match(new RegExp(`<sst\\b[^>]*\\s${name}="(\\d+)"`))[1]);
+    let cells = 0;
+    for (const [name, e] of all) if (/^xl\/worksheets\/[^/]+\.xml$/.test(name)) cells += (entryText(e).match(/<c\b[^>]*?\st="s"/g) ?? []).length;
+    return { items: items(xml), count: attr("count"), uniqueCount: attr("uniqueCount"), cells };
+  };
+
   before(() => {
     mkdirSync(join(ROOT, "work"), { recursive: true });
     base = mkdtempSync(join(ROOT, "work", "test-write-first-sheet-"));
   });
   after(() => { if (base) rmSync(base, { recursive: true, force: true }); });
 
-  test("a cell set to a string the table has changes only the first sheet's part", async () => {
+  test("a blank cell set to a string the table has keeps the table's entries and counts the cell", async () => {
     const { file, wb, ws } = await copy();
-    const before = readFileSync(file);
+    const before = readFileSync(file), was = table(file);
     const col = column(ws, PHANTOM), row = firstEmptyRow(ws, col);
     ws.getRow(row).getCell(col).value = "Yes";
+    assert.deepEqual((await writeFirstSheet(wb, file)).sort(), ["xl/sharedStrings.xml", "xl/worksheets/sheet1.xml"]);
+    assert.deepEqual(diffParts(before, readFileSync(file)).sort(), ["xl/sharedStrings.xml", "xl/worksheets/sheet1.xml"]);
+    const now = table(file);
+    assert.deepEqual(now.items, was.items, "no entry is added or moved");
+    assert.equal(now.uniqueCount, was.items.length);
+    assert.equal(now.cells, was.cells + 1);
+    assert.equal(now.count, now.cells, "count is the shared string cells of every sheet");
+    assert.equal((await reread(file)).getRow(row).getCell(col).value, "Yes");
+  });
+
+  test("a cleared string cell lowers the table's count", async () => {
+    const { file, wb, ws } = await copy();
+    const was = table(file);
+    const col = column(ws, "Notes");
+    assert.equal(typeof ws.getRow(2).getCell(col).value, "string", "the cell holds a string");
+    ws.getRow(2).getCell(col).value = null;
+    await writeFirstSheet(wb, file);
+    const now = table(file);
+    assert.deepEqual(now.items, was.items, "the table keeps its entries");
+    assert.equal(now.cells, was.cells - 1);
+    assert.equal(now.count, now.cells);
+    assert.equal((await reread(file)).getRow(2).getCell(col).value, null);
+  });
+
+  test("a string replaced by another string the table has changes only the first sheet's part", async () => {
+    const { file, wb, ws } = await settled();
+    const before = readFileSync(file);
+    const col = column(ws, "Model");
+    const other = ws.getRow(3).getCell(col).value;
+    assert.notEqual(ws.getRow(2).getCell(col).value, other, "rows 2 and 3 have different models");
+    ws.getRow(2).getCell(col).value = other;
     assert.deepEqual(await writeFirstSheet(wb, file), ["xl/worksheets/sheet1.xml"]);
     assert.deepEqual(diffParts(before, readFileSync(file)), ["xl/worksheets/sheet1.xml"]);
-    assert.equal((await reread(file)).getRow(row).getCell(col).value, "Yes");
+    const now = table(file);
+    assert.equal(now.count, now.cells);
+    assert.equal((await reread(file)).getRow(2).getCell(col).value, other);
   });
 
   test("a new string is appended to the shared string table, which keeps its earlier entries", async () => {
     const { file, wb, ws } = await copy();
     const before = readFileSync(file);
     const sstBefore = entryText(parts(file).get("xl/sharedStrings.xml"));
-    const items = (xml) => xml.match(/<si\b[^>]*?(?:\/>|>[\s\S]*?<\/si>)/g);
     const value = "write-first-sheet: a string the table does not have";
     assert.ok(!sstBefore.includes(value), "the string is new to the table");
     const col = column(ws, "Notes");
@@ -88,7 +140,7 @@ describe("write-first-sheet: a write changes only the first sheet of the xlsx", 
   });
 
   test("a style the file's table has under another number is written with the file's number", async () => {
-    const { file, wb, ws } = await copy();
+    const { file, wb, ws } = await settled();
     const before = readFileSync(file);
     // The link style of the hardware sheets, in the file's own style table: the underlined font, centred vertically
     const styles = entryText(parts(file).get("xl/styles.xml"));

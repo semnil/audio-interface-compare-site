@@ -9,6 +9,8 @@
  *  - the shared string and style numbers in the first sheet are renumbered into the file's own tables. A string the
  *    file's table lacks is appended to it, so the strings already there keep their numbers; a style the file's table
  *    lacks stops the write
+ *  - the shared string table's count is set to the shared string cells of every sheet, so the table changes when the
+ *    first sheet gains or loses such a cell, as well as when a string is appended
  *  - the result is read back with exceljs, and every cell of its first sheet, value and style, is compared with the
  *    first sheet exceljs wrote; a difference stops the write
  * It also stops without writing when the first sheet has relationships (hyperlinks, comments, drawings), when a defined
@@ -285,17 +287,18 @@ export function mergeFirstSheet(original, generated) {
     .replace(/<col\b[^>]*>/g, (tag) => { const a = attrsOf(tag); return a.style !== undefined ? setAttr(tag, "style", styleNumber(a.style)) : tag; });
 
   const replaced = new Map([[o.path, sheetXml]]);
-  if (appended.length) {
+  if (origItems) {
     const sst = orig.get(sstPath);
     const items = origItems.length + appended.length;
-    // count is the number of shared string cells in every sheet of the result
+    // count is the number of shared string cells in every sheet of the result: it changes whenever the first sheet
+    // gains or loses such a cell, whether or not a string is appended
     let refs = 0;
     for (const [name, xml] of orig) {
       if (!/^xl\/worksheets\/[^/]+\.xml$/.test(name)) continue;
       refs += ((name === o.path ? sheetXml : xml).match(/<c\b[^>]*?\st\s*=\s*["']s["']/g) ?? []).length;
     }
     const close = sst.lastIndexOf("</sst>");
-    let out = sst.slice(0, close) + appended.join("") + sst.slice(close);
+    let out = appended.length ? sst.slice(0, close) + appended.join("") + sst.slice(close) : sst;
     out = out.replace(/<sst\b[^>]*>/, (tag) => setAttr(setAttr(tag, "uniqueCount", items), "count", refs));
     replaced.set(sstPath, out);
   }
