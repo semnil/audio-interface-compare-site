@@ -49,8 +49,8 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
     if (key === "wiring") return fact([d.dimensions, `The footprint is ${number(face)} cm². Board area and layer count are unknown.`,
       `底面積は ${number(face)} cm²。基板の面積と層数は不明。`]);
     if (key === "conversion") return fact([d.conversion,
-      `Modelled capacity is ${d.capture} inputs and ${d.playback} outputs. Divide by 4 and 8 respectively, take the larger value and round up. This compares channel capacity only.`,
-      `比較用に入力 ${d.capture} 本、出力 ${d.playback} 本を想定。入力を4、出力を8で割り、大きい方を切り上げる。比較するのはチャンネル数だけ。`]) +
+      `Modelled capacity is ${d.adc} inputs and ${d.dac} outputs. Divide by 4 and 8 respectively, take the larger value and round up. This compares channel capacity only.`,
+      `比較用に入力 ${d.adc} 本、出力 ${d.dac} 本を想定。入力を4、出力を8で割り、大きい方を切り上げる。比較するのはチャンネル数だけ。`]) +
       (d.clockPorts ? t(` Clock I/O uses ${d.clockPorts} BNC sockets.`, ` 同期信号の入出力に BNC 端子${d.clockPorts}個を使う。`) : "");
     const note = d.facts[key] ? fact(d.facts[key]) : "";
     if (key !== "mix" || !d.assumptions.dsp) return note;

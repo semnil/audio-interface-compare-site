@@ -4,13 +4,13 @@
 
 ## Placement and data rules
 
-The build reads five additional worksheets through `src/hardware-cost/evidence.js`. Keep the header of every sheet even when it has no records. The first-sheet verification results exclude them. The four worked examples in the method document are test cases.
+The build reads six additional worksheets through `src/hardware-cost/evidence.js`. Keep the header of every sheet even when it has no records. The first-sheet verification results exclude them. The four worked examples in the method document are test cases.
 
 ### Collecting and checking additional fields
 
-Run `node tools/hardware.js targets` for current products and field names. Follow [hardware collection](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) and [verification](../.claude/skills/verify-products/SKILL.md#hardware-only-verification). Run `node tools/hardware.js check work/hardware/batch.json` to check coverage, field types, source records, conflicts and sharing links. Both commands are read-only. Missing products and conflicts cause a nonzero exit status. A structurally valid batch can still include refusals and unconfirmed values.
+Run `node tools/hardware.js targets` for current products and field names. Follow [hardware collection](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) and [verification](../.claude/skills/verify-products/SKILL.md#hardware-only-verification). Run `node tools/hardware.js check work/hardware/batch.json` to check coverage, field types, source records, conflicts and sharing links. Both commands are read-only. Missing products, conflicts and incomplete or inconsistent stage records (`unresolvedStages`) cause a nonzero exit status. A structurally valid batch can still include refusals and unconfirmed values.
 
-The five sheets in `data/audio_interfaces.xlsx` follow `Audio Interfaces` and `Category Summary`. Keep the first sheet's 45 columns with `Measurement Reports` last. This keeps comparison fields, measurement updates and automated specification checks separate from the detailed evidence used in estimates.
+The six sheets in `data/audio_interfaces.xlsx` follow `Audio Interfaces` and `Category Summary`. Keep the first sheet's 45 columns with `Measurement Reports` last. This keeps comparison fields, measurement updates and automated specification checks separate from the detailed evidence used in estimates.
 
 - Use the exact English headers below in row 1 of each sheet, in order and without duplicates. Start data in row 2. Store values with units in the headings.
 - Match each `Brand` and `Model` pair to one catalog row, independent of row number. Reconcile related rows on rename or removal. Use stable lowercase letters, digits and hyphens for local IDs.
@@ -68,6 +68,8 @@ One row per group of sockets with identical conditions or per recording medium. 
 |I|`Routing`|enum|Independent / Shared / Parallel / Switched / Exclusive|
 |J|`Shared With`|text|Parent Path ID for shared paths, blank if independent|
 |K|`Mic Gain (dB)`|decimal ≥ 0|Gain span of this mic group|
+|L|`Socket Group`|text|Physical socket group ID within the model|
+|M|`Role`|enum|Analogue path function, listed under Hardware Stages|
 
 ## Hardware Parts
 
@@ -92,6 +94,27 @@ ISA C8X has two LL1538 transformers. Keep comparison preamps and codecs out of t
 |K|`Board Area (cm²)`|decimal > 0|Documented area per physical board|
 |L|`Layers`|integer > 0|Copper layers per board|
 
+## Hardware Stages
+
+The sixth hardware sheet follows Hardware Assumptions. Use it when independent analogue paths alone cannot describe the circuit. Keep both new IO columns blank and omit stage rows for simple models. Adding any of these fields requires a complete stage set. Digital-only models can leave both columns and the sheet empty.
+
+|Column|Header|Type|Meaning|
+|---|---|---|---|
+|A|`Brand`|text|Catalog brand|
+|B|`Model`|text|Exact model|
+|C|`Stage ID`|text|Unique circuit group ID within the product|
+|D|`Kind`|enum|mic / inputStages / adc / dac / lineDrivers / headphoneAmps|
+|E|`Quantity`|integer ≥ 0|Channel count, or stereo pairs for headphoneAmps|
+|F|`Path IDs`|text|Distinct comma-separated Path IDs for a positive quantity. Blank for zero|
+
+Use all six kinds. Enter a single sourced zero only for a confirmed absence. Keep unknowns in staging. Record each circuit group once even if several paths use it. Use distinct IDs for separate driver stages fed by one DAC. Record the source under `stage:<id>` with `Field` set to `*` or `Quantity`. A source for one value must establish the circuit, count and applicable routes. Never infer converter channels from USB track counts.
+
+Assign a Role to each Analog row only. Internal In and Internal Out describe documented analogue signals inside the device, such as the output of a wireless receiver before A/D. They require zero sockets and a blank Socket Group. All other analogue rows require a Socket Group. Give one row in each socket group the physical count, and every other row zero. For instance, a telephone jack uses one Line In row and one Phone Send row. A shared socket group does not imply a shared signal. Use Routing and Shared With independently.
+
+- Inputs use Mic, Line In, Instrument, Aux In, Return, Other In or Internal In. Only Mic supports `mic`. Use input roles for `inputStages` and `adc`.
+- Outputs use Line Out, Headphones, Phone Send, Click, Send, Other Out or Internal Out. Use output roles for `dac`. Only Headphones supports `headphoneAmps`. Line Out, Phone Send and Send may use `lineDrivers` where a comparable driver exists.
+- Use Insert for a combined external send and return. Count its sockets on the input side. For a switchable output, document the modes separately. Count only the distinct circuits present.
+
 ## Hardware Evidence
 
 Evidence and conditions
@@ -102,7 +125,7 @@ One row per source and target. Examples of `Record` are `device`, `io:hp1` and `
 |---|---|---|---|
 |A|`Brand`|text|Catalog brand|
 |B|`Model`|text|Catalog model|
-|C|`Record`|text|device, io:Path ID, part:Part ID or function:key|
+|C|`Record`|text|device, io:Path ID, part:Part ID, stage:Stage ID or function:key|
 |D|`Field`|text|Exact column label, or * for the row|
 |E|`Source URL`|URL|Official source with the full hyperlink target|
 |F|`Checked On`|date|Source check date in year-month-day order|
@@ -132,9 +155,9 @@ Enter `Lifetime Units`, `Tooling (USD)` and `Rate (cents/cm²)` together or omit
 ## Connecting the data to estimates
 
 1. Check the mic preamp, line and stereo headphone counts derived from the paths against the catalog. The catalog's main and line output counts together cover the line paths. Reconcile differences with socket and signal records by inspecting shared, exclusive and parallel paths. Keep measurements of different things separate.
-2. Keep evidence in the first four hardware sheets and site assumptions in the fifth. Derive quantities, areas, costs, shares and order at build time. Show comparison sources and dates in each reference line and in [the method](hardware-cost.md).
+2. Keep evidence in the five evidence sheets and site assumptions in Hardware Assumptions. Derive quantities, areas, costs, shares and order at build time. Show comparison sources and dates in each reference line and in [the method](hardware-cost.md).
 3. Test the four products in both modes after any change. Exclude unsupported functions from the subtotal. Edits to trial rates stay in the browser.
 
-A product with no related records keeps its ordinary detail page without a jump link, chart, cost table or calculator assets. Keep all five headers even if there are no records. A missing sheet, an orphaned record, missing dimensions, a broken shared path or missing required evidence stops the build. Optional fields such as voltage may remain blank. The build never substitutes zero for a missing socket count.
+A product with no related records keeps its ordinary detail page without a jump link, chart, cost table or calculator assets. Keep all six headers even if there are no records. A missing sheet, an orphaned record, missing dimensions, a broken shared path or missing required evidence stops the build. Optional fields such as voltage may remain blank. The build never substitutes zero for a missing socket count.
 
-The records cover selected functions and known parts. They do not enumerate every fitted part. Read the link target in each `Source URL` cell. The validation ranges cover rows 2–500. Extend them when adding more rows.
+The records cover selected functions and known parts. They do not enumerate every fitted part. Read the link target in each `Source URL` cell. The validation rules in Hardware IO and Hardware Stages extend through row 5000. Elsewhere existing rules cover rows 2–500. Extend a rule before entering data beyond its range.

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { _build, _productPage, _hardwareScript, _readXlsx, _escapeHtml as escapeHtml, _sanitizeUrl as sanitizeUrl } from "../src/build.js";
 import ExcelJS from "exceljs";
 import { hardwareFixture } from "./fixtures/hardware.js";
+import { roles, stageKinds } from "../src/hardware-cost/stages.js";
 import { readHardware } from "../src/hardware-cost/evidence.js";
 import { areas, calculate, displayRows, enclosureCost, items, referencePricesCheckedOn } from "../src/hardware-cost/model.js";
 import { renderEstimate } from "../src/hardware-cost/render.js";
@@ -40,11 +41,22 @@ function withCell(sheet, match, column, value, check) {
   }
 }
 
-test("all five hardware sheets supply the calculation and the bilingual notes", () => {
+test("workbook dropdowns match the supported analogue roles and circuit kinds", () => {
+  for (const [sheet, column, expected] of [["Hardware IO", "M", roles], ["Hardware Stages", "D", stageKinds]]) {
+    const rule = actual.getWorksheet(sheet).getCell(column + "2").dataValidation;
+    assert.equal(rule.type, "list");
+    assert.deepEqual(actual.getWorksheet(sheet).getCell(column + "5000").dataValidation, rule);
+    assert.deepEqual(rule.formulae, ['"' + expected.join(",") + '"']);
+  }
+  for (const column of "EFGHIK")
+    assert.ok(actual.getWorksheet("Hardware IO").getCell(column + "5000").dataValidation);
+});
+
+test("hardware sheets supply the calculation and the bilingual notes", () => {
   const isSolo = row => row[2] === solo.short;
   const reread = d => read().find(record => record.slug === d.slug);
   assert.equal(bySlug.size, devices.length);
-  assert.deepEqual(devices.map(d => [d.capture, d.playback]), [[2,2], [4,6], [6,8], [8,16]]);
+  assert.deepEqual(devices.map(d => [d.adc, d.dac]), [[2,2], [4,6], [6,8], [8,16]]);
   withCell("Hardware", isSolo, "Width (mm)", 175, () => {
     const changed = reread(solo);
     assert.equal(changed.size[0], 175);
@@ -53,7 +65,7 @@ test("all five hardware sheets supply the calculation and the bilingual notes", 
   withCell("Hardware IO", row => isSolo(row) && row[3] === "hp1", "Sockets", 2, () => {
     const changed = reread(solo);
     assert.equal(changed.outputSockets, solo.outputSockets + 1);
-    assert.equal(changed.playback, solo.playback);
+    assert.equal(changed.dac, solo.dac);
   });
   withCell("Hardware Parts", row => row[2] === isa.short, "Quantity", 3, () => {
     assert.equal(items(reread(isa)).find(line => line.label[0] === "LL1538 transformer").qty, 3);
@@ -147,7 +159,7 @@ test("the published-rate view excludes unpriced functions and prices whole conve
     assert.equal(result.costs.filter(n => n == null).length, lines.filter(l => !l.part).length);
     assert.deepEqual(result.rows.map(r => r.key), ["input","conversion","output", ...(d === yamaha ? ["mix"] : [])]);
   }
-  assert.equal(items({ ...solo, playback: 9 }).find(l => l.part === "AD1938").qty, 2);
+  assert.equal(items({ ...solo, dac: 9 }).find(l => l.part === "AD1938").qty, 2);
 });
 
 test("switched, shared and parallel connectors do not create extra amplifiers", () => {
@@ -380,10 +392,10 @@ test("the estimate changes only its section and assets in both builds", async t 
 test("any model can omit signal paths, rates and assumptions", () => {
   const p = catalog.find(x => x.slug === solo.slug);
   for (const [patch, absent] of [
-    [{ hp: 0 }, "SSM6322"], [{ mic: 0 }, "SSM2019"], [{ line: 0 }, "ADA4075-2"],
+    [{ headphoneAmps: 0 }, "SSM6322"], [{ mic: 0 }, "SSM2019"], [{ lineDrivers: 0 }, "ADA4075-2"],
     [{ usb: 0 }, "USB audio controller"],
   ]) assert.ok(!page({ ...solo, ...patch }, p, "en").includes(absent));
-  const zero = { ...solo, mic: 0, hp: 0, line: 0, usb: 0, capture: 0, playback: 0, inputSockets: 0, outputSockets: 0 };
+  const zero = { ...solo, mic: 0, headphoneAmps: 0, lineDrivers: 0, usb: 0, adc: 0, inputStages: 0, dac: 0, inputSockets: 0, outputSockets: 0 };
   assert.doesNotMatch(page(zero, p, "en"), /NaN|Infinity|data-part="reference"/);
   const fixture = hardwareFixture(catalog);
   const sheet = fixture.getWorksheet("Hardware Assumptions");
