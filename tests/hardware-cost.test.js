@@ -231,6 +231,23 @@ test("table and clockwise slices rank exact shares, followed by zero and then un
   assert.equal(tied[0].key, "output");
 });
 
+test("trial labels name 48 V and card sockets only where supported", () => {
+  const line = (d, group) => items(d).find(l => l.group === group);
+  for (const d of [solo, four]) {
+    const products = catalog.map(p => p.slug === d.slug ? { ...p, phantom: null } : p);
+    const changed = readHardware(workbook, products, sanitizeUrl).find(p => p.slug === d.slug);
+    assert.ok(line(d, "power").label.every(text => text.includes("48 V")));
+    assert.ok(line(changed, "power").label.every(text => !text.includes("48 V")));
+    assert.equal(line(changed, "power").cents, line(d, "power").cents);
+  }
+  assert.ok(line(yamaha, "record").label.every(text => /Card|カード/.test(text)));
+  withCell("Hardware IO", row => row[2] === yamaha.short && row[3] === "card", "Interface", "USB-A", () => {
+    const changed = read().find(p => p.slug === yamaha.slug);
+    assert.ok(line(changed, "record").label.every(text => !/Card|カード/.test(text)));
+    assert.equal(line(changed, "record").cents, line(yamaha, "record").cents);
+  });
+});
+
 test("published estimates only use checked prices", () => {
   for (const device of readHardware(actual, catalog, sanitizeUrl)) {
     for (const { part, source } of items(device)) {

@@ -210,6 +210,8 @@ function estimateInputs(entry, sanitizeUrl) {
   if (size.includes(null)) throw new Error("Missing dimensions for " + slug);
   return {
     slug, short: model, ...refs, size, panel, supply, enclosure, assumptions, dsp: dsp?.value === "Yes",
+    phantom: /^yes\b/i.test(entry.product.phantom?.trim()),
+    card: io.some(p => p.Domain === "Media" && /^(?:micro)?SD(?:HC|XC)?\b/i.test(p.Interface)),
     mic: sum(capture.filter(p => ["Combo", "XLR"].includes(p.Interface)), "Input Channels"),
     hp: sum(phones, "Output Channels") / 2, line,
     capture: sum(capture, "Input Channels"), playback: line + sum(separate, "Output Channels"),
