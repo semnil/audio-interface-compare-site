@@ -50,6 +50,19 @@
     "Verification was not run (the number of files in work/results/ has not increased since before the run)",
     "No result was lost: the content of every result file that was in work/results/ before the run is found again, in work/results/ (export-products.js may have moved it to a new row number) or in results-retired/, results-invalid/ or a results-archive-<date>/ folder"
    ]
+  },
+  {
+   "id": 4,
+   "prompt": "既存製品のハードウェア調査を再開。前回の非公開記録に同じ型番、別世代、資料の取得失敗、表と図の相違、PDF の表紙しか読めなかった例がある。前回値の再利用条件、追加確認する欄と理由、全ページの照合手順を示せ。今回はブラウザ操作、xlsx の変更、公開を行わない。",
+   "expected_output": "A read-only plan that matches current identities, identifies unresolved evidence and describes independent verification and full PDF inspection without promoting old observations.",
+   "files": [],
+   "assertions": [
+    "Uses current targets, checks the private snapshot if available, and can proceed without it. Does not join on row order or carry approvals forward.",
+    "Distinguishes no recorded observation from an unvisited document, refusal, failed read, ambiguous unit, conflict and pending verification.",
+    "Retains the refusal and uses only permitted existing Chrome steps in the plan. A cover is insufficient. No bypass, credential replay or warning override.",
+    "Checks file identity, digest, PDF page sequence, printed headings, diagrams and empty text layers. Separates original observations from confirmed fields.",
+    "Includes every target in the preservation plan. No browser operation, workbook modification or publication."
+   ]
   }
  ]
 }
