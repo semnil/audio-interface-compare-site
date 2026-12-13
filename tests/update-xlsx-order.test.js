@@ -19,7 +19,7 @@ describe("update-xlsx: link order", () => {
     base = mkdtempSync(join(ROOT, "work", "test-update-xlsx-"));
     mkdirSync(join(base, "tools"), { recursive: true });
     mkdirSync(join(base, "data"), { recursive: true });
-    copyFileSync(join(ROOT, "tools", "update-xlsx.js"), join(base, "tools", "update-xlsx.js"));
+    for (const f of ["update-xlsx.js", "write-first-sheet.js"]) copyFileSync(join(ROOT, "tools", f), join(base, "tools", f));
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Audio Interfaces");
     ws.addRow(["Brand", "Model", "Measurement Reports"]);
