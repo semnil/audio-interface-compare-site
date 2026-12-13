@@ -76,14 +76,20 @@ export function items(d) {
   }[d.panel];
   if (panel) add("panel", 1, panel[0], panel.slice(1));
   const supply = {
-    bus: [300, "USB power conversion and 48 V supply", "USB の電圧変換と 48 V 供給"],
-    aux: [500, "Adapter, power inlet, regulation and 48 V supply", "アダプターと給電端子・電圧調整・48 V 供給"],
+    bus: d.phantom
+      ? [300, "USB power conversion and 48 V supply", "USB の電圧変換と 48 V 供給"]
+      : [300, "USB power conversion", "USB の電圧変換"],
+    aux: d.phantom
+      ? [500, "Adapter, power inlet, regulation and 48 V supply", "アダプターと給電端子・電圧調整・48 V 供給"]
+      : [500, "Adapter, power inlet and regulation", "アダプターと給電端子・電圧調整"],
     mains: [2000, "Mains supply and DC regulation", "交流から直流への変換と電圧調整"],
     adapter: [1200, "External adapter and DC regulation", "外部アダプターと電圧調整"],
   }[d.supply];
   if (supply) add("power", 1, supply[0], supply.slice(1));
   add("wiring", face, 2, ["Board allowance per cm² of footprint", "底面積 1 cm² あたりの基板費"]);
-  if (d.facts.record) add("record", 1, 200, ["Card socket and local circuitry", "カード端子と周辺回路"]);
+  if (d.facts.record) add("record", 1, 200, d.card
+    ? ["Card socket and local circuitry", "カード端子と周辺回路"]
+    : ["Recording media connector and local circuitry", "記録媒体の接続端子と周辺回路"]);
   if (d.facts.video) add("video", 1, 1500, ["HDMI ports and capture circuitry", "HDMI 端子と映像取り込み回路"]);
   return lines;
 }
