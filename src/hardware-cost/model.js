@@ -14,19 +14,17 @@ export const groups = {
   video: ["Video I/O", "映像入出力"],
 };
 
-// For published estimates this is the date all five prices in references were read directly on analog.com.
-// The initial 2026-12-13 amounts came from indexed copies. Before each hardware write,
-// discover-products step 4c checks the live product pages and records the date of that check.
+// The date applies only to rates checked in this run. See discover-products step 4c.
 export const referencePricesCheckedOn = "2026-12-13";
 
-// Analog Devices starting list prices in US cents at 1,000 pieces.
-// These represent comparable functions. None identifies a fitted chip.
+// US cents per piece, price source, English and Japanese labels.
+// The unverified DSP rate is retained only for the worked examples.
 const references = {
-  SSM2019: [332, "Mic preamp", "マイクプリアンプ"],
-  AD1938: [763, "4 ADC / 8 DAC codec with clock", "変換チップ（入力4・出力8、同期機能付き）"],
-  "ADA4075-2": [113, "Dual op amp per line output", "ライン出力1本に2回路入りオペアンプ1個"],
-  SSM6322: [297, "Stereo headphone amp", "ステレオヘッドホンアンプ"],
-  ADAU1452: [908, "Audio DSP", "音声処理用 DSP"],
+  SSM2019: [332, "findchips", "Mic preamp", "マイクプリアンプ"],
+  AD1938: [763, "findchips", "4 ADC / 8 DAC codec with clock", "変換チップ（入力4・出力8、同期機能付き）"],
+  "ADA4075-2": [113, "findchips", "Dual op amp per line output", "ライン出力1本に2回路入りオペアンプ1個"],
+  SSM6322: [297, "findchips", "Stereo headphone amp", "ステレオヘッドホンアンプ"],
+  ADAU1452: [908, "unverified", "Audio DSP", "音声処理用 DSP"],
 };
 
 export function enclosureCost(d, rates = d.enclosure) {
@@ -45,15 +43,15 @@ export function areas([w, h, d]) {
 export function items(d) {
   const { face } = areas(d.size);
   const lines = [];
-  function add(group, qty, cents, label, part) {
+  function add(group, qty, cents, label, part, source) {
     if (qty === 0) return;
     if (!Object.hasOwn(groups, group) || !(Number.isFinite(qty) && qty > 0) ||
         !(Number.isSafeInteger(cents) && cents > 0)) throw new Error("Invalid cost line in " + d.slug);
-    lines.push({ group, qty, cents, label, part });
+    lines.push({ group, qty, cents, label, part, source });
   }
   function chip(group, qty, part) {
-    const [rate, ...label] = references[part];
-    add(group, qty, rate, label, part);
+    const [rate, source, ...label] = references[part];
+    add(group, qty, rate, label, part, source);
   }
   chip("input", d.mic, "SSM2019");
   chip("conversion", Math.ceil(Math.max(d.capture / 4, d.playback / 8)), "AD1938");

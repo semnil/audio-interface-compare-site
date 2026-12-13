@@ -7,11 +7,11 @@ export function hardwareFixture(products) {
   for (const [name, columns] of Object.entries(hardwareColumns)) book.addWorksheet(name).addRow(columns);
   const shapes = [
     ["focusrite-scarlett-solo-4th-gen", 143, 46.5, 96, "Light rings", "USB"],
-    ["focusrite-scarlett-4i4-4th-gen", 180, 60, 130, "Light rings and meter", "USB or DC"],
-    ["yamaha-urx44v", 245, 78, 182, "Touchscreen", "DC"],
+    ["focusrite-scarlett-4i4-4th-gen", 180, 60, 130, "Light rings and meter", "USB or DC", "Yes"],
+    ["yamaha-urx44v", 245, 78, 182, "Touchscreen", "DC", "Yes"],
     ["focusrite-isa-c8x", 482, 88, 325, "Meters", "AC"],
   ];
-  for (const [index, [slug, width, height, depth, display, power]] of shapes.entries()) {
+  for (const [index, [slug, width, height, depth, display, power, adapter]] of shapes.entries()) {
     const { brand, model } = products.find(p => p.slug === slug);
     const add = (name, ...values) => book.getWorksheet(name).addRow([brand, model, ...values]);
     function cite(id, section = "Test") {
@@ -23,7 +23,7 @@ export function hardwareFixture(products) {
       cite("io:" + id);
     }
     const port = (domain, count) => path(domain.toLowerCase(), domain, count, null, null, null, null, domain);
-    add("Hardware", width, height, depth, null, null, null, power, null, null, null, null, null, display);
+    add("Hardware", width, height, depth, null, null, null, power, adapter, null, null, null, null, display);
     cite("device", "Specifications");
     for (const [key, value, en, ja] of [
       ["Lifetime Units", [100000, 30000, 10000, 1000][index], "Example production volume", "試算用の生産台数"],

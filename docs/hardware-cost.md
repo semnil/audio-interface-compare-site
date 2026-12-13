@@ -1,12 +1,12 @@
 # Estimated audio interface hardware cost breakdown
 
-[日本語](hardware-cost.ja.md) · Product evidence and component prices checked on 2026-12-13
+[日本語](hardware-cost.ja.md) · Four reference prices checked on Findchips on 2026-12-13 · DSP price unverified
 
 ## What the pie measures
 
 What share of the **priced hardware subtotal** goes to each function when all four examples use a common rate card? Catalog prices select the examples. They never enter the cost model. Bundled software, engineering, licences, promotions, distribution, taxes and profit are excluded. This subtotal also omits factory assembly, testing, yield losses and packaging.
 
-- **List prices only** is the default. Each comparison line shows the part number, reference rate, Analog Devices product link, 1,000-piece list price basis and check date. The page states that installation is unverified. Unpriced functions stay outside the denominator.
+- **Published prices only** is the default. Each reference line identifies the part and links to its specifications. It also shows where and when we checked the unit price for a quantity of 1,000. The page states that installation is unverified. Unpriced functions stay outside the denominator.
 - **Include trial rates** adds illustrative charges for the enclosure, boards, power and other functions. The page shows the amount added by assumptions separately. The shared introduction above the chart and table ends with a bold note about trial rates and how to change them. The table header also explains how to enter trial rates. Readers can open rows marked **Editable** to enter rates for boards, power and other parts. **Reset trial rates** restores all editable rates, recalculates the subtotal and shares, and reorders the rows and chart without changing the selected scope. The enclosure row shows the assumptions and the fixed cost. Neither view gives complete manufacturing cost.
 - The **Estimated hardware cost breakdown** ranks shares from largest to smallest, clockwise from twelve o’clock on the chart and top to bottom in the table. Changing scope or a rate updates both in the same order. Equal displayed percentages use the underlying shares. Unpriced functions appear last in the table.
 - All amounts are USD per unit. Round each line to cents, then total by function. Arc lengths use the exact ratios of those sums. Round percentages down to tenths and distribute leftover tenths in descending order of fractional remainder to reach 100%. An explicit zero rate differs from an excluded charge.
@@ -37,7 +37,7 @@ Jack type, resistor count, board layers and aluminium finish belong in the under
 |Digital connections|USB audio transport controller, data sockets and signal protection, optical, coaxial and MIDI interfaces. Count physical ports once across alternative protocols.|
 |Device control|Control sensing, settings storage and switching logic. The trial budgets settings memory and control I/O without presuming a separate microcontroller.|
 |Controls & display|Knobs, switches, lights, meters and touch displays vary by type and count. Charge a potentiometer in the signal path to its circuit and a separate knob to controls.|
-|Power supply|Power-only sockets, included supply, voltage conversion, regulation and 48 V generation. Supply method and capacity drive the choice.|
+|Power supply|Power-only sockets, included supply, voltage conversion, regulation and 48 V generation. Only `Adapter Included = Yes` activates a rate containing an adapter. Otherwise USB or DC uses the USB circuit rate alone, and DC-only power stays unpriced.|
 |Boards & wiring|Printed circuit board area, quantity, layers and cable lengths. The trial uses footprint only. Layer count and separate wiring costs remain unknown.|
 |Enclosure & fittings|Housing, panels, fasteners, forming, finishing, dedicated tooling and fixtures. Separate size-related charges from initial costs shared across production.|
 |Onboard recording|Where applicable, storage socket and dedicated circuits. Track count cannot determine socket or processor count.|
@@ -47,19 +47,21 @@ Assign passive parts such as resistors and capacitors to their circuits. Charge 
 
 ## Published comparison rates
 
-Analog Devices starting prices under “1ku List Price”, in USD per piece at 1,000 pieces. This exercise does not match performance, prove substitutability or account for manufacturer discounts.
+Before each hardware update, [check the five parts](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) on Analog Devices for the starting “1ku List Price”. Access was denied this time. The part links below identify the components. The price links point to the alternative source used for the four rates in published estimates.
 
-The amounts recorded on 2026-12-13 came from a search tool’s indexed copies of the pages, so [discover-products step 4c](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) checks all five prices directly on analog.com before each write of hardware records to the workbook.
+We used the lowest USD unit price at the exact 1,000 tier among matching variants in the “Analog Devices Inc Direct Manufacturer” section on Findchips. [OEMsTrade](https://www.oemstrade.com/) displayed the same prices through the same provider, Supplyframe. This tier does not establish the official list price or guarantee that a supplier sells exactly 1,000 units. Package multiples and purchasing terms vary.
 
-|Function and reference part|Rate|Quantity assumption|
-|---|---:|---|
-|Input [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|One per microphone path. A transformer is separate.|
-|Conversion [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|Four ADCs, eight DACs and clock circuitry in one package. Round up the larger of input count / 4 and playback count / 8. A 192 kHz, 24-bit example.|
-|Line output [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|One dual op amp for the positive and negative legs of each line output.|
-|Headphones [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|One per stereo headphone path.|
-|Processing [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|One reference DSP only when `Separate DSP` is `Yes`.|
+|Function and reference part|Rate|Price source|Quantity assumption|
+|---|---:|---|---|
+|Input [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|[Findchips](https://www.findchips.com/search/SSM2019)|One per microphone path. A transformer is separate.|
+|Conversion [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|[Findchips](https://www.findchips.com/search/AD1938)|Four ADCs, eight DACs and clock circuitry in one package. Round up the larger of input count / 4 and playback count / 8. A 192 kHz, 24-bit example.|
+|Line output [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|[Findchips](https://www.findchips.com/search/ADA4075-2)|One dual op amp for the positive and negative legs of each line output.|
+|Headphones [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|[Findchips](https://www.findchips.com/search/SSM6322)|One per stereo headphone path.|
+|Processing [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|Unverified, example only|One reference DSP only when `Separate DSP` is `Yes`.|
 
-### Results with list prices only
+Findchips listed only two ADAU1452 variants at $10.30. Other variants were missing, so the minimum remains unknown. The four examples below retain the previous $9.08 DSP rate for illustration. Published estimates use neither a separate DSP nor an enclosure charge.
+
+### Worked examples using reference rates
 
 |Device|Input|Conversion & clock|Output|Processing|Subtotal|
 |---|---:|---:|---:|---:|---:|
@@ -93,10 +95,10 @@ All other trial rates serve sensitivity analysis only. `items` in `src/hardware-
 
 ## Product detail pages and verification
 
-The build inserts the estimate between specifications and comparisons on participating English and Japanese product pages. Only those pages load `hardware-cost.css` and `hardware-cost.js`. Header-only sheets produce no estimates. The list-price view and its evidence work without JavaScript.
+The build inserts the estimate between specifications and comparisons on participating English and Japanese product pages. Only those pages load `hardware-cost.css` and `hardware-cost.js`. Header-only sheets produce no estimates. The published rates view and its evidence work without JavaScript.
 
 - Trial rates allow $0 to $9,999 with up to two decimal places. An invalid draft stays in the field. The inline message gives the limits and the previous accepted rate used in calculations. Switching scope preserves accepted values. Reset clears warnings and restores defaults. Reloading or changing languages starts a fresh scenario.
-- **Enclosure & fittings** carries the **Fixed estimate** label. The subtotal lists the portion of the additional amount that stays when all editable rates are zero. **Product specification sources** identify the basis of hardware observations. Price links appear in the reference lines.
+- With enclosure assumptions, **Enclosure & fittings** carries the **Fixed estimate** label. The subtotal lists the portion of the additional amount that stays when all editable rates are zero. **Product specification sources** identify the basis of hardware observations. Price links appear in the reference lines.
 - Absent inputs and outputs add no line. Power sources and displays with no applicable rate remain unpriced.
 
 The price card and specifications are identical with and without hardware data. Language links preserve the query and fragment on every page.

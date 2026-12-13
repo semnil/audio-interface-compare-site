@@ -4,7 +4,7 @@
 
 ## Placement and data rules
 
-The build reads five additional worksheets through `src/hardware-cost/evidence.js`. The five sheets start with headers only. The first-sheet verification results exclude them. The four worked examples in the method document are test cases.
+The build reads five additional worksheets through `src/hardware-cost/evidence.js`. Keep the header of every sheet even when it has no records. The first-sheet verification results exclude them. The four worked examples in the method document are test cases.
 
 ### Collecting and checking additional fields
 

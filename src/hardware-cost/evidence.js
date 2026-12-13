@@ -193,7 +193,13 @@ function estimateInputs(entry, sanitizeUrl) {
   if (transformers.some(p => !Number.isSafeInteger(p.Quantity) || p.Quantity < 1))
     throw new Error("Invalid transformer quantity for " + slug);
   const panel = { "Light rings": "rings", "Light rings and meter": "rings", Touchscreen: "touch", Meters: "meters" }[hardware["Display Type"]];
-  const supply = { USB: "bus", "USB or DC": "aux", DC: "adapter", AC: "mains" }[hardware["Power Source"]];
+  const included = hardware["Adapter Included"] === "Yes";
+  const supply = {
+    USB: "bus",
+    "USB or DC": included ? "aux" : "bus",
+    DC: included ? "adapter" : undefined,
+    AC: "mains",
+  }[hardware["Power Source"]];
   if ((panel && !refs.facts.panel) || (supply && !refs.facts.power)) throw new Error("Missing reference for " + slug);
   const assumptions = assumptionsFor(entry.assumptions, slug);
   const { units, toolingUSD, centsPerCm2, dsp } = assumptions;

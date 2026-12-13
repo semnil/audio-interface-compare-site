@@ -65,6 +65,20 @@ test("all five hardware sheets supply the calculation and the bilingual notes", 
   });
 });
 
+test("adapter charges require evidence that the adapter is supplied", () => {
+  const power = device => items(read().find(d => d.slug === device.slug)).find(line => line.group === "power");
+  assert.equal(power(four).cents, 500);
+  assert.equal(power(yamaha).cents, 1200);
+  for (const included of [null, "No"]) {
+    withCell("Hardware", row => row[2] === four.short, "Adapter Included", included, () => {
+      assert.deepEqual(power(four), power(solo));
+    });
+    withCell("Hardware", row => row[2] === yamaha.short, "Adapter Included", included, () => {
+      assert.equal(power(yamaha), undefined);
+    });
+  }
+});
+
 test("empty sheets are valid but a missing sheet fails validation", () => {
   const empty = new ExcelJS.Workbook();
   for (const sheet of workbook.worksheets) empty.addWorksheet(sheet.name).addRow(sheet.getRow(1).values);
@@ -188,10 +202,25 @@ test("table and clockwise slices rank exact shares, followed by zero and then un
   assert.equal(tied[0].key, "output");
 });
 
-test("both method documents date the comparison prices consistently with the rate table", () => {
+test("published estimates only use checked prices", () => {
+  for (const device of readHardware(actual, catalog, sanitizeUrl)) {
+    for (const { part, source } of items(device)) {
+      if (part) assert.ok(["official", "findchips"].includes(source), device.slug + " " + part);
+    }
+  }
+});
+
+test("both method documents match the reference rates, their sources and the check date", () => {
   for (const file of ["hardware-cost.md", "hardware-cost.ja.md"]) {
-    const header = readFileSync(new URL("../docs/" + file, import.meta.url), "utf8").split(/\r?\n/)[2];
-    assert.deepEqual(header.match(/\d{4}-\d{2}-\d{2}/g), [referencePricesCheckedOn], file);
+    const lines = readFileSync(new URL("../docs/" + file, import.meta.url), "utf8").split(/\r?\n/);
+    assert.deepEqual(lines[2].match(/\d{4}-\d{2}-\d{2}/g), [referencePricesCheckedOn], file);
+    for (const { part, cents, source } of items(yamaha)) {
+      if (!part) continue;
+      const row = lines.find(line => line.startsWith("|") && line.includes("[" + part + "]"));
+      assert.ok(row.includes("|$" + (cents / 100).toFixed(2) + "|"), part);
+      if (source === "findchips") assert.ok(row.includes("https://www.findchips.com/search/" + part + ")"));
+      if (source === "unverified") assert.match(row, /Unverified|未確認/);
+    }
   }
 });
 
@@ -207,15 +236,28 @@ test("both translations preserve evidence, exclude catalog price from the model 
       assert.ok(html.includes(lang === "ja" ? "固定の推定額" : "Fixed estimate"));
       assert.ok(html.includes(lang === "ja" ? "部品の単価は参考値です。" : "Component prices are for reference only."));
       assert.ok(html.includes(lang === "ja" ? "この試算は製品仕様ではありません。" : "This estimate is not a product specification."));
-      for (const { part, cents } of items(d)) {
+      for (const { part, cents, source } of items(d)) {
         if (!part) continue;
         const row = html.split('<div class="component"').find(chunk => chunk.includes("Analog Devices " + part));
         assert.ok(row.includes("https://www.analog.com/en/products/" + part.toLowerCase() + ".html"));
         assert.ok(row.includes("$" + (cents / 100).toFixed(2)));
+        assert.ok(row.includes(lang === "ja" ? "比較部品です" : "for comparison only"));
+        if (source === "unverified") {
+          assert.ok(row.includes(lang === "ja" ? "計算例の単価（未確認）" : "Unverified example rate"));
+          assert.doesNotMatch(row, /<time|Findchips|1ku List Price|公表単価/);
+          continue;
+        }
         const checked = lang === "ja" ? "確認日" : "Checked on";
         assert.ok(row.includes(`<time datetime="${referencePricesCheckedOn}">${checked} ${referencePricesCheckedOn}</time>`));
-        assert.ok(row.includes(lang === "ja" ? "1,000個購入時の公表単価" : "1,000-piece list price"));
-        assert.ok(row.includes(lang === "ja" ? "比較部品です" : "for comparison only"));
+        if (source === "findchips") {
+          assert.ok(row.includes("https://www.findchips.com/search/" + part + '"'));
+          assert.ok(row.includes(lang === "ja" ? "数量1,000の参考単価" : "Reference price at 1,000 units"));
+          assert.doesNotMatch(row, /1ku List Price|公表単価/);
+        } else {
+          assert.equal(source, "official");
+          assert.ok(row.includes(lang === "ja" ? "1,000個購入時の公表単価" : "1ku List Price"));
+          assert.doesNotMatch(row, /Findchips/);
+        }
       }
       const heading = lang === "ja" ? "ハードウェア費の推定内訳" : "Estimated hardware cost breakdown";
       assert.ok(html.includes(`<h2 id="cost-heading">${heading}</h2>`));
