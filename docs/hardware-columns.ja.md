@@ -4,13 +4,13 @@
 
 ## 追加先と入力規則
 
-ビルド時に `src/hardware-cost/evidence.js` が追加の5シートを読み込む。記録がないシートも見出しを残す。先頭シートの検証結果には追加5シートを含めない。試算方法に載せた4機種は検証用の例。
+ビルド時に `src/hardware-cost/evidence.js` が追加の6シートを読み込む。記録がないシートも見出しを残す。先頭シートの検証結果には追加6シートを含めない。試算方法に載せた4機種は検証用の例。
 
 ### 追加項目の収集と検査
 
 `node tools/hardware.js targets` で現在の製品一覧と対象項目を取得する。[収集の手順](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request)と[検証の手順](../.claude/skills/verify-products/SKILL.md#hardware-only-verification)に沿って作業する。`node tools/hardware.js check work/hardware/batch.json` は機種の漏れ、値の型、資料の記録、値の食い違い、共用経路の参照を調べる。どちらも台帳を変更しない。機種の漏れや値の食い違いがあれば終了コードは0以外になる。検査に通った場合でも、取得拒否や未確認の値を別に確認する。
 
-`data/audio_interfaces.xlsx` の先頭の `Audio Interfaces` と2枚目の `Category Summary` はそのままにし、末尾に次の5シートを置く。既存の45列と末尾の `Measurement Reports` を維持する。製品比較、測定レポートの更新、仕様の自動照合で使う値と、試算のために集める詳しい根拠を分ける。
+`data/audio_interfaces.xlsx` の先頭の `Audio Interfaces` と2枚目の `Category Summary` はそのままにし、末尾に次の6シートを置く。既存の45列と末尾の `Measurement Reports` を維持する。製品比較、測定レポートの更新、仕様の自動照合で使う値と、試算のために集める詳しい根拠を分ける。
 
 - 各シートの1行目に下表の英語の列名を順に置き、2行目から記入する。列名は重複不可。セルには値を保存する。単位は見出しに含める。
 - `Brand` と `Model` の組で先頭シートの1機種を指定する。行番号は使わない。改名・削除時は関連行を照合する。機種内の ID は小文字英数字とハイフンで固定する。
@@ -68,6 +68,8 @@
 |I|`Routing`|enum|Independent / Shared / Parallel / Switched / Exclusive|
 |J|`Shared With`|text|共用元の Path ID。独立の場合は空欄|
 |K|`Mic Gain (dB)`|decimal ≥ 0|同じ仕様の入力群のゲイン幅|
+|L|`Socket Group`|text|同じ物理端子群を示す機種内の識別子|
+|M|`Role`|enum|アナログ経路の役割。選択肢は Hardware Stages を参照|
 
 ## Hardware Parts
 
@@ -92,6 +94,27 @@ ISA C8X の LL1538 は2個。比較用のマイクプリアンプや変換チッ
 |K|`Board Area (cm²)`|decimal > 0|基板1枚の面積。実寸が確認できた場合だけ|
 |L|`Layers`|integer > 0|基板の導体層数|
 
+## Hardware Stages
+
+追加シートの6枚目で、Hardware Assumptions の後に置く。独立したアナログ経路だけでは回路の数が決まらない機種に使う。単純な機種は追加2列を空欄にし、回路の行を作らない。追加欄のどれかを使うときは全6種類の数量が必要。デジタル専用の機種では両列と回路の行を空にできる。
+
+|列|英語の見出し|型|入力する内容|
+|---|---|---|---|
+|A|`Brand`|text|台帳と同じ表記|
+|B|`Model`|text|世代を含む機種名|
+|C|`Stage ID`|text|機種内で一意の回路群名|
+|D|`Kind`|enum|mic / inputStages / adc / dac / lineDrivers / headphoneAmps|
+|E|`Quantity`|integer ≥ 0|チャンネル数。headphoneAmps はステレオの組数|
+|F|`Path IDs`|text|正の数量には経路名を重複なくカンマ区切りで記入。0なら空欄|
+
+6種類をすべて記録する。非該当を確認できた種類だけ根拠付きで0を1行に記録する。不明な場合は調査中として残す。複数の経路が共用する回路は1回だけ数える。同じD/A変換回路から別の駆動回路につながるときは、駆動回路ごとに別の識別子を付ける。根拠は `stage:<id>`、`Field` は `*` または `Quantity` とし、回路・数量・該当経路を確かめる。USBの録音数から変換数を推定しない。
+
+Analog の全行だけに Role を記入する。無線受信部からA/Dへの信号など、機器内部のアナログ経路を確認できるときは Internal In または Internal Out を使う。この2種類は端子数を0、Socket Group を空欄にする。それ以外のアナログ経路は Socket Group が必須。同じ端子群の代表行だけに物理端子数を置き、ほかは0にする。電話なら Line In と Phone Send の2行に分ける。信号の共用は端子の共用と分けて Routing と Shared With に記録する。
+
+- 入力は Mic、Line In、Instrument、Aux In、Return、Other In、Internal In。マイク増幅の `mic` は Mic だけに使う。入力の各役割は `inputStages` と `adc` に対応する。
+- 出力は Line Out、Headphones、Phone Send、Click、Send、Other Out、Internal Out。各役割は `dac` に対応する。`headphoneAmps` は Headphones だけ。比較できる駆動回路がある場合だけ Line Out、Phone Send、Send に `lineDrivers` を使う。
+- 外部への送りと戻りをまとめた経路は Insert とし、端子を入力側に計上する。切替出力は用途を分けて記録し、実際にある回路を1回ずつ数える。
+
 ## Hardware Evidence
 
 根拠と確認条件
@@ -102,7 +125,7 @@ ISA C8X の LL1538 は2個。比較用のマイクプリアンプや変換チッ
 |---|---|---|---|
 |A|`Brand`|text|台帳と同じ表記|
 |B|`Model`|text|台帳と同じ表記|
-|C|`Record`|text|device / io:経路名 / part:部品群名 / function:機能名|
+|C|`Record`|text|device / io:経路名 / part:部品群名 / stage:回路群名 / function:機能名|
 |D|`Field`|text|対象の列名。行全体は *|
 |E|`Source URL`|URL|公式資料。リンク先に完全な URL を保存|
 |F|`Checked On`|date|資料を確認した日。年、月、日の順|
@@ -132,9 +155,9 @@ ISA C8X の LL1538 は2個。比較用のマイクプリアンプや変換チッ
 ## 試算への接続
 
 1. 経路から求めたマイクプリアンプ数、ライン出力数、ステレオのヘッドホン出力数を先頭シートと照合する。ライン出力は先頭シートのメイン出力とライン出力の合計に当たる。追加シートの経路や端子の合計と差がある場合は、共用・排他・並列を確認する。数の意味が違う欄を足さない。
-2. 資料から集めた値は4シートに記録し、このサイトで決めた仮定は5枚目に分ける。比較部品の数、面積、費用、比率、表示順はビルド時に計算する。比較単価の出典と確認日は各明細と[試算方法](hardware-cost.ja.md)に示す。
+2. 資料から集めた値は5シートに記録し、このサイトで決めた仮定は Hardware Assumptions に分ける。比較部品の数、面積、費用、比率、表示順はビルド時に計算する。比較単価の出典と確認日は各明細と[試算方法](hardware-cost.ja.md)に示す。
 3. 変更後は4機種の明細と両モードの小計を確認する。根拠のない個別機能は未算入とする。仮単価の変更はブラウザ内で完結し、台帳には戻さない。
 
-追加5シートに登録のない製品では、通常の製品詳細を表示する。推定欄へのリンク、グラフ、費用の表、計算用ファイルは付けない。データがなくても5シートの見出しは残す。シートの欠落、参照先のない行、寸法の欠落、経路の循環、必要な資料の欠落などがあればビルドを止める。電圧などの任意項目は空欄でよい。端子数の空欄を0として集計しない。
+追加6シートに登録のない製品では、通常の製品詳細を表示する。推定欄へのリンク、グラフ、費用の表、計算用ファイルは付けない。データがなくても6シートの見出しは残す。シートの欠落、参照先のない行、寸法の欠落、経路の循環、必要な資料の欠落などがあればビルドを止める。電圧などの任意項目は空欄でよい。端子数の空欄を0として集計しない。
 
-記入済みの行は確認できた機能と部品に限る。資料のリンクは `Source URL` セルのリンク先を読む。入力規則は2〜500行目に設定し、行を増やす場合は規則も広げる。
+記入済みの行は確認できた機能と部品に限る。資料のリンクは `Source URL` セルのリンク先を読む。Hardware IO と Hardware Stages の入力規則は2〜5000行目、ほかの入力規則は2〜500行目に設定する。範囲を超える前に規則も広げる。

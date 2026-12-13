@@ -24,6 +24,8 @@
 
 各機種の変換数は比較用の設計条件。機器内部でどの信号に変換チップを割り当てたか、端子ごとに独立した変換回路があるかまでは断定できない。ISA C8X はヘッドホン専用の変換チャンネル数を決められない。12出力としても16出力としても下記の比較用チップは2個で足りる。 テストでは独立経路を指定して16出力の例を使う。
 
+[Hardware Stages](hardware-columns.ja.md#hardware-stages) ではマイク増幅、アナログ入力段、A/DとD/Aの変換、ライン駆動、ステレオのヘッドホンアンプを別々に数え、対応する単価を掛ける。変換用の比較部品数は `ceil(max(adc / 4, dac / 8))`。例えば12入力をアナログで左右にまとめてから変換すると、入力回路は12本、A/Dは2本になる。テンポ音専用の出力ではD/Aだけを数え、ライン駆動費を含めない場合がある。回路の明細がない機種は従来の経路から計算する。
+
 ## 結果の項目と、計上する根拠
 
 端子の種類、抵抗の個数、基板の層数、アルミの表面処理は明細の属性。円グラフの項目は以下の機能でそろえる。
@@ -53,10 +55,10 @@ Findchips の「Analog Devices Inc Direct Manufacturer」欄で、対象型番�
 
 |機能と比較用部品|単価|単価の出典|個数の置き方|
 |---|---:|---|---|
-|入力 [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|[Findchips](https://www.findchips.com/search/SSM2019)|マイク入力1系統に1個。トランスは別部品。|
-|変換 [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|[Findchips](https://www.findchips.com/search/AD1938)|入力4・出力8と同期機能をまとめたチップ。入力数÷4 と再生数÷8 の大きい方を切り上げる。192 kHz、24 ビットの比較例。|
+|入力 [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|[Findchips](https://www.findchips.com/search/SSM2019)|比較できるマイク増幅1系統に1個。トランスは別部品。|
+|変換 [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|[Findchips](https://www.findchips.com/search/AD1938)|入力4・出力8と同期機能をまとめたチップ。A/Dの本数÷4 とD/Aの本数÷8 の大きい方を切り上げる。192 kHz、24 ビットの比較例。|
 |ライン出力 [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|[Findchips](https://www.findchips.com/search/ADA4075-2)|出力1本の正負の信号に2回路入りオペアンプ1個を仮定。|
-|ヘッドホン出力 [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|[Findchips](https://www.findchips.com/search/SSM6322)|ステレオ1系統に1個。|
+|ヘッドホン出力 [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|[Findchips](https://www.findchips.com/search/SSM6322)|ステレオのヘッドホンアンプ1系統に1個。|
 |音声処理 [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|未確認。計算例のみ|`Separate DSP` が `Yes` のときだけ比較用 DSP を1個算入。|
 
 ADAU1452 は Findchips のメーカー直販欄に2種類しかなく、どちらも $10.30 だった。ほかの型番を確認できず、最安の単価は不明。以下の4機種の計算例に限り、DSP の従来値 $9.08 を残した。今回の製品ページでは専用 DSP と筐体費を計上していない。

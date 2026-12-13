@@ -24,6 +24,8 @@ Prices come from `data/audio_interfaces.xlsx`. Product links give specifications
 
 Conversion counts are design assumptions. Connector counts alone cannot establish internal converter topology. The ISA C8X headphone DAC count is unresolved. Either 12 or 16 output channels would fit two reference codecs below. The test fixture uses explicit independent routing for the 16-output example.
 
+[Hardware Stages](hardware-columns.md#hardware-stages) separates mic preamp channels, analogue input stages, A/D and D/A channels, driven line channels and stereo headphone amps. Multiply each by its applicable rate. Conversion uses `ceil(max(adc / 4, dac / 8))` comparison parts. For example, mixing twelve inputs to stereo before conversion retains twelve input allowances and uses two A/D channels. A click output can require D/A without a line driver charge. Without explicit stages the original simple path rules apply.
+
 ## Result categories and supporting evidence
 
 Jack type, resistor count, board layers and aluminium finish belong in the underlying cost lines. The pie uses common functions.
@@ -53,10 +55,10 @@ We used the lowest USD unit price at the exact 1,000 tier among matching variant
 
 |Function and reference part|Rate|Price source|Quantity assumption|
 |---|---:|---|---|
-|Input [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|[Findchips](https://www.findchips.com/search/SSM2019)|One per microphone path. A transformer is separate.|
-|Conversion [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|[Findchips](https://www.findchips.com/search/AD1938)|Four ADCs, eight DACs and clock circuitry in one package. Round up the larger of input count / 4 and playback count / 8. A 192 kHz, 24-bit example.|
+|Input [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|[Findchips](https://www.findchips.com/search/SSM2019)|One per comparable microphone preamp channel. A transformer is separate.|
+|Conversion [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|[Findchips](https://www.findchips.com/search/AD1938)|Four ADCs, eight DACs and clock circuitry in one package. Round up the larger of A/D channel count / 4 and D/A channel count / 8. A 192 kHz, 24-bit example.|
 |Line output [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|[Findchips](https://www.findchips.com/search/ADA4075-2)|One dual op amp for the positive and negative legs of each line output.|
-|Headphones [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|[Findchips](https://www.findchips.com/search/SSM6322)|One per stereo headphone path.|
+|Headphones [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|[Findchips](https://www.findchips.com/search/SSM6322)|One per stereo headphone amplifier.|
 |Processing [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|Unverified, example only|One reference DSP only when `Separate DSP` is `Yes`.|
 
 Findchips listed only two ADAU1452 variants at $10.30. Other variants were missing, so the minimum remains unknown. The four examples below retain the previous $9.08 DSP rate for illustration. Published estimates use neither a separate DSP nor an enclosure charge.

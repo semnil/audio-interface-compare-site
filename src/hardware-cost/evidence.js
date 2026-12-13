@@ -1,3 +1,4 @@
+import { roles, stageCounts, validStageField } from "./stages.js";
 import { groups } from "./model.js";
 
 const headers = {
@@ -10,7 +11,7 @@ const headers = {
   "Hardware IO": [
     "Brand", "Model", "Path ID", "Interface", "Domain",
     "Sockets", "Input Channels", "Output Channels", "Routing", "Shared With",
-    "Mic Gain (dB)",
+    "Mic Gain (dB)", "Socket Group", "Role",
   ],
   "Hardware Parts": [
     "Brand", "Model", "Part ID", "Function", "Kind",
@@ -22,12 +23,17 @@ const headers = {
     "Checked On", "Section", "Note EN", "Note JA",
   ],
   "Hardware Assumptions": ["Brand", "Model", "Assumption", "Value", "Reason EN", "Reason JA"],
+  "Hardware Stages": ["Brand", "Model", "Stage ID", "Kind", "Quantity", "Path IDs"],
 };
 
 export const displayTypes = ["Light rings", "Light rings and meter", "Meters", "Touchscreen", "LCD", "OLED", "TFT", "None", "Other"];
 
-export function validValue(name, value) {
+export function validValue(name, value, sheet) {
+  if (sheet === "Hardware Stages" && ["Kind", "Quantity", "Path IDs"].includes(name))
+    return validStageField(name, value);
+  if (name === "Socket Group") return typeof value === "string" && /^[a-z0-9-]+$/.test(value);
   const choices = {
+    Role: roles,
     "Display Type": displayTypes,
     Function: Object.keys(groups),
     Domain: ["Analog", "USB", "Digital", "Media", "Video", "Power", "Clock"],
@@ -60,9 +66,9 @@ function records(wb, name) {
     const record = Object.fromEntries(columns.map((key, i) => [key, row.getCell(i + 1).value]));
     if (!record.Brand || !record.Model || row.actualCellCount > columns.length)
       throw new Error("Invalid record in " + name + " row " + index + " for " + record.Brand + " " + record.Model);
-    if (["Hardware", "Hardware IO", "Hardware Parts"].includes(name)) {
+    if (["Hardware", "Hardware IO", "Hardware Parts", "Hardware Stages"].includes(name)) {
       for (const field of columns) {
-        if (record[field] != null && !validValue(field, record[field]))
+        if (record[field] != null && !validValue(field, record[field], name))
           throw new Error("Invalid " + field + " for " + record.Brand + " " + record.Model);
       }
     }
@@ -92,10 +98,12 @@ function validatePaths(paths, slug) {
 }
 
 // Citation numbers are local to one page. Reordering worksheet rows cannot change their targets.
-function citations({ product, paths, parts, evidence }, sanitizeUrl) {
+function citations({ product, paths, parts, stages, evidence }, sanitizeUrl) {
   const targets = new Map([["device", headers.Hardware]]);
   for (const id of paths.keys()) targets.set("io:" + id, headers["Hardware IO"]);
   for (const id of parts.keys()) targets.set("part:" + id, headers["Hardware Parts"]);
+  for (const id of stages.keys()) targets.set("stage:" + id, ["Quantity"]);
+  const stageRefs = { input: new Set(), output: new Set() };
   const sources = [], facts = {}, dates = new Set(), seen = new Set(), supported = new Set();
   const conversion = new Set(), dimensions = new Set();
   let finish;
@@ -123,6 +131,11 @@ function citations({ product, paths, parts, evidence }, sanitizeUrl) {
     if (record === "device" && field === "Case Finish" && en && ja) finish = [ref, en, ja];
     if (record.startsWith("io:") && ["Analog", "Clock"].includes(paths.get(record.slice(3)).Domain))
       conversion.add(ref);
+    if (record.startsWith("stage:")) {
+      const { Kind: kind, Quantity: qty } = stages.get(record.slice(6));
+      if (qty && ["adc", "dac"].includes(kind)) conversion.add(ref);
+      else if (qty) stageRefs[["mic", "inputStages"].includes(kind) ? "input" : "output"].add(ref);
+    }
     if (group) {
       const note = facts[group] ??= [[], en, ja];
       if (!en || !ja || note[1] !== en || note[2] !== ja) throw new Error("Conflicting notes for " + product.slug + " " + group);
@@ -141,6 +154,9 @@ function citations({ product, paths, parts, evidence }, sanitizeUrl) {
     if (path.Domain === "Video") required.push("video");
   }
   if (!dimensions.size || required.some(key => !facts[key])) throw new Error("Missing reference for " + product.slug);
+  for (const [group, refs] of Object.entries(stageRefs)) {
+    if (refs.size) facts[group][0] = [...new Set([...facts[group][0], ...refs])];
+  }
   return { sources, facts, finish, dimensions: [...dimensions], conversion: [...conversion], checked: [...dates].sort().join(", ") };
 }
 
@@ -176,6 +192,7 @@ function assumptionsFor(rows, slug) {
 function estimateInputs(entry, sanitizeUrl) {
   const { hardware, paths, parts, product: { slug, model } } = entry;
   validatePaths(paths, slug);
+  const counts = stageCounts(paths, entry.stages, slug);
   const refs = citations(entry, sanitizeUrl);
   const io = [...paths.values()];
   const sum = (rows, key = "Sockets") => rows.reduce((total, row) => total + row[key], 0);
@@ -184,11 +201,18 @@ function estimateInputs(entry, sanitizeUrl) {
   const inputs = analog.filter(p => p["Input Channels"] > 0);
   // Insert send/return sockets are already counted on the input side.
   const outputs = analog.filter(p => !p["Input Channels"] && p["Output Channels"] > 0);
-  const capture = inputs.filter(p => !p["Shared With"]);
-  const phones = outputs.filter(p => p.Interface === "Headphones" && p.Routing !== "Exclusive");
-  const lines = outputs.filter(p => p.Interface !== "Headphones" && !p["Shared With"]);
-  const line = sum(lines, "Output Channels");
-  const separate = phones.filter(p => p.Routing === "Independent");
+  function simpleCounts() {
+    const capture = inputs.filter(p => !p["Shared With"]);
+    const phones = outputs.filter(p => p.Interface === "Headphones" && p.Routing !== "Exclusive");
+    const lines = outputs.filter(p => p.Interface !== "Headphones" && !p["Shared With"]);
+    const lineDrivers = sum(lines, "Output Channels");
+    const adc = sum(capture, "Input Channels");
+    return {
+      mic: sum(capture.filter(p => ["Combo", "XLR"].includes(p.Interface)), "Input Channels"),
+      inputStages: adc, adc, lineDrivers, headphoneAmps: sum(phones, "Output Channels") / 2,
+      dac: lineDrivers + sum(phones.filter(p => p.Routing === "Independent"), "Output Channels"),
+    };
+  }
   const transformers = [...parts.values()].filter(p => p.Function === "input" && p["Part Number"] === "LL1538");
   if (transformers.some(p => !Number.isSafeInteger(p.Quantity) || p.Quantity < 1))
     throw new Error("Invalid transformer quantity for " + slug);
@@ -212,10 +236,9 @@ function estimateInputs(entry, sanitizeUrl) {
     slug, short: model, ...refs, size, panel, supply, enclosure, assumptions, dsp: dsp?.value === "Yes",
     phantom: /^yes\b/i.test(entry.product.phantom?.trim()),
     card: io.some(p => p.Domain === "Media" && /^(?:micro)?SD(?:HC|XC)?\b/i.test(p.Interface)),
-    mic: sum(capture.filter(p => ["Combo", "XLR"].includes(p.Interface)), "Input Channels"),
-    hp: sum(phones, "Output Channels") / 2, line,
-    capture: sum(capture, "Input Channels"), playback: line + sum(separate, "Output Channels"),
+    ...(counts ?? simpleCounts()),
     inputSockets: sum(inputs), outputSockets: sum(outputs),
+    specialOutputs: outputs.some(p => ["Send", "Phone Send", "Click", "Other Out"].includes(p.Role)),
     usb: sockets("USB"), extraDigital: sockets("Digital"), clockPorts: sockets("Clock"),
     transformers: sum(transformers, "Quantity"),
   };
@@ -229,9 +252,9 @@ export function readHardware(wb, products, sanitizeUrl) {
     const id = key(hardware.Brand, hardware.Model);
     const product = catalog.get(id);
     if (!product || entries.has(id)) throw new Error("Ambiguous or missing hardware product " + id);
-    entries.set(id, { hardware, product, paths: new Map(), parts: new Map(), evidence: [], assumptions: [] });
+    entries.set(id, { hardware, product, paths: new Map(), parts: new Map(), stages: new Map(), evidence: [], assumptions: [] });
   }
-  for (const name of ["Hardware IO", "Hardware Parts", "Hardware Evidence", "Hardware Assumptions"]) {
+  for (const name of Object.keys(headers).slice(1)) {
     for (const row of records(wb, name)) {
       const entry = entries.get(key(row.Brand, row.Model));
       if (!entry) throw new Error("Unknown hardware product in " + name + " " + row.Model);
@@ -243,9 +266,8 @@ export function readHardware(wb, products, sanitizeUrl) {
         entry.assumptions.push(row);
         continue;
       }
-      const isPath = name === "Hardware IO";
-      const id = row[isPath ? "Path ID" : "Part ID"];
-      const target = isPath ? entry.paths : entry.parts;
+      const id = row[headers[name][2]];
+      const target = { "Hardware IO": entry.paths, "Hardware Parts": entry.parts, "Hardware Stages": entry.stages }[name];
       if (typeof id !== "string" || !/^[a-z0-9-]+$/.test(id) || target.has(id)) throw new Error("Invalid or duplicate ID in " + name + " " + entry.product.slug + " " + id);
       target.set(id, row);
     }

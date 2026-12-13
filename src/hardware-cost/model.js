@@ -54,17 +54,18 @@ export function items(d) {
     add(group, qty, rate, label, part, source);
   }
   chip("input", d.mic, "SSM2019");
-  chip("conversion", Math.ceil(Math.max(d.capture / 4, d.playback / 8)), "AD1938");
-  chip("output", d.line, "ADA4075-2");
-  chip("output", d.hp, "SSM6322");
+  chip("conversion", Math.ceil(Math.max(d.adc / 4, d.dac / 8)), "AD1938");
+  chip("output", d.lineDrivers, "ADA4075-2");
+  chip("output", d.headphoneAmps, "SSM6322");
   if (d.dsp) chip("mix", 1, "ADAU1452");
 
   // Round-number examples for exploring sensitivity only. All can be edited.
   add("input", d.inputSockets, 100, ["Analogue input & insert sockets", "入力と外部機器の送受信端子"]);
-  add("input", d.capture, 150, ["Switching, input buffers and passives per input", "入力ごとの切替・信号を受ける回路・抵抗など"]);
+  add("input", d.inputStages, 150, ["Switching, input buffers and passives per input", "入力ごとの切替・信号を受ける回路・抵抗など"]);
   if (d.transformers) add("input", d.transformers, 4000, ["LL1538 transformer", "LL1538 トランス"]);
   if (d.clockPorts) add("conversion", d.clockPorts, 150, ["Word clock BNC socket", "機器間の同期用 BNC 端子"]);
-  add("output", d.outputSockets, 100, ["Line and headphone sockets", "ラインとヘッドホンの端子"]);
+  add("output", d.outputSockets, 100, d.specialOutputs ? ["Analogue output sockets", "アナログ出力端子"] :
+    ["Line and headphone sockets", "ラインとヘッドホンの端子"]);
   if (d.usb) add("digital", 1, 600, ["USB audio controller", "USB 音声の転送を担う制御回路"]);
   add("digital", d.usb, 100, ["Data port and signal protection", "通信用端子と信号線の保護回路"]);
   if (d.extraDigital) add("digital", d.extraDigital, 150, ["Other data ports and interface circuits", "その他のデジタル端子と接続回路"]);
