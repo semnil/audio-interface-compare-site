@@ -35,6 +35,12 @@
 - **決定** (2026-12-09): データ全体の更新の依頼では update-data スキルを回す。新製品と販売終了の製品を見つけ、足した機種だけを照合し、全機種の Measurement Reports のリンクを集め、そのサイクルで載せる・消す・直す・書き込むものを操作者に 1 回だけ聞く。答えの後に反映して pull request を作り、Codex のレビューが閉じたらマージする。操作者の依頼が、そのサイクルの pull request をマージする指示になる ([#106](https://github.com/semnil/audio-interface-compare-site/pull/106))。
 - **退けた案**: 載せる・消す・直すをスキルに書いた基準で決めて何も聞かない案 (誰も見ていない行がマージされて公開される)。根拠の強い物は聞かずに反映し、迷う物だけを聞く案。
 
+## 道具はブックの第 1 シートだけを書く
+
+- **決定** (2026-12-13、[#118](https://github.com/semnil/audio-interface-compare-site/pull/118)): `data/audio_interfaces.xlsx` を書く 4 つの道具 (`tools/verify/apply-corrections.js`・`tools/update-xlsx.js`・`tools/apply-product-changes.js`・`tools/add-rca-columns.js`) は、`tools/write-first-sheet.js` を通して書く。変わるのは第 1 シートの部品と、新しい文字列を書いたときの共有文字列表だけで、ほかの部品はバイトを保つ。どのセルも使わなくなった文字列は、共有文字列表に残す。ファイル自身の表で表せない書き込みは、書かずに止まる。
+- **背景**: exceljs の `writeFile` は、ブックのすべての部品を書き直していた。[#117](https://github.com/semnil/audio-interface-compare-site/pull/117) のファイルでは、17 の部品のうち 12 を変え、5 つのハードウェアのシートの文字列を共有文字列表へ移す (2,060 → 4,355 項目)。#117 は、`--apply` で書いた第 1 シートを別のスクリプトで main のファイルへ入れて、差分を第 1 シートに留めた。そのあと操作者が 4 つの道具を直すと決めた。
+- **退けた案**: exceljs にブック全体を書かせる案 (データを変えるたびに、ハードウェアのシート・書式の表・共有文字列表が書き直される)。exceljs が使う `jszip` をこのプロジェクトの依存に足す案 (AGENTS.md は依存を exceljs と @napi-rs/canvas に限っている)。どのセルも使わない文字列を共有文字列表から消す案 (後ろの文字列の番号が詰まり、第 2 シートまで書き直すことになる)。
+
 ## カタログ監査での行ごとの決定
 
 数え方の規則は、verify-products スキルの「Cell format conventions」にある。個々の行についての決定と、その根拠の公式の資料は、行を変えた pull request にある。
