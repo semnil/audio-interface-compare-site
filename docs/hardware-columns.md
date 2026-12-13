@@ -106,11 +106,13 @@ One row per source and target. Examples of `Record` are `device`, `io:hp1` and `
 |D|`Field`|text|Exact column label, or * for the row|
 |E|`Source URL`|URL|Official source with the full hyperlink target|
 |F|`Checked On`|date|Source check date in year-month-day order|
-|G|`Section`|text|Section or page locator|
+|G|`Section`|text|Heading as printed in the source. Include the page number for PDFs.|
 |H|`Note EN`|text|English explanation of conditions or sharing|
 |I|`Note JA`|text|Japanese explanation of the same conditions|
 
-Use `device` with section `Specifications` for the dimensions. Use field `Case Finish` for a documented finish. A record such as `function:input` supplies the bilingual explanation shown under a function. Use `*` for the field and repeat the same explanation for each supporting URL. The build numbers the sources separately on each product page.
+Use `Record` = `device` with `Field` = `*` for the three dimensions together. Name the field for other device observations. The heading in `Section` locates the evidence independently of the link label shown on the product page. For example, the Mackie dimensions appear under `p. 8 — Physical Properties (Product)`. Never generate a heading from a path ID or a column label. Merge rows only when the full evidence key matches. Keep distinct headings when a socket and its routing are documented separately.
+
+Use field `Case Finish` for a documented finish. A record such as `function:input` supplies the bilingual explanation shown under a function. Use `*` for the field and repeat the same explanation for each supporting URL. The build numbers the sources separately on each product page.
 
 ## Hardware Assumptions
 

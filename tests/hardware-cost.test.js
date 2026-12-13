@@ -65,6 +65,35 @@ test("all five hardware sheets supply the calculation and the bilingual notes", 
   });
 });
 
+test("dimension citations follow the device evidence even when the source uses another heading", () => {
+  const model = row => row[2] === solo.short && row[3] === "device";
+  const reread = () => read().find(d => d.slug === solo.slug);
+  withCell("Hardware Evidence", model, "Section", "p. 8 — Physical Properties (Product)", () => {
+    const device = reread();
+    assert.deepEqual(device.dimensions.map(ref => device.sources[ref - 1][1]), ["https://example.org/device"]);
+  });
+  withCell("Hardware Evidence", model, "Field", "Power Source", () => {
+    assert.throws(read, /Missing reference for focusrite-scarlett-solo-4th-gen/);
+  });
+});
+
+test("workbook citations carry source locations and page numbers for PDFs", () => {
+  actual.getWorksheet("Hardware Evidence").eachRow((row, number) => {
+    if (number === 1) return;
+    const [, brand, model, record, , link, , section] = row.values;
+    const label = [brand, model, record, number].join(" ");
+    if (record.startsWith("io:")) {
+      for (const prefix of ["Connections / ", "Routing / "]) {
+        assert.notEqual(section, prefix + record.slice(3), label);
+      }
+      assert.notEqual(section, "Mic gain", label);
+    }
+    if (/\.pdf$/i.test(new URL(link.hyperlink ?? link).pathname)) {
+      assert.match(section, /\bp{1,2}\.\s*\d+\b.*\p{L}/u, label);
+    }
+  });
+});
+
 test("adapter charges require evidence that the adapter is supplied", () => {
   const power = device => items(read().find(d => d.slug === device.slug)).find(line => line.group === "power");
   assert.equal(power(four).cents, 500);

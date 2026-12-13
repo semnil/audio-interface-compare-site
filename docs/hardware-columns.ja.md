@@ -106,11 +106,13 @@ ISA C8X の LL1538 は2個。比較用のマイクプリアンプや変換チッ
 |D|`Field`|text|対象の列名。行全体は *|
 |E|`Source URL`|URL|公式資料。リンク先に完全な URL を保存|
 |F|`Checked On`|date|資料を確認した日。年、月、日の順|
-|G|`Section`|text|資料内の見出しやページ番号|
+|G|`Section`|text|資料にある見出しを原文で記録。PDF はページ番号も記録。|
 |H|`Note EN`|text|仕様の条件や共用の説明を英語で記録|
 |I|`Note JA`|text|同じ内容を日本語で記録|
 
-寸法の資料は `Record` を `device`、`Section` を `Specifications` にする。表面処理の資料は `Field` を `Case Finish` にする。`function:input` のように機能を指定した行は、製品ページで各項目を開いたときの説明に使う。`Field` は `*` とし、複数の資料を使う場合は同じ日英の説明を各行に入れる。資料番号は製品ごとに振る。
+幅・高さ・奥行きの根拠は `Record` を `device`、`Field` を `*` にする。本体のほかの項目は `Field` に列名を指定する。`Section` には製品ページのリンク名と分けて、資料内の掲載位置を記録する。たとえば Mackie の寸法は `p. 8 — Physical Properties (Product)` に載っている。経路名や列名から見出しを作らない。重複判定に使う項目がすべて同じ行だけをまとめる。端子の仕様と信号経路が別の箇所にある場合は両方残す。
+
+表面処理の資料は `Field` を `Case Finish` にする。`function:input` のように機能を指定した行は、製品ページで各項目を開いたときの説明に使う。`Field` は `*` とし、複数の資料を使う場合は同じ日英の説明を各行に入れる。資料番号は製品ごとに振る。
 
 ## Hardware Assumptions
 
