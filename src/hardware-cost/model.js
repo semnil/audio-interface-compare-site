@@ -15,7 +15,7 @@ export const groups = {
 };
 
 // The date applies only to rates checked in this run. See discover-products step 4c.
-export const referencePricesCheckedOn = "2026-12-13";
+export const referencePricesCheckedOn = "2026-12-14";
 
 // US cents per piece, price source, English and Japanese labels.
 const references = {
