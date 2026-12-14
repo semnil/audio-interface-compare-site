@@ -582,3 +582,54 @@ test("an invalid draft preserves the last accepted rate across mode changes unti
   assert.equal(rate.value, "1.50");
   assert.equal(ids.total.textContent, "$9.89");
 });
+
+test("the optional Length column has a positive decimal rule", () => {
+  const sheet = actual.getWorksheet("Hardware");
+  assert.equal(sheet.getCell("T1").value, "Length (mm)");
+  const rule = sheet.getCell("T2").dataValidation;
+  assert.equal(rule.type, "decimal");
+  assert.equal(rule.operator, "greaterThan");
+  assert.deepEqual(rule.formulae, [0]);
+  assert.ok(rule.allowBlank);
+  assert.deepEqual(sheet.getCell("T500").dataValidation, rule);
+});
+
+test("length preserves the published pair and prices without assigning a front edge", () => {
+  const book = hardwareFixture(catalog);
+  const row = book.getWorksheet("Hardware").getRow(2);
+  const product = catalog.find(p => p.slug === solo.slug);
+  const readFirst = () => readHardware(book, catalog, sanitizeUrl)[0];
+  const before = readFirst();
+  assert.equal(before.slug, solo.slug);
+  const [width, height, depth] = before.size;
+  const costs = d => [false, true].map(mode => calculate(items(d), mode, enclosureCost(d)));
+  const expected = costs(before);
+  for (const [c, e, length, en, ja] of [
+    [depth, null, width, "Length 143\u00a0mm, width 96\u00a0mm", "長さ 143\u00a0mm、幅 96\u00a0mm"],
+    [null, width, depth, "Length 96\u00a0mm, depth 143\u00a0mm", "長さ 96\u00a0mm、奥行き 143\u00a0mm"],
+  ]) {
+    row.getCell("C").value = c;
+    row.getCell("E").value = e;
+    row.getCell("T").value = length;
+    const device = readFirst();
+    assert.deepEqual(areas(device.size), areas(before.size));
+    assert.deepEqual(costs(device), expected);
+    assert.deepEqual(device.dimensions, before.dimensions);
+    for (const [lang, label] of [["en", en], ["ja", ja]]) {
+      const output = page(device, product, lang);
+      assert.ok(output.includes(label));
+      assert.ok(output.includes(lang === "en" ? "height 46.5\u00a0mm" : "高さ 46.5\u00a0mm"));
+      assert.doesNotMatch(output, /Width × height × depth|幅 × 高さ × 奥行き/);
+      assert.match(output, /137\.28 cm²/);
+    }
+  }
+  for (const [c, d, e, t] of [
+    [width, height, depth, width], [width, null, null, depth], [null, height, null, depth],
+    [null, height, depth, 0], [null, height, depth, -1], [width, height, null, "96"],
+    [width, height, null, null],
+  ]) {
+    for (const [i, value] of [c, d, e].entries()) row.getCell(i + 3).value = value;
+    row.getCell("T").value = t;
+    assert.throws(readFirst, /dimensions|Length/);
+  }
+});

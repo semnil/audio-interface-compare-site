@@ -36,9 +36,11 @@ export function enclosureCost(d, rates = d.enclosure) {
   return Math.round(areas(d.size).shell * centsPerCm2) + Math.round(toolingUSD * 100 / units);
 }
 
-export function areas([w, h, d]) {
-  if (![w,h,d].every(v => Number.isFinite(v) && v > 0)) throw new RangeError("Invalid enclosure dimensions");
-  return { face: w * d / 100, shell: 2 * (w * h + h * d + w * d) / 100 };
+export function areas([sideA, height, sideB]) {
+  if (![sideA, height, sideB].every(v => Number.isFinite(v) && v > 0))
+    throw new RangeError("Invalid enclosure dimensions");
+  const base = sideA * sideB;
+  return { face: base / 100, shell: 2 * (sideA * height + height * sideB + base) / 100 };
 }
 
 export function items(d) {

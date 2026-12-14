@@ -8,7 +8,7 @@
 
 ### 追加項目の収集と検査
 
-`node tools/hardware.js targets` で現在の製品一覧と対象項目を取得する。[収集の手順](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request)と[検証の手順](../.claude/skills/verify-products/SKILL.md#hardware-only-verification)に沿って作業する。`node tools/hardware.js check work/hardware/batch.json` は機種の漏れ、値の型、資料の記録、値の食い違い、共用経路の参照を調べる。どちらも台帳を変更しない。機種の漏れ、値の食い違い、回路の数量の不足や不整合 (`unresolvedStages`) があれば終了コードは0以外になる。検査に通った場合でも、取得拒否や未確認の値を別に確認する。
+`node tools/hardware.js targets` で現在の製品一覧と対象項目を取得する。[収集の手順](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request)と[検証の手順](../.claude/skills/verify-products/SKILL.md#hardware-only-verification)に沿って作業する。`node tools/hardware.js check work/hardware/batch.json` は機種の漏れ、値の型、資料の記録、値の食い違い、長さを使う寸法の組み合わせ、共用経路の参照を調べる。どちらも台帳を変更しない。機種の漏れ、値の食い違い、回路の数量の不足や不整合 (`unresolvedStages`) があれば終了コードは0以外になる。長さを使う場合は、寸法の組み合わせが正しくないときや、3辺を同じ出典の同じ箇所で確認できないときも、終了コードは0以外になる (`unresolvedDimensions`)。検査に通った場合でも、取得拒否や未確認の値を別に確認する。
 
 `data/audio_interfaces.xlsx` の先頭の `Audio Interfaces` と2枚目の `Category Summary` はそのままにし、末尾に次の6シートを置く。既存の45列と末尾の `Measurement Reports` を維持する。製品比較、測定レポートの更新、仕様の自動照合で使う値と、試算のために集める詳しい根拠を分ける。
 
@@ -27,9 +27,9 @@
 |---|---|---|---|
 |A|`Brand`|text|台帳のブランド表記|
 |B|`Model`|text|世代を含む台帳のモデル名|
-|C|`Width (mm)`|decimal > 0|筐体の幅|
+|C|`Width (mm)`|decimal > 0|資料に幅がある場合の筐体の幅|
 |D|`Height (mm)`|decimal > 0|筐体の高さ|
-|E|`Depth (mm)`|decimal > 0|筐体の奥行き|
+|E|`Depth (mm)`|decimal > 0|資料に奥行きがある場合の筐体の奥行き|
 |F|`Case Material`|text|本体の材質。パネルだけの材質と区別|
 |G|`Case Finish`|text|表面処理。例は Anodised|
 |H|`Case Process`|text|確認した加工法。材質だけから決めない|
@@ -44,6 +44,11 @@
 |Q|`Encoders`|integer ≥ 0|回転エンコーダー数|
 |R|`Knobs`|integer ≥ 0|エンコーダー以外のつまみ数|
 |S|`Buttons`|integer ≥ 0|押しボタンの数|
+|T|`Length (mm)`|decimal > 0|正面がどちらの辺か不明で、資料に長さとある場合の値|
+
+D に高さを記入し、底面の2辺を記入する。幅と奥行きなら C と E を使い、T は空欄にする。高さが明記され、残る2辺が「長さと幅」または「長さと奥行き」なら、T と C または T と E を使う。使わない欄は空欄にする。資料にある呼び名を保ち、長さの二重記入や、最短の辺を高さとする推測はしない。
+
+長さを使うときは同じ機種、同じ設置条件の仕様1か所で、3つの値と単位を確認する。その箇所を寸法の出典1件にまとめる。数値が食い違う場合、各辺の名前がない場合、箱の寸法や金具の有無が混じる場合は調査記録に残し、登録を見送る。
 
 ## Hardware IO
 
@@ -136,7 +141,7 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 |H|`Note EN`|text|仕様の条件や共用の説明を英語で記録|
 |I|`Note JA`|text|同じ内容を日本語で記録|
 
-幅・高さ・奥行きの根拠は `Record` を `device`、`Field` を `*` にする。本体のほかの項目は `Field` に列名を指定する。`Section` には製品ページのリンク名と分けて、資料内の掲載位置を記録する。たとえば Mackie の寸法は `p. 8 — Physical Properties (Product)` に載っている。経路名や列名から見出しを作らない。重複判定に使う項目がすべて同じ行だけをまとめる。端子の仕様と信号経路が別の箇所にある場合は両方残す。
+本体寸法3つの根拠は `Record` を `device`、`Field` を `*` にする。本体のほかの項目は `Field` に列名を指定する。`Section` には製品ページのリンク名と分けて、資料内の掲載位置を記録する。たとえば Mackie の寸法は `p. 8 — Physical Properties (Product)` に載っている。経路名や列名から見出しを作らない。重複判定に使う項目がすべて同じ行だけをまとめる。端子の仕様と信号経路が別の箇所にある場合は両方残す。
 
 表面処理の資料は `Field` を `Case Finish` にする。`function:input` のように機能を指定した行は、製品ページで各項目を開いたときの説明に使う。`Field` は `*` とし、複数の資料を使う場合は同じ日英の説明を各行に入れる。資料番号は製品ごとに振る。
 

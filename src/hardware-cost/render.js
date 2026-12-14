@@ -39,13 +39,24 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
     );
     return `<div class="assumptions"><b>${t("Enclosure assumptions set by this site", "このサイトで設定した筐体費の仮定")}</b><ul>${rows.join("")}</ul>${formula}</div>`;
   }
-  const size = d.size.join(" × ") + " mm";
+  function sizeDescription() {
+    if (!d.lengthWith) {
+      const size = d.size.join(" × ") + " mm";
+      return [d.dimensions, `Width × height × depth: ${size}.`, `幅 × 高さ × 奥行きは ${size}。`];
+    }
+    const [length, height, side] = d.size;
+    const mm = value => `${value}\u00a0mm`;
+    const label = d.lengthWith === "width" ? "幅" : "奥行き";
+    return [d.dimensions,
+      `Length ${mm(length)}, ${d.lengthWith} ${mm(side)}, height ${mm(height)}. The source does not identify the front edge.`,
+      `長さ ${mm(length)}、${label} ${mm(side)}、高さ ${mm(height)}。どちらの辺が正面かは不明です。`];
+  }
   const fact = ([refs, en, jp]) => esc(t(en, jp)) + " " + [refs].flat().map(i => {
     if (!d.sources[i - 1]) throw new Error("Missing reference for " + d.slug);
     return `<a class="cite" href="#ref-${i}" aria-label="${t("Product source", "製品仕様の資料")} ${i}">[${i}]</a>`;
   }).join(" ");
   const observation = key => {
-    if (key === "enclosure") return fact([d.dimensions, `Width × height × depth: ${size}.`, `幅 × 高さ × 奥行きは ${size}。`]) +
+    if (key === "enclosure") return fact(sizeDescription()) +
       (d.finish ? " " + fact(d.finish) : "");
     if (key === "wiring") return fact([d.dimensions, `The footprint is ${number(face)} cm². Board area and layer count are unknown.`,
       `底面積は ${number(face)} cm²。基板の面積と層数は不明。`]);
