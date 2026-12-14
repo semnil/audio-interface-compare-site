@@ -26,6 +26,10 @@ Conversion counts are design assumptions. Connector counts alone cannot establis
 
 [Hardware Stages](hardware-columns.md#hardware-stages) separates mic preamp channels, analogue input stages, A/D and D/A channels, driven line channels and stereo headphone amps. Multiply each by its applicable rate. Conversion uses `ceil(max(adc / 4, dac / 8))` comparison parts. For example, mixing twelve inputs to stereo before conversion retains twelve input allowances and uses two A/D channels. A click output can require D/A without a line driver charge. Without explicit stages the original simple path rules apply.
 
+When only converter sharing is unresolved, sum the lower bounds for A/D and D/A separately, then repeat with the upper bounds. Exact rows contribute to both sums. The formula never decreases as either count grows. If both calculations give the same chip count, all intermediate counts give it too. Show the range in the estimate. If either bound lacks evidence, the result changes, or another cost quantity remains unknown, withhold the estimate.
+
+For example, two main outputs and one stereo headphone amplifier can use two D/A channels when sharing or four with separate conversion. With four A/D channels, both cases require one comparison chip. The headphone amplifier still counts once. This range describes the model. The installed part count is unknown.
+
 ## Result categories and supporting evidence
 
 Jack type, resistor count, board layers and aluminium finish belong in the underlying cost lines. The pie uses common functions.

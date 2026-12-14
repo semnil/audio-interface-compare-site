@@ -65,8 +65,8 @@
 |F|`Sockets`|integer ≥ 0|物理端子の数。兼用端子は1回だけ計上|
 |G|`Input Channels`|integer ≥ 0|入力信号数。録音機能は最大録音トラック数|
 |H|`Output Channels`|integer ≥ 0|出力信号数。再生機能は最大再生トラック数|
-|I|`Routing`|enum|Independent / Shared / Parallel / Switched / Exclusive|
-|J|`Shared With`|text|共用元の Path ID。独立の場合は空欄|
+|I|`Routing`|enum|Independent / Shared / Parallel / Switched / Exclusive / Possible|
+|J|`Shared With`|text|共用元または共用の可能性がある相手の Path ID。独立の場合は空欄|
 |K|`Mic Gain (dB)`|decimal ≥ 0|同じ仕様の入力群のゲイン幅|
 |L|`Socket Group`|text|同じ物理端子群を示す機種内の識別子|
 |M|`Role`|enum|アナログ経路の役割。選択肢は Hardware Stages を参照|
@@ -104,10 +104,13 @@ ISA C8X の LL1538 は2個。比較用のマイクプリアンプや変換チッ
 |B|`Model`|text|世代を含む機種名|
 |C|`Stage ID`|text|機種内で一意の回路群名|
 |D|`Kind`|enum|mic / inputStages / adc / dac / lineDrivers / headphoneAmps|
-|E|`Quantity`|integer ≥ 0|チャンネル数。headphoneAmps はステレオの組数|
+|E|`Quantity`|integer ≥ 0|チャンネル数。headphoneAmps はステレオの組数。幅を持たせる場合は下限|
 |F|`Path IDs`|text|正の数量には経路名を重複なくカンマ区切りで記入。0なら空欄|
+|G|`Maximum Quantity`|integer > Quantity|adc または dac の上限。数が確定していれば空欄|
 
-6種類をすべて記録する。非該当を確認できた種類だけ根拠付きで0を1行に記録する。不明な場合は調査中として残す。複数の経路が共用する回路は1回だけ数える。同じD/A変換回路から別の駆動回路につながるときは、駆動回路ごとに別の識別子を付ける。根拠は `stage:<id>`、`Field` は `*` または `Quantity` とし、回路・数量・該当経路を確かめる。USBの録音数から変換数を推定しない。
+公式資料で変換数の下限と上限に根拠があり、[計算式](hardware-cost.ja.md)で比較用チップの個数が変わらないときだけ、両方の値を正の整数で残す。変換回路を共用する可能性がある場合は、`Routing` を `Possible` とし、`Shared With` に相手の経路名を記入する。上限のある変換回路の行に両方の経路名を記入する。端子やアナログ回路は別に数える。
+
+6種類をすべて記録する。非該当を確認できた種類だけ根拠付きで0を1行に記録する。不明な場合は調査中として残す。複数の経路が共用する回路は1回だけ数える。同じD/A変換回路から別の駆動回路につながるときは、駆動回路ごとに別の識別子を付ける。根拠は `stage:<id>`、`Field` は `*` または `Quantity` とし、回路・数量・該当経路を確かめる。範囲を示すときは `*` で両端をまとめて裏付けるか、`Quantity` と `Maximum Quantity` にそれぞれ根拠を付ける。USBの録音数から変換数を推定しない。
 
 Analog の全行だけに Role を記入する。無線受信部からA/Dへの信号など、機器内部のアナログ経路を確認できるときは Internal In または Internal Out を使う。この2種類は端子数を0、Socket Group を空欄にする。それ以外のアナログ経路は Socket Group が必須。同じ端子群の代表行だけに物理端子数を置き、ほかは0にする。電話なら Line In と Phone Send の2行に分ける。信号の共用は端子の共用と分けて Routing と Shared With に記録する。
 

@@ -7,6 +7,7 @@ export const roles = [...inputRoles, ...outputRoles, "Insert"];
 export function validStageField(field, value) {
   if (field === "Kind") return stageKinds.includes(value);
   if (field === "Quantity") return Number.isSafeInteger(value) && value >= 0;
+  if (field === "Maximum Quantity") return Number.isSafeInteger(value) && value > 0;
   if (field === "Path IDs") {
     if (typeof value !== "string") return false;
     const ids = value.split(",").map(id => id.trim());
@@ -22,10 +23,20 @@ function accepts(kind, role) {
   return (kind === "dac" ? outputRoles : inputRoles).includes(role);
 }
 
+// Capacity is monotone in both totals. Equal endpoints cover every intermediate split.
+export function codecCount({ adc, dac, adcMax = adc, dacMax = dac, slug }) {
+  const capacity = (inputs, outputs) => Math.ceil(Math.max(inputs / 4, outputs / 8));
+  const chips = capacity(adc, dac);
+  if (chips !== capacity(adcMax, dacMax))
+    throw new Error("Converter range changes the AD1938 count for " + slug);
+  return chips;
+}
+
 // Keep the simple-path calculation only for models without any stage metadata.
 export function stageCounts(paths, stages, slug) {
   const io = [...paths.values()];
-  if (!stages.size && !io.some(p => p.Role != null || p["Socket Group"] != null)) return null;
+  const possible = new Set([...paths].filter(([, p]) => p.Routing === "Possible").map(([id]) => id));
+  if (!possible.size && !stages.size && !io.some(p => p.Role != null || p["Socket Group"] != null)) return null;
   const owners = new Map();
   for (const [id, p] of paths) {
     const group = p["Socket Group"], role = p.Role;
@@ -53,16 +64,29 @@ export function stageCounts(paths, stages, slug) {
       throw new Error("Incomplete or invalid stage for " + slug + " " + id);
     if (Object.hasOwn(counts, kind) && (!qty || !counts[kind]))
       throw new Error("Conflicting zero stage for " + slug + " " + kind);
+    const max = row["Maximum Quantity"];
+    if (max != null && (!["adc", "dac"].includes(kind) || !qty ||
+        !validStageField("Maximum Quantity", max) || max <= qty))
+      throw new Error("Invalid Maximum Quantity for " + slug + " " + id);
     if (qty) {
-      for (const path of links.split(",").map(s => s.trim())) {
+      const ids = links.split(",").map(s => s.trim());
+      for (const path of ids) {
         if (!accepts(kind, paths.get(path)?.Role))
           throw new Error("Missing or incompatible stage path for " + slug + " " + id + " " + path);
+        if (max != null && ids.includes(paths.get(path)["Shared With"])) possible.delete(path);
       }
+    }
+    const upper = kind + "Max";
+    if (max != null || counts[upper] != null) {
+      counts[upper] = (counts[upper] ?? counts[kind] ?? 0) + (max ?? qty);
+      if (!Number.isSafeInteger(counts[upper])) throw new Error("Invalid stage maximum for " + slug);
     }
     counts[kind] = (counts[kind] ?? 0) + qty;
     if (!Number.isSafeInteger(counts[kind])) throw new Error("Invalid stage total for " + slug);
   }
   const missing = stageKinds.filter(kind => !Object.hasOwn(counts, kind));
   if (missing.length) throw new Error("Missing stages for " + slug + " " + missing.join(", "));
+  if (possible.size) throw new Error("Missing converter range for possible sharing on " + slug + " " + [...possible].join(", "));
+  codecCount({ ...counts, slug });
   return counts;
 }

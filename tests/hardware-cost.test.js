@@ -48,6 +48,11 @@ test("workbook dropdowns match the supported analogue roles and circuit kinds", 
     assert.deepEqual(actual.getWorksheet(sheet).getCell(column + "5000").dataValidation, rule);
     assert.deepEqual(rule.formulae, ['"' + expected.join(",") + '"']);
   }
+  assert.match(actual.getWorksheet("Hardware IO").getCell("I2").dataValidation.formulae[0], /,Possible"/);
+  const upper = actual.getWorksheet("Hardware Stages");
+  assert.equal(upper.getCell("G1").value, "Maximum Quantity");
+  assert.equal(upper.getCell("G2").dataValidation.type, "custom");
+  assert.deepEqual(upper.getCell("G2").dataValidation, upper.getCell("G5000").dataValidation);
   for (const column of "EFGHIK")
     assert.ok(actual.getWorksheet("Hardware IO").getCell(column + "5000").dataValidation);
 });
