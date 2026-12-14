@@ -40,3 +40,29 @@ test("hardware research uses the workbook display types and excludes site assump
   assert.throws(() => check([{ ...width, field: "Display Type", value: "Quote" }]), /invalid value/);
   assert.throws(() => check([{ ...width, field: "Lifetime Units" }]), /unknown record or field/);
 });
+
+test("length needs a documented height and exactly one companion on the same specification", () => {
+  const length = { ...width, field: "Length (mm)", value: 201 };
+  const depth = { ...width, field: "Depth (mm)", value: 92 };
+  const height = { ...width, field: "Height (mm)", value: 38 };
+  for (const side of [width, depth]) {
+    const report = check([length, height, side]);
+    assert.equal(report.unresolvedDimensions.length, 0);
+    assert.ok(!report.incomplete[0].missing.some(name => name.endsWith("(mm)")));
+  }
+  assert.ok(!check([width, height, depth]).incomplete[0].missing.includes(length.field));
+  for (const observations of [[length], [length, height], [length, width, depth],
+    [length, width, height, depth], [length, width, { ...height, section: "Packed" }],
+    [length, width, { ...height, source: target.url + "/other" }],
+    [length, width, { ...height, checked: "2026-01-02" }]]) {
+    assert.equal(check(observations).unresolvedDimensions.length, 1);
+  }
+  const noHeight = check([length, width]);
+  assert.match(noHeight.unresolvedDimensions[0].reason, /Missing dimensions/);
+  assert.deepEqual(noHeight.incomplete[0].missing.filter(name => name.endsWith("(mm)")), [height.field]);
+  const second = { ...height, section: "Dimensions" };
+  assert.match(check([length, width, second]).unresolvedDimensions[0].reason, /common source/);
+  assert.deepEqual(check([length, width, second, height]).unresolvedDimensions, []);
+  assert.equal(check([length, width, height, { ...second, value: 39 }]).conflicts.length, 1);
+  assert.throws(() => check([{ ...length, value: "201" }]), /invalid value/);
+});

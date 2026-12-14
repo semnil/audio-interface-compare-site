@@ -6,7 +6,7 @@ const headers = {
     "Brand", "Model", "Width (mm)", "Height (mm)", "Depth (mm)",
     "Case Material", "Case Finish", "Case Process", "Power Source", "Adapter Included",
     "DC Input (V)", "DC Input (A)", "Device Power (W)", "Adapter Power (W)", "Display Type",
-    "Screen Size (in)", "Encoders", "Knobs", "Buttons",
+    "Screen Size (in)", "Encoders", "Knobs", "Buttons", "Length (mm)",
   ],
   "Hardware IO": [
     "Brand", "Model", "Path ID", "Interface", "Domain",
@@ -201,6 +201,20 @@ function assumptionsFor(rows, slug) {
   return estimates;
 }
 
+// Height is always vertical. The other two values describe an unordered footprint.
+export function deviceDimensions(row, slug) {
+  const width = row["Width (mm)"], height = row["Height (mm)"];
+  const depth = row["Depth (mm)"], length = row["Length (mm)"];
+  if (height == null) throw new Error("Missing dimensions for " + slug);
+  if (length == null) {
+    if (width == null || depth == null) throw new Error("Missing dimensions for " + slug);
+    return { size: [width, height, depth] };
+  }
+  if ((width == null) === (depth == null))
+    throw new Error("Length requires exactly one of width and depth for " + slug);
+  return { size: [length, height, width ?? depth], lengthWith: width != null ? "width" : "depth" };
+}
+
 function estimateInputs(entry, sanitizeUrl) {
   const { hardware, paths, parts, product: { slug, model } } = entry;
   validatePaths(paths, slug);
@@ -242,10 +256,9 @@ function estimateInputs(entry, sanitizeUrl) {
   const enclosure = units ? {
     units: units.value, toolingUSD: toolingUSD.value, centsPerCm2: centsPerCm2.value,
   } : null;
-  const size = ["Width (mm)", "Height (mm)", "Depth (mm)"].map(k => hardware[k]);
-  if (size.includes(null)) throw new Error("Missing dimensions for " + slug);
   return {
-    slug, short: model, ...refs, size, panel, supply, enclosure, assumptions, dsp: dsp?.value === "Yes",
+    slug, short: model, ...refs, ...deviceDimensions(hardware, slug),
+    panel, supply, enclosure, assumptions, dsp: dsp?.value === "Yes",
     phantom: /^yes\b/i.test(entry.product.phantom?.trim()),
     card: io.some(p => p.Domain === "Media" && /^(?:micro)?SD(?:HC|XC)?\b/i.test(p.Interface)),
     ...(counts ?? simpleCounts()),

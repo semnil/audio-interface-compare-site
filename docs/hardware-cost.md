@@ -86,7 +86,7 @@ Unit cost combines quantities times rates at the relevant order size, materials 
 
 `Hardware Assumptions` holds lifetime units, tooling cost, rate per cm² and the assumption about a separate DSP per product. The estimate discloses these site assumptions and their reasons in the page language. Omitting all three enclosure rows leaves the enclosure unpriced. Supplying only one or two stops the build with the product and missing inputs. Only `Separate DSP` set to `Yes` adds a reference DSP.
 
-For illustration, assume $10,000 fixed and $0.01 per cm² of surface for a rectangular box. Dimensions in mm give `2 × (width × height + height × depth + width × depth) / 100` cm². Defaults explore a progression from inexpensive high-volume devices to expensive low-volume devices. Price alone cannot establish volume.
+For illustration, assume $10,000 fixed and $0.01 per cm² of surface for a rectangular box. With height H and horizontal sides A and B in mm, the footprint is `A × B / 100` cm² and the surface area is `2 × (A × H + H × B + A × B) / 100` cm². Swapping A and B leaves both areas unchanged before rounding. The [workbook](hardware-columns.md#hardware) keeps the published labels even when neither side can be identified as the front. Height must be explicit. Defaults explore a progression from inexpensive high-volume devices to expensive low-volume devices. Price alone cannot establish volume.
 
 |Device|Surface in cm²|Assumed lifetime units|Material & forming|Tooling per unit|Enclosure & fittings|
 |---|---:|---:|---:|---:|---:|

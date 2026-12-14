@@ -27,9 +27,9 @@ One row per model. Compute surface area and footprint from dimensions. Use volta
 |---|---|---|---|
 |A|`Brand`|text|Catalog brand|
 |B|`Model`|text|Catalog model including generation|
-|C|`Width (mm)`|decimal > 0|Enclosure width|
+|C|`Width (mm)`|decimal > 0|Enclosure width when specified|
 |D|`Height (mm)`|decimal > 0|Enclosure height|
-|E|`Depth (mm)`|decimal > 0|Enclosure depth|
+|E|`Depth (mm)`|decimal > 0|Enclosure depth when specified|
 |F|`Case Material`|text|Enclosure material, distinct from panel material|
 |G|`Case Finish`|text|Surface treatment such as Anodised|
 |H|`Case Process`|text|Fabrication method when documented|
@@ -44,6 +44,11 @@ One row per model. Compute surface area and footprint from dimensions. Use volta
 |Q|`Encoders`|integer ≥ 0|Rotary encoder count|
 |R|`Knobs`|integer ≥ 0|Other knobs, excluding encoders|
 |S|`Buttons`|integer ≥ 0|Push button count|
+|T|`Length (mm)`|decimal > 0|Published enclosure length when the front edge is unclear|
+
+Record height in D and exactly two horizontal sides. For width and depth, use C and E and leave T empty. When the manufacturer identifies height and labels the other two sides length and width or length and depth, use T with C or E and leave the unused cell empty. Preserve the published labels. Never enter length twice or infer height from the shortest side.
+
+For a length entry, verify all three values and units together in one specification for the same model and configuration. Keep a single dimension citation for that location. Hold conflicting measurements, unlabelled triples, package sizes and measurements that mix mounting conditions in research.
 
 ## Hardware IO
 

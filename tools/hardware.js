@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { _readXlsx, _sanitizeUrl } from "../src/build.js";
-import { hardwareColumns, validValue } from "../src/hardware-cost/evidence.js";
+import { deviceDimensions, hardwareColumns, validValue } from "../src/hardware-cost/evidence.js";
 
 import { stageCounts } from "../src/hardware-cost/stages.js";
 
@@ -14,10 +14,25 @@ const fields = {
   part: hardwareColumns["Hardware Parts"].slice(3),
 };
 
+function checkLengthEvidence(device, observations, model) {
+  const { lengthWith } = deviceDimensions(device, model);
+  const required = ["Length (mm)", "Height (mm)", lengthWith === "width" ? "Width (mm)" : "Depth (mm)"];
+  const locations = new Map();
+  for (const { record, field, source, checked, section } of observations) {
+    if (record !== "device" || !required.includes(field)) continue;
+    const location = JSON.stringify([source, checked, section]);
+    if (!locations.has(location)) locations.set(location, new Set());
+    const found = locations.get(location);
+    found.add(field);
+    if (found.size === required.length) return;
+  }
+  throw new Error("Missing common source for dimensions");
+}
+
 export function audit(targets, batch) {
   const known = new Map(targets.map(t => [key(t), t]));
   const seen = new Set(), counts = {}, conflicts = [], incomplete = [];
-  const unresolvedStages = [];
+  const unresolvedStages = [], unresolvedDimensions = [];
   let candidates = 0, withValues = 0;
   for (const row of batch) {
     const id = key(row);
@@ -69,11 +84,22 @@ export function audit(targets, batch) {
     } catch (error) {
       unresolvedStages.push({ Brand: row.Brand, Model: row.Model, reason: error.message });
     }
-    const missing = fields.device.filter(field => !values.has("device/" + field));
+    const device = Object.fromEntries(fields.device.map(field => [field, values.get("device/" + field)]));
+    const hasLength = device["Length (mm)"] != null;
+    if (hasLength) {
+      try {
+        checkLengthEvidence(device, observations, row.Model);
+      } catch (error) {
+        unresolvedDimensions.push({ Brand: row.Brand, Model: row.Model, reason: error.message });
+      }
+    }
+    // A length set needs one horizontal companion. A missing pair is reported above.
+    const missing = fields.device.filter(field => device[field] == null && field !== "Length (mm)" &&
+      !(hasLength && (field === "Width (mm)" || field === "Depth (mm)")));
     if (missing.length) incomplete.push({ Brand: row.Brand, Model: row.Model, missing });
   }
   const missingProducts = targets.filter(t => !seen.has(key(t)));
-  return { products: seen.size, withValues, candidates, counts, missingProducts, conflicts, incomplete, unresolvedStages };
+  return { products: seen.size, withValues, candidates, counts, missingProducts, conflicts, incomplete, unresolvedStages, unresolvedDimensions };
 }
 
 async function main() {
@@ -83,7 +109,7 @@ async function main() {
   if (mode !== "check" || !file) throw new Error("Usage: node tools/hardware.js targets | check <batch.json>");
   const report = audit(targets, JSON.parse(readFileSync(file, "utf8")));
   console.log(JSON.stringify(report, null, 2));
-  if (report.missingProducts.length || report.conflicts.length || report.unresolvedStages.length) process.exitCode = 1;
+  if (report.missingProducts.length || report.conflicts.length || report.unresolvedStages.length || report.unresolvedDimensions.length) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
