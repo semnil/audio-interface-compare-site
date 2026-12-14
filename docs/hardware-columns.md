@@ -65,8 +65,8 @@ One row per group of sockets with identical conditions or per recording medium. 
 |F|`Sockets`|integer ≥ 0|Physical sockets, counting shared sockets once|
 |G|`Input Channels`|integer ≥ 0|Input channels or maximum recording tracks|
 |H|`Output Channels`|integer ≥ 0|Output channels or maximum playback tracks|
-|I|`Routing`|enum|Independent / Shared / Parallel / Switched / Exclusive|
-|J|`Shared With`|text|Parent Path ID for shared paths, blank if independent|
+|I|`Routing`|enum|Independent / Shared / Parallel / Switched / Exclusive / Possible|
+|J|`Shared With`|text|Parent Path ID for shared or possibly shared paths. Blank if independent|
 |K|`Mic Gain (dB)`|decimal ≥ 0|Gain span of this mic group|
 |L|`Socket Group`|text|Physical socket group ID within the model|
 |M|`Role`|enum|Analogue path function, listed under Hardware Stages|
@@ -104,10 +104,13 @@ The sixth hardware sheet follows Hardware Assumptions. Use it when independent a
 |B|`Model`|text|Exact model|
 |C|`Stage ID`|text|Unique circuit group ID within the product|
 |D|`Kind`|enum|mic / inputStages / adc / dac / lineDrivers / headphoneAmps|
-|E|`Quantity`|integer ≥ 0|Channel count, or stereo pairs for headphoneAmps|
+|E|`Quantity`|integer ≥ 0|Channel count, or stereo pairs for headphoneAmps. Lower bound for a range|
 |F|`Path IDs`|text|Distinct comma-separated Path IDs for a positive quantity. Blank for zero|
+|G|`Maximum Quantity`|integer > Quantity|Upper bound for adc or dac only. Leave blank for an exact count|
 
-Use all six kinds. Enter a single sourced zero only for a confirmed absence. Keep unknowns in staging. Record each circuit group once even if several paths use it. Use distinct IDs for separate driver stages fed by one DAC. Record the source under `stage:<id>` with `Field` set to `*` or `Quantity`. A source for one value must establish the circuit, count and applicable routes. Never infer converter channels from USB track counts.
+Use positive bounds only when the documented signal paths limit the conversion count and the [calculation](hardware-cost.md) gives the same comparison chip count at both ends. Keep both bounds in the sheet. For possible converter sharing, set `Routing` to `Possible`, name the other path in `Shared With` and link both IDs to one bounded converter row. This records uncertainty about the conversion point. Count the sockets and analogue stages separately.
+
+Use all six kinds. Enter a single sourced zero only for a confirmed absence. Keep unknowns in staging. Record each circuit group once even if several paths use it. Use distinct IDs for separate driver stages fed by one DAC. Record the source under `stage:<id>` with `Field` set to `*` or `Quantity`. For a range, cite the two bounds together with `*` or separately with `Quantity` and `Maximum Quantity`. A source for one value must establish the circuit, count and applicable routes. Never infer converter channels from USB track counts.
 
 Assign a Role to each Analog row only. Internal In and Internal Out describe documented analogue signals inside the device, such as the output of a wireless receiver before A/D. They require zero sockets and a blank Socket Group. All other analogue rows require a Socket Group. Give one row in each socket group the physical count, and every other row zero. For instance, a telephone jack uses one Line In row and one Phone Send row. A shared socket group does not imply a shared signal. Use Routing and Shared With independently.
 

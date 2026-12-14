@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import ExcelJS from "exceljs";
 import { hardwareColumns, readHardware } from "../src/hardware-cost/evidence.js";
 import { stageKinds } from "../src/hardware-cost/stages.js";
-import { items } from "../src/hardware-cost/model.js";
+import { renderEstimate } from "../src/hardware-cost/render.js";
+import { items, calculate } from "../src/hardware-cost/model.js";
 import { audit } from "../tools/hardware.js";
-import { _sanitizeUrl as sanitizeUrl } from "../src/build.js";
+import { _escapeHtml as escapeHtml, _sanitizeUrl as sanitizeUrl } from "../src/build.js";
 
 const product = { brand: "Example", model: "Mixer", slug: "example-mixer" };
 const io = [
@@ -25,7 +26,7 @@ const rows = [
   ["hp", "headphoneAmps", 1, "phones"],
 ];
 
-function fixture(paths = io, stages = rows, omit = "") {
+function fixture(paths = io, stages = rows, omit = "", bounds = ["*"]) {
   const book = new ExcelJS.Workbook();
   for (const [name, header] of Object.entries(hardwareColumns)) book.addWorksheet(name).addRow(header);
   function add(name, ...values) {
@@ -43,7 +44,10 @@ function fixture(paths = io, stages = rows, omit = "") {
   }
   for (const row of stages) {
     add("Hardware Stages", ...row);
-    cite("stage:" + row[0]);
+    if (row[4] != null) {
+      for (const field of bounds) add("Hardware Evidence", "stage:" + row[0], field,
+        "https://example.org/limits", new Date("2026-01-01"), "Signal flow");
+    } else cite("stage:" + row[0]);
   }
   return readHardware(book, [product], sanitizeUrl)[0];
 }
@@ -122,8 +126,60 @@ test("the research audit distinguishes absent stages from incomplete explicit co
   const check = observations => audit([target], [{ ...target, observations, status: "partial", reason: "Test" }]);
   const zero = stageKinds.flatMap((kind, i) => [field("stage:s" + i, "Kind", kind), field("stage:s" + i, "Quantity", 0)]);
   assert.deepEqual(check(zero).unresolvedStages, []);
+  const path = { Domain: "Analog", Role: "Line Out", "Socket Group": "out", Sockets: 2, "Output Channels": 2 };
+  const bounded = max => check([...zero.filter(o => o.record !== "stage:s3" || o.field !== "Quantity"),
+    ...Object.entries(path).map(([key, value]) => field("io:out", key, value)),
+    field("stage:s3", "Quantity", 2), field("stage:s3", "Path IDs", "out"), field("stage:s3", "Maximum Quantity", max)]);
+  assert.deepEqual(bounded(8).unresolvedStages, []);
+  assert.match(bounded(9).unresolvedStages[0].reason, /AD1938/);
   assert.equal(check(zero.slice(2)).unresolvedStages.length, 1);
   assert.equal(check([...zero, field("stage:x", "Path IDs", "missing")]).unresolvedStages.length, 1);
   assert.throws(() => check([field("part:chip", "Quantity", 0)]), /invalid value/);
   assert.throws(() => check([field("stage:x", "Kind", "chip")]), /invalid value/);
+});
+
+const uncertain = io.map(path => path[0] === "phones" ? [...path.slice(0, 6), "Possible", "out"] : path);
+const range = (id, max, source = rows) => source.map(row => row[0] === id ? [...row, max] : row);
+
+test("bounded conversions preserve both cost scenarios and display the uncertainty in both languages", () => {
+  const stages = range("play", 4, range("record", 4));
+  const d = fixture(uncertain, stages);
+  assert.deepEqual([d.adc, d.adcMax, d.dac, d.dacMax], [2, 4, 2, 4]);
+  assert.deepEqual(d, fixture(uncertain, stages, "", ["Quantity", "Maximum Quantity"]));
+  for (const single of ["Quantity", "Maximum Quantity"])
+    assert.throws(() => fixture(uncertain, stages, "", [single]), /Missing evidence/);
+  for (const adc of [2, 3, 4]) for (const dac of [2, 3, 4]) for (const trial of [true, false])
+    assert.deepEqual(calculate(items(d), trial, null), calculate(items({ ...fixture(), adc, dac }), trial, null));
+  const html = lang => renderEstimate(d, product, lang, { escapeHtml, sanitizeUrl });
+  assert.match(html("en"), /2–4 inputs and 2–4 outputs.*exact channel count is unknown/);
+  assert.match(html("ja"), /入力 2–4 本、出力 2–4 本.*正確な変換数は不明/);
+  assert.throws(() => items({ ...d, dacMax: 9 }), /AD1938/);
+});
+
+test("codec bounds use aggregate totals in either row order and the larger of the two capacities", () => {
+  const extra = ["extra", "dac", 4, "mirror"];
+  const ranged = range("play", 4);
+  for (const set of [[extra, ...ranged], [...ranged, extra]]) {
+    const d = fixture(uncertain, set);
+    assert.deepEqual([d.dac, d.dacMax], [6, 8]);
+    assert.throws(() => fixture(uncertain, [...set, ["more", "dac", 1, "out"]]), /AD1938/);
+  }
+  const held = range("record", 5);
+  assert.throws(() => fixture(io, held), /AD1938/);
+  const masked = fixture(io, [...held, ["more", "dac", 7, "out"]]);
+  assert.equal(items(masked).find(l => l.part === "AD1938").qty, 2);
+  assert.throws(() => fixture(io, [...ranged, ["huge", "dac", Number.MAX_SAFE_INTEGER - 3, "out"]]), /maximum/);
+});
+
+test("only evidenced nonzero converter stages can have upper bounds or possible sharing", () => {
+  for (const value of [0, 1, 2, 2.5, "4", Number.MAX_SAFE_INTEGER + 1])
+    assert.throws(() => fixture(io, range("play", value)), /Maximum Quantity/);
+  for (const id of ["mic", "front", "main", "hp"])
+    assert.throws(() => fixture(io, range(id, 20)), /Maximum Quantity/);
+  const zero = rows.map(r => r[0] === "play" ? ["play", "dac", 0, null, 2] : r);
+  assert.throws(() => fixture(io, zero), /Maximum Quantity/);
+  assert.throws(() => fixture(uncertain), /Missing converter range/);
+  const missing = rows.map(r => r[0] === "play" ? ["play", "dac", 2, "mirror,phones", 4] : r);
+  assert.throws(() => fixture(uncertain, missing), /Missing converter range/);
+  assert.throws(() => fixture(uncertain.map(r => r.slice(0, 8).map((v, i) => i === 5 ? null : v)), []), /role/);
 });

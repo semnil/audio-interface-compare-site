@@ -1,3 +1,5 @@
+import { codecCount } from "./stages.js";
+
 // English, Japanese. Keys describe functions, never a physical part or a pricing source.
 export const groups = {
   input: ["Analogue input", "アナログ入力"],
@@ -53,7 +55,7 @@ export function items(d) {
     add(group, qty, rate, label, part, source);
   }
   chip("input", d.mic, "SSM2019");
-  chip("conversion", Math.ceil(Math.max(d.adc / 4, d.dac / 8)), "AD1938");
+  chip("conversion", codecCount(d), "AD1938");
   chip("output", d.lineDrivers, "ADA4075-2");
   chip("output", d.headphoneAmps, "SSM6322");
   if (d.dsp) chip("mix", 1, "ADAU1452");

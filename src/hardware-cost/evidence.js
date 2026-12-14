@@ -23,13 +23,13 @@ const headers = {
     "Checked On", "Section", "Note EN", "Note JA",
   ],
   "Hardware Assumptions": ["Brand", "Model", "Assumption", "Value", "Reason EN", "Reason JA"],
-  "Hardware Stages": ["Brand", "Model", "Stage ID", "Kind", "Quantity", "Path IDs"],
+  "Hardware Stages": ["Brand", "Model", "Stage ID", "Kind", "Quantity", "Path IDs", "Maximum Quantity"],
 };
 
 export const displayTypes = ["Light rings", "Light rings and meter", "Meters", "Touchscreen", "LCD", "OLED", "TFT", "None", "Other"];
 
 export function validValue(name, value, sheet) {
-  if (sheet === "Hardware Stages" && ["Kind", "Quantity", "Path IDs"].includes(name))
+  if (sheet === "Hardware Stages" && ["Kind", "Quantity", "Path IDs", "Maximum Quantity"].includes(name))
     return validStageField(name, value);
   if (name === "Socket Group") return typeof value === "string" && /^[a-z0-9-]+$/.test(value);
   const choices = {
@@ -37,7 +37,7 @@ export function validValue(name, value, sheet) {
     "Display Type": displayTypes,
     Function: Object.keys(groups),
     Domain: ["Analog", "USB", "Digital", "Media", "Video", "Power", "Clock"],
-    Routing: ["Independent", "Shared", "Parallel", "Switched", "Exclusive"],
+    Routing: ["Independent", "Shared", "Parallel", "Switched", "Exclusive", "Possible"],
     "Power Source": ["USB", "USB or DC", "DC", "AC", "Battery", "Other"],
     "Adapter Included": ["Yes", "No"],
   };
@@ -79,7 +79,7 @@ function records(wb, name) {
 
 function validatePaths(paths, slug) {
   for (const [id, path] of paths) {
-    const linked = ["Shared", "Parallel", "Switched", "Exclusive"].includes(path.Routing);
+    const linked = ["Shared", "Parallel", "Switched", "Exclusive", "Possible"].includes(path.Routing);
     if (linked !== !!path["Shared With"] || (!linked && path.Routing !== "Independent"))
       throw new Error("Invalid routing for " + slug + " " + id);
     const seen = new Set([id]);
@@ -102,7 +102,10 @@ function citations({ product, paths, parts, stages, evidence }, sanitizeUrl) {
   const targets = new Map([["device", headers.Hardware]]);
   for (const id of paths.keys()) targets.set("io:" + id, headers["Hardware IO"]);
   for (const id of parts.keys()) targets.set("part:" + id, headers["Hardware Parts"]);
-  for (const id of stages.keys()) targets.set("stage:" + id, ["Quantity"]);
+  for (const [id, stage] of stages) {
+    const fields = stage["Maximum Quantity"] == null ? ["Quantity"] : ["Quantity", "Maximum Quantity"];
+    targets.set("stage:" + id, fields);
+  }
   const stageRefs = { input: new Set(), output: new Set() };
   const sources = [], facts = {}, dates = new Set(), seen = new Set(), supported = new Set();
   const conversion = new Set(), dimensions = new Set();
@@ -123,6 +126,9 @@ function citations({ product, paths, parts, stages, evidence }, sanitizeUrl) {
     seen.add(key);
     dates.add(day);
     supported.add(record);
+    if (record.startsWith("stage:")) {
+      for (const key of field === "*" ? columns : [field]) supported.add(record + "/" + key);
+    }
     let ref = sources.findIndex(([, href]) => href === url) + 1;
     if (!ref) ref = sources.push([link.text || url, url]);
     const en = row["Note EN"], ja = row["Note JA"];
@@ -144,6 +150,12 @@ function citations({ product, paths, parts, stages, evidence }, sanitizeUrl) {
   }
   for (const target of targets.keys()) {
     if (!supported.has(target)) throw new Error("Missing evidence for " + product.slug + " " + target);
+  }
+  for (const [target, columns] of targets) {
+    if (!target.startsWith("stage:")) continue;
+    for (const key of columns) {
+      if (!supported.has(target + "/" + key)) throw new Error("Missing evidence for " + product.slug + " " + target + " " + key);
+    }
   }
   const required = ["mix", "control"];
   for (const path of paths.values()) {

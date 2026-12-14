@@ -40,7 +40,7 @@ The tests use `node:test`. The workflow checks parse YAML with [yq](https://gith
 
 ### What the tests cover
 
-- `tests/hardware-stages.test.js` checks independent stage counts, common converters, switched and bidirectional sockets, inserts, internal signals, click outputs, evidence and rejection of incomplete circuit records.
+- `tests/hardware-stages.test.js` checks independent stage counts, common converters, switched and bidirectional sockets, inserts, internal signals, click outputs, evidence, rejection of incomplete circuit records, and conversion ranges that preserve the comparison chip count in both modes.
 - `tests/hardware-research.test.js` checks the read-only batch audit, coverage, missing values, duplicate or competing sources and routing references.
 - `tests/hardware-cost.test.js` checks the six hardware worksheets, the role and circuit dropdowns, incomplete sets of enclosure assumptions, rates, sources and dates in both method documents, exclusion of unverified prices from the catalog, adapter charges, phantom power and recording media labels, dimension citations, evidence locations and PDF page numbers, disclosure, routing, unavailable functions and prices, malformed records, share order, rounding, editing and reset. It compares four fixture pages in both languages byte for byte outside the estimate and its assets, plus `products.json` and `compare.js`. `tests/color-tokens.test.js` checks all twelve slice tokens against the surface in both themes at 3:1 or better.
 - Many tests come from audits: the a11y contract, JSON-LD escaping, the canonical URL contract, script load order (PAGE_JA → i18n.js → compare.js), slug collisions, the sanitize URL probe, etc.
