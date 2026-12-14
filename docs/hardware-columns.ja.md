@@ -8,7 +8,7 @@
 
 ### 追加項目の収集と検査
 
-`node tools/hardware.js targets` で現在の製品一覧と対象項目を取得する。[収集の手順](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request)と[検証の手順](../.claude/skills/verify-products/SKILL.md#hardware-only-verification)に沿って作業する。`node tools/hardware.js check work/hardware/batch.json` は機種の漏れ、値の型、資料の記録、値の食い違い、共用経路の参照を調べる。どちらも台帳を変更しない。機種の漏れ、値の食い違い、回路の数量の不足や不整合 (`unresolvedStages`) があれば終了コードは0以外になる。検査に通った場合でも、取得拒否や未確認の値を別に確認する。
+`node tools/hardware.js targets` で現在の製品一覧と対象項目を取得する。[収集の手順](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request)と[検証の手順](../.claude/skills/verify-products/SKILL.md#hardware-only-verification)に沿って作業する。`node tools/hardware.js check work/hardware/batch.json` は機種の漏れ、値の型、資料の記録、値の食い違い、長さを使う寸法の組み合わせ、共用経路の参照を調べる。どちらも台帳を変更しない。機種の漏れ、値の食い違い、回路の数量の不足や不整合 (`unresolvedStages`) があれば終了コードは0以外になる。長さを使う場合は、寸法の組み合わせが正しくないときや、3辺を同じ出典の同じ箇所で確認できないときも、終了コードは0以外になる (`unresolvedDimensions`)。検査に通った場合でも、取得拒否や未確認の値を別に確認する。
 
 `data/audio_interfaces.xlsx` の先頭の `Audio Interfaces` と2枚目の `Category Summary` はそのままにし、末尾に次の6シートを置く。既存の45列と末尾の `Measurement Reports` を維持する。製品比較、測定レポートの更新、仕様の自動照合で使う値と、試算のために集める詳しい根拠を分ける。
 
