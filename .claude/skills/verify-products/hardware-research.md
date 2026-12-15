@@ -4,7 +4,7 @@ Use this procedure for discovery step 4c and hardware-only verification. The cur
 
 ## Select and check a copy
 
-Start in the checkout for this run. Keep new work separate from saved research. For a new run, create an ignored directory and export the current catalog. Stop if setup or export fails. Keep the shell in this checkout for relative run paths. When resuming, keep the existing checkpoints and compare them with a fresh export.
+Start in the checkout for this run. Keep new work separate from saved research. For a new run, create an ignored directory and export the current catalog. Stop if setup or export fails. Keep the shell in this checkout for relative run paths. When resuming, retain the old checkpoints, [check the workbook](#check-the-workbook) and compare against a fresh export without overwriting prior files.
 
 ```sh
 mkdir -p work/hardware
@@ -110,11 +110,17 @@ Trace each source forward and each destination back to the branch. Record which 
 - Compare labelled axes and units, drawing versus table, protrusions, rack configurations, typical versus maximum power, supply ratings versus consumption and adapter inclusion. Keep missing heights and unitless values unresolved. Preserve the two horizontal labels when [the dimension checks](#check-the-dimensions) pass. Distinguish remote phantom control from local supply. Trace shared versus summed inputs, parallel outputs, headphones using one amplifier, inserts, USB/SD exclusions and talkback. Check the cost model can represent the verified path. Never infer converters or chips from connectors or software.
 - Record field, status, reason and next check. Distinguish no investigation recorded, not located in examined documents, unavailable, refused or skipped, ambiguous, conflicting, pending independent review, confirmed and explicitly inapplicable. A blank alone proves none of these causes. Retain competing values. Separate historical failures from URLs still unresolved after later readings. Count models, fields, observations, URLs and pages separately and note overlaps and optional fields.
 
+## Check the workbook
+
+On resumption and before counting candidates, run `shasum -a 256 -c "$run/workbook.sha256"` from the repository root. If the digest is missing, unreadable or mismatched, preserve the previous directory. Repeat the [entire setup block](#select-and-check-a-copy) in the intended checkout to create a new `run` with its own revision, workbook digest and target export. Verify the new digest with the same command. Stop on a failed setup or repeat check.
+
+Recheck actual `Hardware` membership even if the catalog export is identical. A hardware-only change can leave every target unchanged. If the original digest matches, continue with the checked run after reconciling any field or identity changes. When starting a replacement run, reconcile earlier checkpoints with current fields, identities and registrations, then rebuild the batch, audit, candidate list and proposals in the new directory. Never replace a digest in place to make a prior batch pass.
+
 ## Check a proposal against its scope
 
-Keep the full current `batch.json` and its audit, including competing values and failed lookups. Check that `missingProducts` equals the catalog outside the requested scope. Inspect stderr as well as the report on failure. Count distinct affected models and fields separately from conflict entries. Record the decision for each disagreement. A supported choice must explain the rejected reading or condition. Withhold unresolved facts. Keep an unresolved circuit on hold and apply the documented dimension exceptions only to dimensions.
+[Check the workbook](#check-the-workbook). Keep the full current `batch.json` and its audit, including competing values and failed lookups. Check that `missingProducts` equals the catalog outside the requested scope. Inspect stderr as well as the report on failure. Count distinct affected models and fields separately from conflict entries. Record the decision for each disagreement. A supported choice must explain the rejected reading or condition. Withhold unresolved facts. Keep an unresolved circuit on hold and apply the documented dimension exceptions only to dimensions.
 
-Before generating proposals, save the independently reviewed candidate slugs as a JSON array in `scope.json`. Account for existing registrations, candidates and holds separately. Record a reason for each hold. For an empty candidate list report zero and the holds. Otherwise prepare `proposals.json` in the same batch format from confirmed observations only. Preserve the originals, including the rejected alternatives. Run `shasum -a 256 -c "$run/workbook.sha256"` from the repository root. On a mismatch, keep the previous files, export fresh targets and reconcile the scope again before continuing.
+Before generating proposals, save the independently reviewed candidate slugs as a JSON array in `scope.json`. Account for existing registrations, candidates and holds separately. Record a reason for each hold. For an empty candidate list report zero and the holds. Otherwise prepare `proposals.json` in the same batch format from confirmed observations only. Preserve the originals, including the rejected alternatives.
 
 From the repository root, check the candidate set against the current export. The [audit](../../../tools/hardware.js) checks structure and field values. The additional checks below catch a dropped candidate, mismatched slug or unreviewed observation. They cannot verify the meaning of a source.
 
