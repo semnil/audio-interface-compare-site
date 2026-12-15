@@ -633,3 +633,76 @@ test("length preserves the published pair and prices without assigning a front e
     assert.throws(readFirst, /dimensions|Length/);
   }
 });
+
+test("partial dimensions require a cited reason and exclude only unsupported costs", () => {
+  const book = hardwareFixture(catalog);
+  const hardware = book.getWorksheet("Hardware").getRow(2);
+  const evidence = book.getWorksheet("Hardware Evidence");
+  const readFirst = () => readHardware(book, catalog, sanitizeUrl)[0];
+  const product = catalog.find(p => p.slug === solo.slug);
+  const cost = (device, trial) => calculate(items(device), trial, enclosureCost(device));
+  const reference = cost(solo, false);
+  const board = items(solo).find(line => line.group === "wiring");
+  const trialWithoutCase = calculate(items(solo), true, null).total;
+  hardware.getCell("D").value = null;
+  assert.throws(readFirst, /dimensions/);
+  const reason = evidence.addRow([product.brand, product.model, "function:enclosure", "*",
+    "https://example.org/gap", evidence.getCell("F2").value, "Physical properties",
+    "Two drawings disagree.", "図面の値が一致しません。"]);
+  assert.throws(readFirst, /Missing reference.*Power Source/);
+  for (const key of ["Power Source", "Display Type"]) {
+    evidence.addRow([product.brand, product.model, "device", key, "https://example.org/device",
+      evidence.getCell("F2").value, "Specifications"]);
+  }
+  assert.throws(readFirst, /enclosure assumptions/i);
+  book.getWorksheet("Hardware Assumptions").spliceRows(2, 3);
+  const footprint = readFirst();
+  assert.deepEqual(areas(footprint.size), { face: 137.28, shell: null });
+  assert.deepEqual(items(footprint), items(solo));
+  assert.equal(cost(footprint, true).total, trialWithoutCase);
+  assert.throws(() => enclosureCost(footprint, solo.enclosure), /dimensions/);
+  reason.getCell("I").value = " ";
+  assert.throws(readFirst, /notes/);
+  reason.getCell("I").value = "図面の値が一致しません。";
+  hardware.getCell("C").value = null;
+  assert.throws(readFirst, /dimensions/);
+  hardware.getCell("E").value = null;
+  assert.throws(readFirst, /reference/);
+  evidence.getCell("D2").value = "Height (mm)";
+  assert.throws(readFirst, /Unexpected device evidence/);
+  evidence.spliceRows(2, 1);
+  const unknown = readFirst();
+  assert.deepEqual(areas(unknown.size), { face: null, shell: null });
+  assert.equal(cost(unknown, true).total, trialWithoutCase - Math.round(board.qty * board.cents));
+  assert.ok(!items(unknown).some(line => line.group === "wiring"));
+  for (const d of [footprint, unknown]) {
+    assert.equal(enclosureCost(d), null);
+    assert.throws(() => enclosureCost(d, solo.enclosure), /dimensions/);
+    assert.equal(cost(d, false).total, reference.total);
+    assert.deepEqual(cost(d, false).rows, reference.rows);
+    for (const mode of [false, true]) {
+      const result = cost(d, mode);
+      const priced = key => result.rows.some(r => r.key === key);
+      assert.equal(priced("wiring"), mode && d === footprint);
+      assert.equal(priced("enclosure"), false);
+      assert.equal(sum(result.rows.map(r => r.tenths)), 1000);
+    }
+    for (const lang of ["ja", "en"]) {
+      const html = page(d, product, lang);
+      const row = key => html.split('data-key="' + key + '"')[1].split("</details>")[0];
+      assert.doesNotMatch(html, /null mm|undefined|NaN|Width × height × depth|幅 × 高さ × 奥行き|split fixed/);
+      assert.match(row("enclosure"), lang === "ja" ? /図面の値/ : /Two drawings/);
+      assert.ok(row("enclosure").includes('href="#ref-' + d.facts.enclosure[0][0] + '"'));
+      assert.doesNotMatch(row("enclosure"), /No applicable rate|適用できる単価/);
+      assert.equal(row("wiring").includes('type="number"'), d === footprint);
+      assert.equal(row("wiring").includes("137.28 cm²"), d === footprint);
+      assert.ok(row("wiring").includes(lang === "ja" ? "未算入" : "Unpriced"));
+      assert.ok(html.includes(lang === "ja" ? "筐体費" : "enclosure cost"));
+    }
+  }
+  hardware.getCell("D").value = 10;
+  assert.throws(readFirst, /dimensions/);
+  for (const size of [[0, null, 20], [10, undefined, 50], [10, null, NaN], [null, null, null]]) {
+    assert.throws(() => areas(size), RangeError);
+  }
+});

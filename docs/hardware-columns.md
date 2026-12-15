@@ -8,7 +8,7 @@ The build reads six additional worksheets through `src/hardware-cost/evidence.js
 
 ### Collecting and checking additional fields
 
-Run `node tools/hardware.js targets` for current products and field names. Follow [hardware collection](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) and [verification](../.claude/skills/verify-products/SKILL.md#hardware-only-verification). Run `node tools/hardware.js check work/hardware/batch.json` to check coverage, field types, source records, conflicts, dimensions that use length, and sharing links. Both commands are read-only. Missing products, conflicts, incomplete or inconsistent stage records (`unresolvedStages`), and invalid combinations of dimensions or missing common evidence when using length (`unresolvedDimensions`) cause a nonzero exit status. A structurally valid batch can still include refusals and unconfirmed values.
+Run `node tools/hardware.js targets` for current products and field names. Follow [hardware collection](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) and [verification](../.claude/skills/verify-products/SKILL.md#hardware-only-verification). Run `node tools/hardware.js check work/hardware/batch.json` to check coverage, field types, source records, conflicts, dimension sets with length or without height, and sharing links. Both commands are read-only. Missing products, conflicts, incomplete or inconsistent stage records (`unresolvedStages`), and invalid combinations of dimensions or missing common evidence for length or a width/depth pair without height (`unresolvedDimensions`) cause a nonzero exit status. A structurally valid batch can still include refusals and unconfirmed values.
 
 The six sheets in `data/audio_interfaces.xlsx` follow `Audio Interfaces` and `Category Summary`. Keep the first sheet's 45 columns with `Measurement Reports` last. This keeps comparison fields, measurement updates and automated specification checks separate from the detailed evidence used in estimates.
 
@@ -46,9 +46,13 @@ One row per model. Compute surface area and footprint from dimensions. Use volta
 |S|`Buttons`|integer ≥ 0|Push button count|
 |T|`Length (mm)`|decimal > 0|Published enclosure length when the front edge is unclear|
 
-Record height in D and exactly two horizontal sides. For width and depth, use C and E and leave T empty. When the manufacturer identifies height and labels the other two sides length and width or length and depth, use T with C or E and leave the unused cell empty. Preserve the published labels. Never enter length twice or infer height from the shortest side.
+For a full set, record height in D and exactly two horizontal sides. For width and depth, use C and E and leave T empty. When the manufacturer identifies height and labels the other two sides length and width or length and depth, use T with C or E and leave the unused cell empty. Preserve the published labels. Never enter length twice or infer height from the shortest side.
 
 For a length entry, verify all three values and units together in one specification for the same model and configuration. Keep a single dimension citation for that location. Hold conflicting measurements, unlabelled triples, package sizes and measurements that mix mounting conditions in research.
+
+If only height is uncertain, enter width and depth in C and E together. Confirm the labels, units and configuration at one source location. Leave D and T blank. If the footprint is uncertain, leave C, D, E and T blank. Preserve any verified single measurements and competing values in research. All other incomplete sets fail the build.
+
+In either case cite the reviewed source under `function:enclosure` / `*` and explain the gap in both languages. Omit all three enclosure assumptions. Cite each other populated device field by name. Verify signal paths and circuit counts independently. A partial estimate still requires documented paths.
 
 ## Hardware IO
 
@@ -141,7 +145,7 @@ One row per source and target. Examples of `Record` are `device`, `io:hp1` and `
 |H|`Note EN`|text|English explanation of conditions or sharing|
 |I|`Note JA`|text|Japanese explanation of the same conditions|
 
-Use `Record` = `device` with `Field` = `*` for the three dimensions together. Name the field for other device observations. The heading in `Section` locates the evidence independently of the link label shown on the product page. For example, the Mackie dimensions appear under `p. 8 — Physical Properties (Product)`. Never generate a heading from a path ID or a column label. Merge rows only when the full evidence key matches. Keep distinct headings when a socket and its routing are documented separately.
+Use `Record` = `device` with `Field` = `*` for a full set or a verified width/depth pair. Omit that citation when all dimension cells are empty. Name the field for other device observations. The heading in `Section` locates the evidence independently of the link label shown on the product page. For example, the Mackie dimensions appear under `p. 8 — Physical Properties (Product)`. Never generate a heading from a path ID or a column label. Merge rows only when the full evidence key matches. Keep distinct headings when a socket and its routing are documented separately.
 
 Use field `Case Finish` for a documented finish. A record such as `function:input` supplies the bilingual explanation shown under a function. Use `*` for the field and repeat the same explanation for each supporting URL. The build numbers the sources separately on each product page.
 
@@ -166,6 +170,6 @@ Enter `Lifetime Units`, `Tooling (USD)` and `Rate (cents/cm²)` together or omit
 2. Keep evidence in the five evidence sheets and site assumptions in Hardware Assumptions. Derive quantities, areas, costs, shares and order at build time. Show comparison sources and dates in each reference line and in [the method](hardware-cost.md).
 3. Test the four products in both modes after any change. Exclude unsupported functions from the subtotal. Edits to trial rates stay in the browser.
 
-A product with no related records keeps its ordinary detail page without a jump link, chart, cost table or calculator assets. Keep all six headers even if there are no records. A missing sheet, an orphaned record, missing dimensions, a broken shared path or missing required evidence stops the build. Optional fields such as voltage may remain blank. The build never substitutes zero for a missing socket count.
+A product with no related records keeps its ordinary detail page without a jump link, chart, cost table or calculator assets. Keep all six headers even if there are no records. A missing sheet, an orphaned record, unexplained missing dimensions, a broken shared path or missing required evidence stops the build. Optional fields such as voltage may remain blank. The build never substitutes zero for a missing socket count.
 
 The records cover selected functions and known parts. They do not enumerate every fitted part. Read the link target in each `Source URL` cell. The validation rules in Hardware IO and Hardware Stages extend through row 5000. Elsewhere existing rules cover rows 2–500. Extend a rule before entering data beyond its range.

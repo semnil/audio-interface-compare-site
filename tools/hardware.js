@@ -14,9 +14,11 @@ const fields = {
   part: hardwareColumns["Hardware Parts"].slice(3),
 };
 
-function checkLengthEvidence(device, observations, model) {
+function checkDimensionEvidence(device, observations, model) {
   const { lengthWith } = deviceDimensions(device, model);
-  const required = ["Length (mm)", "Height (mm)", lengthWith === "width" ? "Width (mm)" : "Depth (mm)"];
+  const required = lengthWith
+    ? ["Length (mm)", "Height (mm)", lengthWith === "width" ? "Width (mm)" : "Depth (mm)"]
+    : ["Width (mm)", "Depth (mm)"];
   const locations = new Map();
   for (const { record, field, source, checked, section } of observations) {
     if (record !== "device" || !required.includes(field)) continue;
@@ -86,9 +88,10 @@ export function audit(targets, batch) {
     }
     const device = Object.fromEntries(fields.device.map(field => [field, values.get("device/" + field)]));
     const hasLength = device["Length (mm)"] != null;
-    if (hasLength) {
+    const footprintOnly = device["Height (mm)"] == null && device["Width (mm)"] != null && device["Depth (mm)"] != null;
+    if (hasLength || footprintOnly) {
       try {
-        checkLengthEvidence(device, observations, row.Model);
+        checkDimensionEvidence(device, observations, row.Model);
       } catch (error) {
         unresolvedDimensions.push({ Brand: row.Brand, Model: row.Model, reason: error.message });
       }

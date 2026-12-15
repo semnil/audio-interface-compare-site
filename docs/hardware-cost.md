@@ -86,7 +86,7 @@ Unit cost combines quantities times rates at the relevant order size, materials 
 
 `Hardware Assumptions` holds lifetime units, tooling cost, rate per cm² and the assumption about a separate DSP per product. The estimate discloses these site assumptions and their reasons in the page language. Omitting all three enclosure rows leaves the enclosure unpriced. Supplying only one or two stops the build with the product and missing inputs. Only `Separate DSP` set to `Yes` adds a reference DSP.
 
-For illustration, assume $10,000 fixed and $0.01 per cm² of surface for a rectangular box. With height H and horizontal sides A and B in mm, the footprint is `A × B / 100` cm² and the surface area is `2 × (A × H + H × B + A × B) / 100` cm². Swapping A and B leaves both areas unchanged before rounding. The [workbook](hardware-columns.md#hardware) keeps the published labels even when neither side can be identified as the front. Height must be explicit. Defaults explore a progression from inexpensive high-volume devices to expensive low-volume devices. Price alone cannot establish volume.
+For illustration, assume $10,000 fixed and $0.01 per cm² of surface for a rectangular box. With height H and horizontal sides A and B in mm, the footprint is `A × B / 100` cm² and the surface area is `2 × (A × H + H × B + A × B) / 100` cm². Swapping A and B leaves both areas unchanged before rounding. The [workbook](hardware-columns.md#hardware) keeps the published labels even when neither side can be identified as the front. Surface area requires an explicit height. Defaults explore a progression from inexpensive high-volume devices to expensive low-volume devices. Price alone cannot establish volume.
 
 |Device|Surface in cm²|Assumed lifetime units|Material & forming|Tooling per unit|Enclosure & fittings|
 |---|---:|---:|---:|---:|---:|
@@ -96,6 +96,8 @@ For illustration, assume $10,000 fixed and $0.01 per cm² of surface for a recta
 |ISA C8X|4,553.32|1,000|$45.53|$10.00|$55.53|
 
 With the ISA C8X dimensions held constant, the enclosure costs $45.63 at 100,000 units or $45.53 with no fixed charge. Box area cannot establish gauge, cutouts, material or finish rates.
+
+When only width and depth are verified, only the trial mode uses their product for the board. Both modes exclude the enclosure. If the footprint is unknown, both modes also exclude the board. The page explains these omissions above the chart and cites the reason in the table. Excluded items have no editable rate or share. Each percentage uses only the priced subtotal for that mode.
 
 All other trial rates serve sensitivity analysis only. `items` in `src/hardware-cost/model.js` defines the other cost lines. In particular $40 for an LL1538, $25 for the touchscreen and encoders and $0.02 per cm² of footprint for the board are illustrative inputs. Seek quotes first for functions sensitive to these choices. Publishing actual cost estimates requires evidence for fitted parts, quantities, procurement terms, process quotations and production sharing.
 

@@ -23,6 +23,11 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   const enclosureCents = enclosureCost(d);
   const first = calculate(lines, false, enclosureCents);
   const { face, shell } = areas(d.size);
+  const excluded = face == null
+    ? t("The footprint is unknown. Both subtotals exclude board and enclosure costs.",
+      "底面積が不明なため、どちらの小計にも基板費と筐体費を含めていません。")
+    : shell == null ? t("The height is unknown. Both subtotals exclude the enclosure cost.",
+      "高さが不明なため、どちらの小計にも筐体費を含めていません。") : "";
   const reason = key => esc(t(...d.assumptions[key].reasons));
   function enclosureDetails() {
     if (!d.enclosure) return "";
@@ -40,6 +45,11 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
     return `<div class="assumptions"><b>${t("Enclosure assumptions set by this site", "このサイトで設定した筐体費の仮定")}</b><ul>${rows.join("")}</ul>${formula}</div>`;
   }
   function sizeDescription() {
+    if (face == null) return d.facts.enclosure;
+    if (shell == null) {
+      const [width, , depth] = d.size;
+      return [d.dimensions, `Width ${width} mm, depth ${depth} mm.`, `幅 ${width} mm、奥行き ${depth} mm。`];
+    }
     if (!d.lengthWith) {
       const size = d.size.join(" × ") + " mm";
       return [d.dimensions, `Width × height × depth: ${size}.`, `幅 × 高さ × 奥行きは ${size}。`];
@@ -57,7 +67,9 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   }).join(" ");
   const observation = key => {
     if (key === "enclosure") return fact(sizeDescription()) +
+      (face != null && d.facts.enclosure ? " " + fact(d.facts.enclosure) : "") +
       (d.finish ? " " + fact(d.finish) : "");
+    if (key === "wiring" && face == null) return fact(d.facts.enclosure);
     if (key === "wiring") return fact([d.dimensions, `The footprint is ${number(face)} cm². Board area and layer count are unknown.`,
       `底面積は ${number(face)} cm²。基板の面積と層数は不明。`]);
     if (key === "conversion") return fact([d.conversion,
@@ -106,6 +118,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
     const charges = lines.map((l, i) => l.group === k ? line(l, i) : "").join("");
     const fixed = k === "enclosure" && enclosureCents != null;
     const trialOnly = charges || fixed;
+    const missingSize = (k === "wiring" && face == null) || (k === "enclosure" && shell == null);
     const rateTag = lines.some(l => l.group === k && !l.part)
       ? `<span class="rate-tag scenario" hidden>${t("Editable", "入力可")}</span>`
       : fixed ? `<span class="fixed-tag scenario" hidden>${t("Fixed estimate", "固定の推定額")}</span>` : "";
@@ -114,7 +127,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
         <span class="percent">${value != null ? (tenths / 10).toFixed(1) + "%" : ""}</span>
         <strong class="amount">${value != null ? usd(value) : missing}</strong></summary>
       <div class="evidence"><p>${observation(k)}</p>${k === "enclosure" ? enclosureDetails() : ""}${charges}
-        <p class="unpriced"${value != null ? " hidden" : ""}>${trialOnly ? t("Only trial rates are available for this function.", "この項目は仮単価を使う試算でのみ金額を表示します。") :
+        <p class="unpriced"${value != null ? " hidden" : ""}>${missingSize ? excluded : trialOnly ? t("Only trial rates are available for this function.", "この項目は仮単価を使う試算でのみ金額を表示します。") :
           t("No applicable rate or assumption. Excluded from both subtotals.", "適用できる単価や仮定がないため、どちらの小計にも含めません。")}</p>
       </div></details>`;
   }).join("");
@@ -127,7 +140,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
     </fieldset>
   </div>
   <p class="notice">${t("This estimate is not a product specification. The chart estimates the share of each function using published specifications and reference parts. Actual costs and the split of the selling price are unknown. Bundled software is excluded.",
-    "この試算は製品仕様ではありません。公開仕様と比較用部品の単価から、機能ごとの費用の割合を試算しました。実際の原価や販売価格の内訳は不明です。付属ソフトは除いています。")}
+    "この試算は製品仕様ではありません。公開仕様と比較用部品の単価から、機能ごとの費用の割合を試算しました。実際の原価や販売価格の内訳は不明です。付属ソフトは除いています。")}${excluded ? " " + excluded : ""}
     <strong class="scenario" hidden>${t("We use trial rates for components with unknown prices. Open a row to see the evidence and edit any adjustable rates.",
       "金額が不明な部品には仮単価を使っています。各項目を開くと根拠を確認でき、一部の仮単価を変更できます。")}</strong></p>
   <div class="layout">
