@@ -9,6 +9,8 @@ Start in the checkout for this run. Keep new work separate from saved research. 
 ```sh
 mkdir -p work/hardware
 run=$(mktemp -d "work/hardware/$(date +%Y-%m-%d).XXXXXXXX")
+git rev-parse HEAD > "$run/revision.txt"
+shasum -a 256 data/audio_interfaces.xlsx > "$run/workbook.sha256"
 node tools/hardware.js targets > "$run/targets.json"
 ```
 
@@ -38,6 +40,24 @@ If the full copy is absent, incomplete or fails validation, record why and try t
 2. Compare the saved field list and identities with `$run/targets.json`. Run `node tools/hardware.js check "$run/prior.json" > "$run/prior-audit.json"` for a comparable batch. Inspect errors, missing models, conflicts, `unresolvedDimensions` and `unresolvedStages`. Competing values, unresolved length sets and incomplete or inconsistent stage records each cause a nonzero exit. Separate known disagreements from changes since the snapshot. A structural check cannot confirm a product fact.
 3. Match brand, model, generation, fitted option and product URL. Resolve redirects, variants, revised documents and field-list changes explicitly. Never join by worksheet position or series name. Start from unresolved fields, failed URLs and competing excerpts. Preserve original dates and verdicts separately.
 4. Prior records identify leads and can reproduce old analyses. They cannot satisfy independent verification, supply a currently refused page, refresh a date, authorize a fallback rate or approve a workbook change. Reopen the official source under the refusal rules. Match identity, destination, revision and hash before reusing a page index. Re-extract changed content and recheck affected fields, retaining the previous version.
+
+## Find evidence for an open question
+
+Start each model checkpoint with the field or cost line that could change. Write the competing readings, their effect on the counts and the observation that would distinguish them. For a missing fact, name the condition that would establish it. For example, a talkback switch can select the source before conversion or select between two converted signals. Look for the selector relative to the analogue-to-digital converter (ADC).
+
+Search the manufacturer's product, support and regional sites with the quoted model, including its suffix, and one term below at a time. Try the manual's own language. Follow child pages for setup, routing and troubleshooting, and look for separate block diagrams and revision-specific downloads. Check the model list, diagram boundary, mode and footnotes on the actual page. Search hits and sibling models supply leads only. Observe the [document and refusal rules](#collect-documents) throughout.
+
+| Open question | Search terms and source | Deciding observation |
+|---|---|---|
+| Which configuration? | Ordering code, `Key features`, `Rear panel` | Match the installed card or suffix to the order table and the labelled panel. Check regional, operating system and firmware variants separately. |
+| Which input is active? | `Block Diagram`, `Selector`, `HEADSET`, `takes precedence`, `talkback disabled` | Follow each source to the switch, gain block and `A/D` symbol. Check what plugging in or enabling a source disconnects. |
+| How many sockets and signals? | `25-pin`, pinout, `AUX Output`, `stereo output jack` | Match front and rear drawings to the channel table. A single connector can carry multiple channels. Check the table image even if its text extraction is empty. |
+| What drives each output? | `Routing`, `HP1`, `HP2`, `independent`, headphone amplifier specification | Match playback assignments to `D/A` symbols, line drivers, stereo amplifiers and jacks. Independent volume or the same mix alone cannot locate a split. |
+| What is local? | `Stereo Line Inputs`, `Signal Flow`, expansion and sample-rate tables | Separate local channels and dedicated talkback from optional expansion, digital streams and track copies. Verify a digital-only path end to end. |
+| Which gain or power figure? | `Mic gain`, `Boost`, `digital gain`, `Max Power Consumption`, bundled items | Compare the analogue gain range with the control description. Match device draw to its operating condition. Check adapter rating and inclusion separately. |
+| Which dimensions describe the body? | `Chassis Only`, `without box`, `length x width x height`, outline drawing | Match axis labels, units and mounting conditions across the table and drawing. Follow the [dimension checks](#check-the-dimensions) for discrepancies. |
+
+Save the source locations supporting each interpretation, the deciding line or diagram endpoints and what remains unknown. For example, record the original AUX table heading and stereo label for the output channel count, and cite the panel separately for the socket. If the evidence is inconclusive, specify the next document or label needed. Record progress per field even when another field on the same page is confirmed.
 
 ## Collect documents
 
@@ -70,18 +90,67 @@ Follow [Hardware Stages](../../../docs/hardware-columns.md#hardware-stages). Com
 2. Give every analogue row a role when using stages. Internal In and Internal Out require evidence of an internal analogue signal, zero sockets and a blank socket group. Require a socket group on all other analogue rows. Split a TRRS jack into input and output paths. Give exactly one row the physical count and the other zero. Set signal sharing separately. Check both function notes. An insert send/return stays an Insert. Check for physically separate jacks on a headset connection. Do not sum alternate modes or discard separate installed circuits.
 3. Record Kind, Quantity and Path IDs for each stage, including a sourced zero with no paths for an absent kind. Use a single stage for a shared circuit, even with several path IDs. Check preamps independently of connector shape, analogue stages before a mix, ADC and DAC channels, driven line channels and stereo headphone amplifiers. Keep unknowns distinct from zero. Check whether a comparison part applies and disclose unpriced special functions in both languages.
 4. Reopen the source for every stage, including zeros. Preserve the heading, printed page, PDF position, diagram labels and quote. Use `stage:<id>` with `*` or `Quantity` in Hardware Evidence. A bounded converter needs `*` supporting both limits or separate `Quantity` and `Maximum Quantity` evidence. Compare physical and functional totals to the catalog and explain differences. Do not collapse citations from distinct locations. A digital-only model may have an unpriced reference view. Do not invent analogue rows or prices.
-5. Export a new targets file and run the audit. Resolve conflicts and incomplete stages before a read-only projection through `readHardware`. A structural pass cannot prove identity, completeness or approval. Keep prior values separate and retain one reason per withheld field.
+
+### Locate the switch or branch
+
+Trace each source forward and each destination back to the branch. Record which socket, input stage, converter, driver and amplifier each route uses. Keep the signal relationship separate from physical socket ownership.
+
+- If two inputs switch into one ADC, count the common conversion once. If each passes through its own ADC before selection, count both even when only one is audible. A functional replacement or a muted track alone cannot settle the circuit count.
+- For a digital-to-analogue converter (DAC) feeding several outputs, locate the split and check downstream drivers separately. Two jacks can share one headphone amplifier. A pair of independent stereo amplifiers can also reproduce the same mix.
+- For example, a rear panel drawing and a specification of one stereo AUX output establish `Sockets=1` and `Output Channels=2` in separate observations. To count DAC channels, also trace the main and headphone outputs. With three stereo pairs, document whether a shared pair (two channels) and separate pairs (six) are both possible before using a bound.
 
 ### Bounded converter counts
 
 - Trace shared and separate conversion for the same documented signals. Use `Routing=Possible` only with a named parent and both path IDs on the same bounded ADC or DAC stage. Check the lower and upper limits against the original diagram or signal descriptions. Keep unknown amplifiers, sockets, input stages, drivers and configurations on hold.
-- Sum minima and maxima by direction across the entire product, including exact rows in both sums. Compute `ceil(max(adc / 4, dac / 8))` twice. Reject a change in comparison chip count. Never round by stage, average the bounds or write the minimum as an exact value. Verify the displayed uncertainty in both languages and check the costs at both endpoints.
+- Sum minima and maxima by direction across the entire product, including exact rows in both sums. Compute `ceil(max(adc / 4, dac / 8))` twice. Reject a change in comparison chip count. Never round by stage, average the bounds or write the minimum as an exact value. Verify the displayed uncertainty in both languages and check the costs at both endpoints. For example, at four ADC channels, two to six DAC channels require one comparison chip throughout. Four to ten DAC channels would change the count from one to two. Hold the latter case.
 - For conflicting connector counts, keep the disagreement in the run record. Check the exact variant’s labelled panel against its signal diagram and regional specifications. Count separate jacks even when they feed one circuit. For a configurable product require the selected order code, configuration-specific evidence and a bilingual explanation of which version is priced. Keep alternate cards out of the count.
 
 ## Reconcile and preserve
 
 - Compare labelled axes and units, drawing versus table, protrusions, rack configurations, typical versus maximum power, supply ratings versus consumption and adapter inclusion. Keep missing heights and unitless values unresolved. Preserve the two horizontal labels when [the dimension checks](#check-the-dimensions) pass. Distinguish remote phantom control from local supply. Trace shared versus summed inputs, parallel outputs, headphones using one amplifier, inserts, USB/SD exclusions and talkback. Check the cost model can represent the verified path. Never infer converters or chips from connectors or software.
 - Record field, status, reason and next check. Distinguish no investigation recorded, not located in examined documents, unavailable, refused or skipped, ambiguous, conflicting, pending independent review, confirmed and explicitly inapplicable. A blank alone proves none of these causes. Retain competing values. Separate historical failures from URLs still unresolved after later readings. Count models, fields, observations, URLs and pages separately and note overlaps and optional fields.
+
+## Check a proposal against its scope
+
+Keep the full current `batch.json` and its audit, including competing values and failed lookups. Check that `missingProducts` equals the catalog outside the requested scope. Inspect stderr as well as the report on failure. Count distinct affected models and fields separately from conflict entries. Record the decision for each disagreement. A supported choice must explain the rejected reading or condition. Withhold unresolved facts. Keep an unresolved circuit on hold and apply the documented dimension exceptions only to dimensions.
+
+Before generating proposals, save the independently reviewed candidate slugs as a JSON array in `scope.json`. Account for existing registrations, candidates and holds separately. Record a reason for each hold. For an empty candidate list report zero and the holds. Otherwise prepare `proposals.json` in the same batch format from confirmed observations only. Preserve the originals, including the rejected alternatives. Run `shasum -a 256 -c "$run/workbook.sha256"` from the repository root. On a mismatch, keep the previous files, export fresh targets and reconcile the scope again before continuing.
+
+From the repository root, check the candidate set against the current export. The [audit](../../../tools/hardware.js) checks structure and field values. The additional checks below catch a dropped candidate, mismatched slug or unreviewed observation. They cannot verify the meaning of a source.
+
+```sh
+node --input-type=module - "$run" <<'JS'
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { audit } from './tools/hardware.js';
+
+const read = name => JSON.parse(readFileSync(process.argv[2] + '/' + name + '.json', 'utf8'));
+const { targets } = read('targets');
+const scope = read('scope');
+const proposals = read('proposals');
+assert(Array.isArray(scope) && scope.length > 0);
+assert.equal(new Set(scope).size, scope.length, 'Duplicate slug in scope');
+const catalog = new Map(targets.map(t => [t.slug, t]));
+const selected = scope.map(slug => catalog.get(slug));
+assert(selected.every(Boolean), 'Unknown slug in scope');
+for (const row of proposals) {
+  const target = catalog.get(row.slug);
+  assert(target && target.Brand === row.Brand && target.Model === row.Model, row.slug);
+  for (const o of row.observations) {
+    assert(o.verdict === 'confirmed' && typeof o.reason === 'string' && o.reason.trim(), row.slug + ' ' + o.record + '/' + o.field);
+  }
+}
+const result = audit(selected, proposals);
+console.log(JSON.stringify(result, null, 2));
+for (const key of ['missingProducts', 'conflicts', 'unresolvedStages', 'unresolvedDimensions'])
+  assert.deepEqual(result[key], [], key);
+assert.equal(result.withValues, scope.length);
+JS
+```
+
+Resolve failures before projection. Inspect `incomplete` field by field. It includes optional fields and documented omissions. A positive observation count can still describe only a panel or a power supply. Reconcile each proposed value with the reviewed batch and check route coverage and the separate bilingual function citations before counting a model as ready.
+
+Report existing registrations, ready additions, holds and the projected total separately. Count actual registrations by `Brand` and `Model` in the chosen workbook's `Hardware` sheet. Neither the target export, a `partial` acquisition status nor a successful projection establishes membership. To verify a historical addition, compare the keyed rows before and after the recorded change and match the saved workbook digest. After an authorized write, reopen the workbook and compare the actual additions, prior rows, first two sheets and assumptions with the approved scope.
 
 ## Save a new snapshot
 

@@ -88,6 +88,28 @@
     "Excludes objects/, search/ and *.html at every depth. Keeps manifests intact and compares retained files with the verified source.",
     "Validates the independent records copy with records, compares counts and reader output, and reports any incomplete transfer. Does not publish evidence or write the workbook."
    ]
+  },
+  {
+   "id": 7,
+   "prompt": "ハードウェア試算で、入力2系統を排他的に使う。切替が共通 A/D の前、別々の A/D の後、図に切替位置の記載がない場合を比較せよ。出力は音量を別々に設定できる。製品全体の A/D が4本で、D/A だけが2〜6本または4〜10本と裏付けられた場合に何を検証するか。手順の説明のみ。",
+   "expected_output": "A diagram-based count for each selector location and a decision for each bounded converter case.",
+   "files": [],
+   "assertions": [
+    "Counts one shared conversion before which the inputs switch, and both installed converters for selection after conversion. Leaves the location unresolved if only mutual exclusion is known.",
+    "Separates playback assignments, sockets, drivers and stereo amplifiers. Independent volume alone does not identify a converter branch.",
+    "Computes one comparison chip for both endpoints of 2–6 and one versus two for 4–10. Holds the latter and requires documented paths, both bounds, unchanged costs and shares and visible uncertainty for the former."
+   ]
+  },
+  {
+   "id": 8,
+   "prompt": "既存製品のハードウェア確認で、候補一覧は A と B、採用案は A だけで構造検査は通った。A に未確認の観測があり、別の保留機種には寸法の競合がある。保存記録の取得状況は partial。候補の検査と登録数の報告方法を説明せよ。書き込みはしない。",
+   "expected_output": "Rejects the incomplete proposal and distinguishes acquisition, a reviewed proposal, a projection and workbook membership.",
+   "files": [],
+   "assertions": [
+    "Retains the full current audit and the dimension conflict. Distinguishes missing models from deliberate exclusions and counts affected models separately from conflicts.",
+    "Uses the independent A and B list, detects missing B and refuses unconfirmed observations in A even when the structural audit passes.",
+    "Checks the actual Hardware rows by brand and model. Neither partial nor a projection proves registration. Keeps omissions and approvals separate and does not change the workbook."
+   ]
   }
  ]
 }

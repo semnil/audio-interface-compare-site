@@ -1,0 +1,17 @@
+{
+ "skill_name": "discover-products",
+ "evals": [
+  {
+   "id": 0,
+   "prompt": "既存機種のハードウェア再調査を計画せよ。同じ説明書に標準版と映像端子付きの版がある。別冊の経路図があり、AUX の仕様表は文字抽出が空だった。マイクゲインに Boost を含むか、電源の W が何を表すかも不明。探す資料・語句と採用の条件を具体的に示せ。計画のみで取得・書き込みはしない。",
+   "expected_output": "An evidence plan per disputed field for the requested hardware models, with specific search terms and a decisive observation for each.",
+   "files": [],
+   "assertions": [
+    "Uses hardware step 4c only. Keeps the requested scope independent of successful searches and checks the exact suffix, revision and panel against the official variant list.",
+    "Searches manual subpages and regional material for the separate block diagram. Checks the AUX table image and labelled panel separately for physical socket and channel count. Empty extracted text leaves visual review pending.",
+    "Looks up the analogue gain specification and the Boost control description. Separates device consumption from adapter capacity and checks inclusion independently.",
+    "Preserves competing readings, locators and the next check per field. Does not infer a dedicated converter from a jack. No downloads or workbook writes."
+   ]
+  }
+ ]
+}
