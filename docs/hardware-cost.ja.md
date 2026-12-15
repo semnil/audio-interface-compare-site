@@ -1,6 +1,6 @@
 # オーディオインターフェースのハードウェア費の推定内訳
 
-[English](hardware-cost.md) · 2026-12-14 に5部品の単価を Analog Devices で確認
+[English](hardware-cost.md) · 2026-12-15 に5部品の単価を Analog Devices で確認
 
 ## 円グラフが答える問い
 
