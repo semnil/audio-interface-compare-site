@@ -66,3 +66,14 @@ test("length needs a documented height and exactly one companion on the same spe
   assert.equal(check([length, width, height, { ...second, value: 39 }]).conflicts.length, 1);
   assert.throws(() => check([{ ...length, value: "201" }]), /invalid value/);
 });
+
+test("a footprint without height requires both axes from one source location", () => {
+  const depth = { ...width, field: "Depth (mm)", value: 90 };
+  const report = check([width, depth]);
+  assert.deepEqual(report.unresolvedDimensions, []);
+  assert.ok(report.incomplete[0].missing.includes("Height (mm)"));
+  for (const change of [{ section: "Box" }, { source: target.url + "/other" }, { checked: "2026-01-02" }]) {
+    assert.match(check([width, { ...depth, ...change }]).unresolvedDimensions[0].reason, /common source/);
+  }
+  assert.equal(check([width, depth, { ...depth, value: 88 }]).conflicts.length, 1);
+});

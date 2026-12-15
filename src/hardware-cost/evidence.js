@@ -98,8 +98,10 @@ function validatePaths(paths, slug) {
 }
 
 // Citation numbers are local to one page. Reordering worksheet rows cannot change their targets.
-function citations({ product, paths, parts, stages, evidence }, sanitizeUrl) {
+function citations({ product, hardware, paths, parts, stages, evidence }, size, sanitizeUrl) {
   const targets = new Map([["device", headers.Hardware]]);
+  const partial = size?.[1] == null;
+  const deviceFields = headers.Hardware.slice(2).filter(k => hardware[k] != null);
   for (const id of paths.keys()) targets.set("io:" + id, headers["Hardware IO"]);
   for (const id of parts.keys()) targets.set("part:" + id, headers["Hardware Parts"]);
   for (const [id, stage] of stages) {
@@ -126,6 +128,10 @@ function citations({ product, paths, parts, stages, evidence }, sanitizeUrl) {
     seen.add(key);
     dates.add(day);
     supported.add(record);
+    if (partial && record === "device" && field !== "*") {
+      if (!deviceFields.includes(field)) throw new Error("Unexpected device evidence for " + product.slug + " " + field);
+      supported.add(record + "/" + field);
+    }
     if (record.startsWith("stage:")) {
       for (const key of field === "*" ? columns : [field]) supported.add(record + "/" + key);
     }
@@ -144,11 +150,12 @@ function citations({ product, paths, parts, stages, evidence }, sanitizeUrl) {
     }
     if (group) {
       const note = facts[group] ??= [[], en, ja];
-      if (!en || !ja || note[1] !== en || note[2] !== ja) throw new Error("Conflicting notes for " + product.slug + " " + group);
+      if (!en?.trim() || !ja?.trim() || note[1] !== en || note[2] !== ja) throw new Error("Conflicting notes for " + product.slug + " " + group);
       if (!note[0].includes(ref)) note[0].push(ref);
     }
   }
   for (const target of targets.keys()) {
+    if (target === "device" && !deviceFields.length) continue;
     if (!supported.has(target)) throw new Error("Missing evidence for " + product.slug + " " + target);
   }
   for (const [target, columns] of targets) {
@@ -165,7 +172,16 @@ function citations({ product, paths, parts, stages, evidence }, sanitizeUrl) {
     if (path.Domain === "Media") required.push("record");
     if (path.Domain === "Video") required.push("video");
   }
-  if (!dimensions.size || required.some(key => !facts[key])) throw new Error("Missing reference for " + product.slug);
+  // Missing measurements must be an explicit, sourced decision, never a silent fallback.
+  if (partial) {
+    if (!facts.enclosure) throw new Error("Missing dimensions or explanation for " + product.slug);
+    if (!paths.size) throw new Error("Missing signal paths for " + product.slug);
+    for (const key of deviceFields) {
+      if (key !== "Width (mm)" && key !== "Depth (mm)" && !supported.has("device/" + key))
+        throw new Error("Missing reference for " + product.slug + " " + key);
+    }
+  }
+  if (!!dimensions.size !== !!size || required.some(key => !facts[key])) throw new Error("Missing reference for " + product.slug);
   for (const [group, refs] of Object.entries(stageRefs)) {
     if (refs.size) facts[group][0] = [...new Set([...facts[group][0], ...refs])];
   }
@@ -205,6 +221,10 @@ function assumptionsFor(rows, slug) {
 export function deviceDimensions(row, slug) {
   const width = row["Width (mm)"], height = row["Height (mm)"];
   const depth = row["Depth (mm)"], length = row["Length (mm)"];
+  if (height == null && length == null) {
+    if (width == null && depth == null) return { size: null };
+    if (width != null && depth != null) return { size: [width, null, depth] };
+  }
   if (height == null) throw new Error("Missing dimensions for " + slug);
   if (length == null) {
     if (width == null || depth == null) throw new Error("Missing dimensions for " + slug);
@@ -219,7 +239,8 @@ function estimateInputs(entry, sanitizeUrl) {
   const { hardware, paths, parts, product: { slug, model } } = entry;
   validatePaths(paths, slug);
   const counts = stageCounts(paths, entry.stages, slug);
-  const refs = citations(entry, sanitizeUrl);
+  const dimensions = deviceDimensions(hardware, slug);
+  const refs = citations(entry, dimensions.size, sanitizeUrl);
   const io = [...paths.values()];
   const sum = (rows, key = "Sockets") => rows.reduce((total, row) => total + row[key], 0);
   const sockets = domain => sum(io.filter(p => p.Domain === domain));
@@ -253,11 +274,12 @@ function estimateInputs(entry, sanitizeUrl) {
   if ((panel && !refs.facts.panel) || (supply && !refs.facts.power)) throw new Error("Missing reference for " + slug);
   const assumptions = assumptionsFor(entry.assumptions, slug);
   const { units, toolingUSD, centsPerCm2, dsp } = assumptions;
+  if (units && dimensions.size?.[1] == null) throw new Error("Enclosure assumptions require full dimensions for " + slug);
   const enclosure = units ? {
     units: units.value, toolingUSD: toolingUSD.value, centsPerCm2: centsPerCm2.value,
   } : null;
   return {
-    slug, short: model, ...refs, ...deviceDimensions(hardware, slug),
+    slug, short: model, ...refs, ...dimensions,
     panel, supply, enclosure, assumptions, dsp: dsp?.value === "Yes",
     phantom: /^yes\b/i.test(entry.product.phantom?.trim()),
     card: io.some(p => p.Domain === "Media" && /^(?:micro)?SD(?:HC|XC)?\b/i.test(p.Interface)),

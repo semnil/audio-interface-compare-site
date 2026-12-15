@@ -33,14 +33,22 @@ export function enclosureCost(d, rates = d.enclosure) {
   const { units, toolingUSD, centsPerCm2 } = rates;
   if (!Number.isSafeInteger(units) || units < 1 || !Number.isFinite(toolingUSD) || toolingUSD < 0 ||
       !Number.isFinite(centsPerCm2) || centsPerCm2 < 0) throw new RangeError("Invalid enclosure rates for " + d.slug);
-  return Math.round(areas(d.size).shell * centsPerCm2) + Math.round(toolingUSD * 100 / units);
+  const { shell } = areas(d.size);
+  if (shell == null) throw new RangeError("Enclosure cost requires full dimensions for " + d.slug);
+  return Math.round(shell * centsPerCm2) + Math.round(toolingUSD * 100 / units);
 }
 
-export function areas([sideA, height, sideB]) {
-  if (![sideA, height, sideB].every(v => Number.isFinite(v) && v > 0))
+export function areas(size) {
+  if (size === null) return { face: null, shell: null };
+  const [sideA, height, sideB] = size;
+  const positive = v => Number.isFinite(v) && v > 0;
+  if (!positive(sideA) || !positive(sideB) || (height !== null && !positive(height)))
     throw new RangeError("Invalid enclosure dimensions");
   const base = sideA * sideB;
-  return { face: base / 100, shell: 2 * (sideA * height + height * sideB + base) / 100 };
+  const face = base / 100;
+  const shell = height === null ? null : 2 * (sideA * height + height * sideB + base) / 100;
+  if (!positive(face) || (shell !== null && !positive(shell))) throw new RangeError("Invalid enclosure area");
+  return { face, shell };
 }
 
 export function items(d) {
@@ -90,7 +98,7 @@ export function items(d) {
     adapter: [1200, "External adapter and DC regulation", "外部アダプターと電圧調整"],
   }[d.supply];
   if (supply) add("power", 1, supply[0], supply.slice(1));
-  add("wiring", face, 2, ["Board allowance per cm² of footprint", "底面積 1 cm² あたりの基板費"]);
+  if (face != null) add("wiring", face, 2, ["Board allowance per cm² of footprint", "底面積 1 cm² あたりの基板費"]);
   if (d.facts.record) add("record", 1, 200, d.card
     ? ["Card socket and local circuitry", "カード端子と周辺回路"]
     : ["Recording media connector and local circuitry", "記録媒体の接続端子と周辺回路"]);
