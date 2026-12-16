@@ -11,7 +11,7 @@ Detect current products not yet listed in the xlsx from the brands' official sit
 
 - What is listed: current audio interfaces + USB/streaming mixers + streaming devices
 - **Pro Dante/MADI/AVB/converter/PCIe-class gear is deliberately kept to a minimum** (the curation policy in AGENTS.md). Even when found, it is not listed by default; report it as a candidate and ask for the operator's decision
-- Products that are only announced, on pre-order or "coming soon" are not listed (operator decision). Listing needs shipping evidence (the `status` / `evidence` of step 1, settled in step 2c)
+- Products that are only announced, on pre-order or "coming soon" are not listed. Listing needs shipping evidence (the `status` / `evidence` of step 1, settled in step 2c)
 - Listed models that disappeared from the official list are **only reported** as removal candidates (for the evidence rules of removal and recording in REMOVALS, see the verify-products skill)
 
 ## Procedure
@@ -64,7 +64,7 @@ The brand sweep (step 1) only visits the existing brands in catalog-by-brand.jso
 
 ### 2c. Confirming weak evidence (parallel agents)
 
-Settle on the official site the candidates whose `status` is `unknown` or rests only on weak evidence, and the discontinued candidates with weak evidence, before step 3 (on 2026-11-04 a confirmation pass of two agents settled 35 items the sweep had left open). Rules to put in the prompt:
+Settle on the official site the candidates whose `status` is `unknown` or rests only on weak evidence, and the discontinued candidates with weak evidence, before step 3. Rules to put in the prompt:
 
 - Strong evidence of shipping: an official store page with a price and an active add-to-cart (not pre-order or "notify me"), an official "now available" / "now shipping" announcement, an official release date in the past
 - Weak evidence (stays `unknown`): only a "Where to buy" / dealer button, published manuals or drivers, the absence of a "coming soon" label
@@ -94,7 +94,7 @@ node -e "import('./src/build.js').then(m=>console.log(JSON.stringify(m.COLUMNS.m
 
 ### 4b. Recounting the jacks of mixers (parallel agents)
 
-Verification compares rows with the product pages, which mostly state channel counts rather than jack counts, so it does not catch jack-count errors (on 2026-11-04 it reported no mismatch for the 9 added mixers, while the recount found the talkback XLR counted as a mic preamp on the 4 Soundcraft Signature Plus rows). For mixers and other rows with many jacks, have an agent that did not collect the rows recount every input and output jack from the official manual under the cell format conventions, and compare with the collected values. Adopt a difference only after reading the quoted manual text yourself (on 2026-11-04 the recount's proposal for the ZED60-14FX GTR jacks contradicted the guide's "can be used with normal line level signals").
+Verification compares rows with the product pages, which mostly state channel counts rather than jack counts, so it does not catch jack-count errors. For mixers and other rows with many jacks, have an agent that did not collect the rows recount every input and output jack from the official manual under the cell format conventions, and compare with the collected values. Adopt a difference only after reading the quoted manual text yourself.
 
 ### 4c. Hardware evidence on explicit request
 
