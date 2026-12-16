@@ -105,8 +105,8 @@ In the worktree:
 ## Stage 7: Pull request, review, merge and cleanup
 
 1. Commit in meaning units, with paths named (never `git add -A`), in the style of the earlier data commits (`feat: add N products and remove the discontinued …`, a separate commit for the measurement links, another for `REMOVALS` when it is not part of the first). The body names the official sources of the removals.
-2. Open the pull request with the pr-review-loop skill. Once the pull request has a number, add it with the month to the lists of "What the catalog lists" and "Row decisions of the catalog audits" in `docs/decisions/catalog.md` and `docs/decisions/catalog.ja.md`, where the earlier cycles are listed, in a commit of its own pushed before the Codex review. pr-review-loop hands the pull request to the codex-pr-review skill; fix what that review finds that is real, as that skill says.
-3. Merge once the Codex review is closed (no open finding left) and the head commit is the one it reviewed: `gh pr merge <number> --merge --auto --match-head-commit <sha>` (it merges when the required checks pass), then confirm with `gh pr view <number> --json state,mergedAt`. A required check that fails is fixed on the branch, and the review of that fix goes through codex-pr-review again before the merge.
+2. Open the pull request with pr-review-loop. It hands the pull request to cross-agent-pr-review. Address verified findings and review the updated head before merging.
+3. Merge once the cross-agent review is closed (no open finding left) and the head commit is the one it reviewed: `gh pr merge <number> --merge --auto --match-head-commit <sha>` (it merges when the required checks pass), then confirm with `gh pr view <number> --json state,mergedAt`. A required check that fails is fixed on the branch, and the review of that fix goes through cross-agent-pr-review again before the merge.
 4. After the merge, check the run of `build-deploy.yml` that the merge started (`gh run list --workflow build-deploy.yml --branch main --limit 1`) and report its result with the site's URL.
 5. Clean up, in this order: run `git pull --ff-only` on `main` in the main checkout, so that it holds the merged xlsx (the worktree's verification results hold for that xlsx; processed against the xlsx from before the merge, `export-products.js` retires the result of every row the cycle changed); bring `tools/verify/work/` back as verify-products "Running a cycle in a git worktree" says; copy the worktree's `tools/discover/work/cycle-<date>/` and `tools/measurements/work/cycle-<date>/` into the main checkout with `cp -Rp`; then remove the worktree and the local branch.
 
@@ -117,6 +117,6 @@ At the end, report: the models added and removed, the corrected values, the numb
 ## Prohibitions
 
 - Do not commit an xlsx that holds anything the operator has not approved in stage 5.
-- Do not merge before the Codex review is closed, and do not merge a head commit it did not review.
+- Do not merge before the cross-agent review is closed, and do not merge a head commit it did not review.
 - Do not verify rows other than the added ones in this cycle (a full verification is a request for verify-products).
 - Do not put the cycle's inputs, results or decisions in /tmp or a scratchpad; their place is the work areas above, which go back to the main checkout in stage 7.
