@@ -49,7 +49,7 @@ describe("product-pages: SEO contract", { skip: !distExists ? "dist/ not built" 
     const violations = [];
     for (const p of sample) {
       const html = readFileSync(join(PRODUCTS_DIR, p.slug, "index.html"), "utf8");
-      const m = html.match(/<title>([^<]+)<\/title>/);
+      const m = html.match(/<title[^>]*>([^<]+)<\/title>/);
       if (!m) { violations.push(`${p.slug}: no title tag`); continue; }
       if (!m[1].includes("Specs")) violations.push(`${p.slug}: 'Specs' not in title (${m[1]})`);
       if (!m[1].includes(escapeHtml(p.brand))) violations.push(`${p.slug}: brand name not in title`);
@@ -63,7 +63,7 @@ describe("product-pages: SEO contract", { skip: !distExists ? "dist/ not built" 
     const violations = [];
     for (const p of sample) {
       const html = readFileSync(join(PRODUCTS_DIR, p.slug, "index.html"), "utf8");
-      const m = html.match(/<h1>([^<]+)<\/h1>/);
+      const m = html.match(/<h1[^>]*>([^<]+)<\/h1>/);
       if (!m) { violations.push(`${p.slug}: no h1 tag`); continue; }
       if (!m[1].includes(escapeHtml(p.brand))) violations.push(`${p.slug}: brand name not in h1`);
       if (!m[1].includes("Specs")) violations.push(`${p.slug}: 'Specs' not in h1`);
