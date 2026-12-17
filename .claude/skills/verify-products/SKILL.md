@@ -159,7 +159,7 @@ node tools/verify/apply-corrections.js tools/verify/work/corrections-edited.json
   - Return-only jacks (aux / FX returns, inserts) are not counted as inputs
   - Dual-purpose jacks (a line jack switchable between line/Hi-Z, an XLR jack for both mic/line, a return jack also usable as a line input, a stereo input doubling as an FX return, etc.) count in each column they serve (line/Hi-Z dual-purpose in both Line Inputs and Hi-Z Inputs, a mic/line XLR in both Mic Preamps and Line Inputs), with a supplement in Notes saying it is dual-purpose. Whether a jack is dual-purpose is decided by the official materials (explicitly stating it accepts both mic and line). An XLR/TRS combo expresses its dual purpose in the Combo Inputs column, so it is not counted in Line Inputs and needs no supplement in Notes
 - Spec values with no corresponding column are appended to the end of that model's Notes
-- Prices stay as the page's USD figure (decimals kept)
+- Prices stay as the page's USD figure (decimals kept), before any temporary discount. When the editions of a product differ only in the bundled software, the price is that of the cheapest edition
 
 ## Creating proposed corrections and applying them to the xlsx (applying requires the operator's consent)
 
