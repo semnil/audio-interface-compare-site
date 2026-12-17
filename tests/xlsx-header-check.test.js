@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ExcelJS from "exceljs";
-import { COLUMNS, _checkHeaders as checkHeaders, _readXlsx as readXlsx } from "../src/build.js";
+import { COLUMNS, SPEC_GROUPS, _checkHeaders as checkHeaders, _readXlsx as readXlsx } from "../src/build.js";
 
 const LABELS = COLUMNS.map((c) => c.label);
 
@@ -31,6 +31,15 @@ describe("checkHeaders", () => {
 
   test("a repeated header fails", () => {
     assert.throws(() => checkHeaders([...LABELS, "Brand"]), /repeated \["Brand"\]/);
+  });
+});
+
+describe("SPEC_GROUPS", () => {
+  // Brand and Model are the heading of a product, and Product Page URL is its link
+  test("every other column is in exactly one group, so its values reach the pages", () => {
+    const shown = SPEC_GROUPS.flatMap((g) => g.keys).sort();
+    const expected = COLUMNS.map((c) => c.key).filter((k) => !["brand", "model", "url"].includes(k)).sort();
+    assert.deepEqual(shown, expected);
   });
 });
 

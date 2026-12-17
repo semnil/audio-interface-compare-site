@@ -56,10 +56,13 @@ describe("xlsx: type contract for columns that should always be numeric", () => 
     const ws = wb.worksheets[0];
     const hdr = [];
     ws.getRow(1).eachCell((c, n) => { hdr[n] = String(c.value).trim(); });
+    const thdn = /^-\d+(\.\d+)?dB \(\d+(\.\d+)?%\)$/;
     const forms = {
-      "THD+N Mic Input (dB(%), 1kHz)": /^-\d+(\.\d+)?dB \(\d+(\.\d+)?%\)$/,
-      "THD+N Output (dB(%), 1kHz)": /^-\d+(\.\d+)?dB \(\d+(\.\d+)?%\)$/,
-      "THD+N (dB(%), Unknown)": /^-\d+(\.\d+)?dB \(\d+(\.\d+)?%\)$/,
+      "THD+N Mic Input (dB(%), 1kHz)": thdn,
+      "THD+N Output (dB(%), 1kHz)": thdn,
+      "THD+N Mic Input (dB(%), Unknown)": thdn,
+      "THD+N Output (dB(%), Unknown)": thdn,
+      "THD+N (dB(%), Unknown)": thdn,
       "EIN (dBu, A-weighted)": /^-\d+(\.\d+)?$/,
       "EIN (dBu, Unknown)": /^-\d+(\.\d+)?$/,
     };

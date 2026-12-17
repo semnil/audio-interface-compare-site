@@ -91,6 +91,8 @@ const COLUMNS = [
   { key: "drUnknown",        label: "DR (Unknown Conditions)",      labelJa: "DR (条件不明)" },
   { key: "thdnMic",          label: "THD+N Mic Input (dB(%), 1kHz)", labelJa: "THD+N マイク入力 (dB(%), 1kHz)" },
   { key: "thdnOut",          label: "THD+N Output (dB(%), 1kHz)",   labelJa: "THD+N 出力 (dB(%), 1kHz)" },
+  { key: "thdnMicUnknown",   label: "THD+N Mic Input (dB(%), Unknown)", labelJa: "THD+N マイク入力 (dB(%), 条件不明)" },
+  { key: "thdnOutUnknown",   label: "THD+N Output (dB(%), Unknown)", labelJa: "THD+N 出力 (dB(%), 条件不明)" },
   { key: "thdnUnknown",      label: "THD+N (dB(%), Unknown)",       labelJa: "THD+N (dB(%), 条件不明)" },
   { key: "einA",             label: "EIN (dBu, A-weighted)",        labelJa: "EIN (dBu, A-weighted)" },
   { key: "einUnknown",       label: "EIN (dBu, Unknown)",           labelJa: "EIN (dBu, 条件不明)" },
@@ -126,7 +128,7 @@ const SPEC_GROUPS = [
   {
     id: "performance",
     title: "Audio Performance", titleJa: "オーディオ性能",
-    keys: ["sampleRate", "bitDepth", "gainRange", "drIn", "drOut", "drUnknown", "thdnMic", "thdnOut", "thdnUnknown", "einA", "einUnknown", "measurements"],
+    keys: ["sampleRate", "bitDepth", "gainRange", "drIn", "drOut", "drUnknown", "thdnMic", "thdnOut", "thdnMicUnknown", "thdnOutUnknown", "thdnUnknown", "einA", "einUnknown", "measurements"],
   },
   {
     id: "software",
@@ -1868,7 +1870,7 @@ const HIGHER_BETTER = new Set(["micPre", "comboIn", "lineIn", "rcaIn", "hiZ", "a
   "mainOut", "lineOut", "rcaOut", "hpOut", "adatOut", "opticalOut", "spdifCoaxOut", "spdifOptOut", "aesOut",
   "sampleRate", "bitDepth", "gainRange", "drIn", "drOut", "drUnknown"]);
 // The more negative number wins. A THD+N cell reads "-94.0dB (0.00200%)", and parseNumeric takes its dB figure
-const LOWER_BETTER = new Set(["thdnMic", "thdnOut", "thdnUnknown", "einA", "einUnknown"]);
+const LOWER_BETTER = new Set(["thdnMic", "thdnOut", "thdnMicUnknown", "thdnOutUnknown", "thdnUnknown", "einA", "einUnknown"]);
 // The percent figure of a THD+N cell, or NaN for a cell without one
 function percentFigure(val) {
   const m = String(val).match(/\(([\d.]+)%\)/);
@@ -2421,7 +2423,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 // Exports for tests (no effect on the production build)
 export function _slugify(brand, model) { return slugify(brand, model); }
 export function _escapeHtml(str) { return escapeHtml(str); }
-export { COLUMNS, diffClass as _diffClass, parseNumeric as _parseNumeric, sanitizeUrl as _sanitizeUrl, normalizeBasePath as _normalizeBasePath };
+export { COLUMNS, SPEC_GROUPS, diffClass as _diffClass, parseNumeric as _parseNumeric, sanitizeUrl as _sanitizeUrl, normalizeBasePath as _normalizeBasePath };
 export { safeJsonForScript as _safeJsonForScript, safeJsonForScriptLD as _safeJsonForScriptLD, checkHeaders as _checkHeaders, readXlsx as _readXlsx };
 
 export function _renderMeasurements(val) { return renderMeasurements(val); }
