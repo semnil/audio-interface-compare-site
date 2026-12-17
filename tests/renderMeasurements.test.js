@@ -4,7 +4,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { _renderMeasurements as renderMeasurements } from "../src/build.js";
 
-const NA = '<span class="na" aria-label="No data">—</span>';
+const NA = '<span class="na" aria-label="No data" data-i18n-aria-label="noData">—</span>';
 
 describe("renderMeasurements: missing values", () => {
   test("null returns the No data span", () => {

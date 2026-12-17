@@ -156,7 +156,7 @@ function escapeHtml(str) {
 }
 
 function displayValue(val) {
-  if (val == null || val === "") return '<span class="na" aria-label="No data">—</span>';
+  if (val == null || val === "") return '<span class="na" aria-label="No data" data-i18n-aria-label="noData">—</span>';
   return escapeHtml(String(val));
 }
 
@@ -191,7 +191,7 @@ function keySpecParts(p) {
 // Measurement reports column: converts markdown "[label](url) / [label](url)" into HTML external links
 // URLs are limited to http(s) by sanitizeUrl, and both labels and URLs go through escapeHtml
 function renderMeasurements(val) {
-  const naSpan = '<span class="na" aria-label="No data">—</span>';
+  const naSpan = displayValue(null);
   if (val == null || val === "") return naSpan;
   const links = [];
   const re = /\[([^\]]+)\]\(([^)]+)\)/g;
@@ -704,7 +704,7 @@ function localizeToJa(enHtml, enHref, jaHref, { hasInlineBase = false } = {}) {
 // the English page. It never moves the visitor by itself. "Keep Japanese" saves ja and removes the notice.
 const I18N_JS = `(function(){
 var isJa=document.documentElement.lang==='ja';
-var ja=Object.assign({aiDisclaimer:'スペック情報は AI を活用して収集しており、誤りが含まれる可能性があります。正確な情報は各メーカー公式サイトをご確認ください。',backLink:'← 製品選択に戻る',noPrice:'価格情報なし',productPage:'公式製品ページ →',specLabel:'スペック項目',reportIssue:'問題を報告',extSite:' (外部サイト)'},typeof PAGE_JA!=='undefined'?PAGE_JA:{});
+var ja=Object.assign({aiDisclaimer:'スペック情報は AI を活用して収集しており、誤りが含まれる可能性があります。正確な情報は各メーカー公式サイトをご確認ください。',backLink:'← 製品選択に戻る',noPrice:'価格情報なし',productPage:'公式製品ページ →',specLabel:'スペック項目',reportIssue:'問題を報告',extSite:' (外部サイト)',noData:'データなし',betterValue:' 優れた値'},typeof PAGE_JA!=='undefined'?PAGE_JA:{});
 function apply(root){
 if(!isJa)return;
 root=root||document;
@@ -712,6 +712,7 @@ root.querySelectorAll('[data-i18n]').forEach(function(el){var k=el.getAttribute(
 root.querySelectorAll('[data-i18n-content]').forEach(function(el){var v=el.getAttribute('data-i18n-val');if(v)el.setAttribute('content',v);});
 root.querySelectorAll('[data-i18n-label]').forEach(function(el){el.textContent=el.getAttribute('data-i18n-label');});
 root.querySelectorAll('[data-i18n-placeholder]').forEach(function(el){var k=el.getAttribute('data-i18n-placeholder');if(ja[k])el.placeholder=ja[k];});
+root.querySelectorAll('[data-i18n-aria-label]').forEach(function(el){var k=el.getAttribute('data-i18n-aria-label');if(ja[k])el.setAttribute('aria-label',ja[k]);});
 }
 window.__i18n={isJa:isJa,ja:ja,apply:apply};
 apply(document);
@@ -764,7 +765,7 @@ document.querySelectorAll('.lang-toggle').forEach(wireLangLink);
 // Script that renders the comparison table in the browser. Embeds build.js's helpers (escapeHtml / sanitizeUrl /
 // displayValue / renderMeasurements / parseNumeric / diffClass) via .toString() and
 // renders with the same logic and markup as the old server-generated comparison pages (avoids maintaining two copies).
-// Generates markup with data-i18n / data-i18n-label and translates it into Japanese with window.__i18n.apply() after insertion.
+// Generates markup with data-i18n / data-i18n-label / data-i18n-aria-label and translates it into Japanese with window.__i18n.apply() after insertion.
 // Note: this approach depends on build.js running as plain, untranspiled ESM.
 function compareJs() {
   // Precondition guard: embedding via .toString() breaks if transpiling/bundling turns it into '[native code]'
@@ -793,7 +794,7 @@ ${percentFigure.toString()}
 ${diffClass.toString()}
 ${fmtPrice.toString()}
 ${cellFor.toString()}
-function withMark(cell,cls){if(!cls)return cell;return cell+'<span class="hl-mark" aria-hidden="true"> \\u2713</span><span class="sr-only"> Better value</span>';}
+function withMark(cell,cls){if(!cls)return cell;return cell+'<span class="hl-mark" aria-hidden="true"> \\u2713</span><span class="sr-only" data-i18n="betterValue"> Better value</span>';}
 function buildRows(a,b){
   var rows='';
   for(var gi=0;gi<GROUPS.length;gi++){
@@ -818,13 +819,14 @@ function card(p){
 }
 function backLink(){return '<a class="back-link" href="'+PAGE_BASE+'" data-i18n="backLink">\\u2190 Back to product selection</a>';}
 function renderCompare(a,b){
+  var nameA=escapeHtml(a.displayName),nameB=escapeHtml(b.displayName);
   return backLink()
     +'<div class="compare-header">'+card(a)+card(b)+'</div>'
     +'<div class="spec-table-wrap"><table class="spec-table">'
-    +'<caption class="sr-only">Audio interface spec comparison: '+escapeHtml(a.displayName)+' vs '+escapeHtml(b.displayName)+'</caption>'
+    +'<caption class="sr-only" data-i18n-label="オーディオインターフェースのスペック比較: '+nameA+' と '+nameB+'">Audio interface spec comparison: '+nameA+' vs '+nameB+'</caption>'
     +'<thead><tr><th scope="col" class="label-col" data-i18n="specLabel">Spec</th>'
-    +'<th scope="col" class="val-col">'+escapeHtml(a.displayName)+'</th>'
-    +'<th scope="col" class="val-col">'+escapeHtml(b.displayName)+'</th></tr></thead>'
+    +'<th scope="col" class="val-col">'+nameA+'</th>'
+    +'<th scope="col" class="val-col">'+nameB+'</th></tr></thead>'
     +'<tbody>'+buildRows(a,b)+'</tbody></table></div>';
 }
 var DATA=null,loading=null;
@@ -1524,13 +1526,13 @@ function indexPage(products, brandGroups, categoryGroups, buildDate) {
         <div class="selector-col" id="col-a">
           <label for="search-a" data-i18n="productA">Product A</label>
           <input type="search" class="search-input" id="search-a" role="combobox" aria-controls="list-a" aria-autocomplete="list" aria-expanded="true" data-i18n-placeholder="searchPlaceholder" placeholder="Search by brand or model…" autocomplete="off">
-          <div class="product-list" id="list-a" role="listbox" aria-label="Product A" tabindex="-1"></div>
+          <div class="product-list" id="list-a" role="listbox" aria-label="Product A" data-i18n-aria-label="productA" tabindex="-1"></div>
         </div>
         <div class="vs" aria-hidden="true">VS</div>
         <div class="selector-col" id="col-b">
           <label for="search-b" data-i18n="productB">Product B</label>
           <input type="search" class="search-input" id="search-b" role="combobox" aria-controls="list-b" aria-autocomplete="list" aria-expanded="true" data-i18n-placeholder="searchPlaceholder" placeholder="Search by brand or model…" autocomplete="off">
-          <div class="product-list" id="list-b" role="listbox" aria-label="Product B" tabindex="-1"></div>
+          <div class="product-list" id="list-b" role="listbox" aria-label="Product B" data-i18n-aria-label="productB" tabindex="-1"></div>
         </div>
       </div>
       <div aria-live="polite" class="sr-only" id="selection-status"></div>
@@ -1605,7 +1607,7 @@ function indexPage(products, brandGroups, categoryGroups, buildDate) {
         + '<span class="brand">' + esc(p.brand) + '</span> ' + esc(p.model)
         + '<div class="meta">' + esc(p.category) + (priceStr ? ' · ' + priceStr : '') + '</div>'
         + '</button>'
-        + '<a class="specs-link" href="' + specsHref + '" tabindex="-1" aria-label="' + esc(p.brand) + ' ' + esc(p.model) + ' specs page">' + specsLabel + '</a>'
+        + '<a class="specs-link" href="' + specsHref + '" tabindex="-1" aria-label="' + esc(p.brand) + ' ' + esc(p.model) + (isJa ? ' の仕様ページ' : ' specs page') + '">' + specsLabel + '</a>'
         + '</div>';
     }).join('');
 
@@ -2047,7 +2049,7 @@ function productPage(product, allProducts, buildDate, device, lang = "en") {
 
     <div class="spec-table-wrap">
       <table class="spec-table">
-        <caption class="sr-only">Audio interface specs: ${escapeHtml(product.displayName)}</caption>
+        <caption class="sr-only" data-i18n-label="オーディオインターフェースのスペック: ${escapeHtml(product.displayName)}">Audio interface specs: ${escapeHtml(product.displayName)}</caption>
         <thead>
           <tr>
             <th scope="col" class="label-col" data-i18n="specLabel">Spec</th>
