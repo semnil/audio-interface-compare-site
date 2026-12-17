@@ -96,7 +96,7 @@ Follow [Hardware Stages](../../../docs/hardware-columns.md#hardware-stages). Com
 Trace each source forward and each destination back to the branch. Record which socket, input stage, converter, driver and amplifier each route uses. Keep the signal relationship separate from physical socket ownership.
 
 - If two inputs switch into one ADC, count the common conversion once. If each passes through its own ADC before selection, count both even when only one is audible. A functional replacement or a muted track alone cannot settle the circuit count.
-- For a digital-to-analogue converter (DAC) feeding several outputs, locate the split and check downstream drivers separately. Two jacks can share one headphone amplifier. A pair of independent stereo amplifiers can also reproduce the same mix.
+- For a digital-to-analogue converter (DAC) feeding several outputs, locate the split and check downstream drivers separately. Two jacks can share one headphone amplifier. A pair of independent stereo amplifiers can also reproduce the same mix. When the sources leave this open for two headphone jacks under one level control, apply the counting rule in [Hardware Stages](../../../docs/hardware-columns.md#hardware-stages).
 - For example, a rear panel drawing and a specification of one stereo AUX output establish `Sockets=1` and `Output Channels=2` in separate observations. To count DAC channels, also trace the main and headphone outputs. With three stereo pairs, document whether a shared pair (two channels) and separate pairs (six) are both possible before using a bound.
 
 ### Bounded converter counts
