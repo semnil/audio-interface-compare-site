@@ -7,13 +7,32 @@ import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { _diffClass, _renderMeasurements } from "../src/build.js";
+import { _diffClass, _fmtPrice, _renderMeasurements } from "../src/build.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const COMPARE_JS = join(ROOT, "dist", "compare.js");
 const INDEX_PATH = join(ROOT, "dist", "index.html");
+const JA_INDEX_PATH = join(ROOT, "dist", "ja", "index.html");
 const distExists = existsSync(COMPARE_JS) && existsSync(INDEX_PATH);
+const PRICES = [[199, "$199"], [4999, "$4,999"], [349.99, "$349.99"], [1538.9, "$1,538.90"], [6594.5, "$6,594.50"], ["768.9", "$768.90"]];
+
+describe("price format", () => {
+  test("whole dollars have no decimals, and any other price has two", () => {
+    for (const [value, expected] of PRICES) assert.equal(_fmtPrice(value), expected);
+  });
+
+  test("compare.js and the index script in both languages embed the same formatter", { skip: !distExists ? "dist/ not built" : false }, () => {
+    for (const path of [COMPARE_JS, INDEX_PATH, JA_INDEX_PATH]) {
+      const src = readFileSync(path, "utf8");
+      const body = src.match(/function fmtPrice\(v\) \{[\s\S]*?\n\s*\}/)?.[0];
+      assert.ok(body, `no fmtPrice in ${path}`);
+      const embedded = new Function(`${body}; return fmtPrice;`)();
+      for (const [value, expected] of PRICES) assert.equal(embedded(value), expected, path);
+      assert.equal(src.split("toLocaleString").length - 1, 1, `a price is formatted outside fmtPrice in ${path}`);
+    }
+  });
+});
 
 describe("compare.js: client comparison renderer", { skip: !distExists ? "dist/ not built" : false }, () => {
   test("is syntactically valid JS (parsable with new Function)", () => {
