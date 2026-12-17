@@ -192,7 +192,7 @@ describe("product-pages: a11y contract", { skip: !distExists ? "dist/ not built"
     const sample = sampleDirs(products, 15);
     const missing = sample.filter(p => {
       const html = readFileSync(join(PRODUCTS_DIR, p.slug, "index.html"), "utf8");
-      return !/<caption class="sr-only">/.test(html);
+      return !/<caption class="sr-only"[^>]*>[^<]+<\/caption>/.test(html);
     });
     assert.equal(missing.length, 0,
       `caption sr-only missing: ${missing.slice(0, 3).map(p => p.slug).join(", ")}`);
