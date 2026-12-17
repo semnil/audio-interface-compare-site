@@ -81,6 +81,38 @@ describe("compare.js: client comparison renderer", { skip: !distExists ? "dist/ 
       "compare.js throws when loaded (a missing free variable or a broken DOM assumption)");
   });
 
+  test("the tab title names a rendered comparison only, and is the page's own again after it", async () => {
+    const products = JSON.parse(readFileSync(join(ROOT, "dist", "products.json"), "utf8"));
+    const listeners = {};
+    const views = { "selector-view": {}, "compare-view": { setAttribute() {}, focus() {} } };
+    const document = { addEventListener: (type, fn) => { listeners[type] = fn; }, getElementById: (id) => views[id] || null, title: "Site" };
+    const location = { hash: "", pathname: "/", search: "" };
+    vm.runInNewContext(readFileSync(COMPARE_JS, "utf8"), {
+      location,
+      history: { pushState: () => { location.hash = ""; } },
+      fetch: async () => ({ ok: true, json: async () => products }),
+      window: { addEventListener: (type, fn) => { listeners[type] = fn; }, scrollTo() {}, __i18n: { isJa: false, apply() {} } },
+      document,
+      URLSearchParams,
+    });
+    const go = async (hash) => {
+      location.hash = hash;
+      listeners.hashchange();
+      await new Promise((resolve) => setImmediate(resolve));
+      return document.title;
+    };
+    const [a, b] = products;
+    const comparison = `#a=${a.slug}&b=${b.slug}`;
+    const title = `${a.displayName} vs ${b.displayName} — Site`;
+    assert.equal(await go(comparison), title);
+    assert.equal(await go(`#a=unknown&b=${b.slug}`), "Site", "an unknown product keeps the title of the comparison before it");
+    assert.equal(await go(comparison), title);
+    assert.equal(await go(""), "Site", "the product selection keeps the title of the comparison");
+    assert.equal(await go(comparison), title);
+    listeners.click({ target: { closest: () => ({}) }, preventDefault() {} });
+    assert.equal(document.title, "Site", "the back link keeps the title of the comparison");
+  });
+
   test("the embedded diffClass / renderMeasurements give the same output as the build.js implementation (equivalence of the single source of truth)", () => {
     const src = readFileSync(COMPARE_JS, "utf8");
     // Cut out and evaluate the embedded block (from HIGHER_BETTER to just before withMark)

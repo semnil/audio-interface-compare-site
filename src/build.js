@@ -597,7 +597,7 @@ location.replace(BP+'ja/'+location.pathname.slice(BP.length)+location.search+loc
 // alternates: { enUrl, jaUrl } (absolute URLs). When given, outputs hreflang alternate + x-default and
 // the first-visit language redirect snippet (not output for pages without alternates, such as 404).
 // The lang attribute is always output as "en", and localizeToJa() rewrites it to "ja" for /ja/ pages.
-function htmlHead(title, extra = "", ogp = null, alternates = null) {
+function htmlHead(title, extra = "", ogp = null, alternates = null, titleJa = "") {
   const ogpTags = ogp ? (() => {
     const t = escapeHtml(ogp.title || title);
     const d = escapeHtml(ogp.description || "");
@@ -630,7 +630,7 @@ function htmlHead(title, extra = "", ogp = null, alternates = null) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 ${alternates ? langRedirectSnippet() : ""}
-<title>${escapeHtml(title)}</title>
+<title${titleJa ? ` data-i18n-label="${escapeHtml(titleJa)}"` : ""}>${escapeHtml(title)}</title>
 <meta name="google-site-verification" content="O6oFrJyEg-Om0e19Q1QZpGG3DeKfy0ggL_tQWnAaWgI" />${ogpTags}${hreflangTags}
 <link rel="icon" href="${BASE_PATH}favicon.svg" type="image/svg+xml">
 <link rel="icon" href="${BASE_PATH}favicon.ico" sizes="48x48">
@@ -780,6 +780,8 @@ function compareJs() {
 var ROOT_BASE=${JSON.stringify(BASE_PATH)};
 // Shared assets such as products.json are always at the root. Page links (back-link) go to the current language's home.
 var PAGE_BASE=(location.pathname.indexOf(ROOT_BASE+'ja/')===0)?ROOT_BASE+'ja/':ROOT_BASE;
+// The tab title of the page itself. Only a rendered comparison replaces it
+var PAGE_TITLE=document.title;
 var GROUPS=${safeJsonForScript(SPEC_GROUPS)};
 var LABELS=${safeJsonForScript(KEY_LABELS)};
 var HIGHER_BETTER=new Set(${safeJsonForScript([...HIGHER_BETTER])});
@@ -850,10 +852,12 @@ function i18nApply(el){if(window.__i18n)window.__i18n.apply(el);}
 function selectorView(){return document.getElementById('selector-view');}
 function compareView(){return document.getElementById('compare-view');}
 function showSelector(){
+  document.title=PAGE_TITLE;
   var cv=compareView();if(cv){cv.hidden=true;cv.innerHTML='';}
   var sv=selectorView();if(sv)sv.hidden=false;
 }
 function showStatus(cv,key,en){
+  document.title=PAGE_TITLE;
   cv.innerHTML=backLink()+'<p class="compare-status" data-i18n="'+key+'">'+en+'</p>';
   i18nApply(cv);
 }
@@ -868,7 +872,7 @@ function showCompare(slugA,slugB){
     if(!cur||cur.a!==slugA||cur.b!==slugB)return;
     var a=map[slugA],b=map[slugB];
     if(!a||!b){showStatus(cv,'notFound','One or both products were not found.');return;}
-    document.title=a.displayName+' vs '+b.displayName+' \\u2014 Audio Interface Comparator';
+    document.title=(window.__i18n&&window.__i18n.isJa?a.displayName+' と '+b.displayName+' の比較':a.displayName+' vs '+b.displayName)+' \\u2014 '+PAGE_TITLE;
     cv.innerHTML=renderCompare(a,b);
     i18nApply(cv);
     window.scrollTo(0,0);
@@ -1380,6 +1384,8 @@ footer a:hover { color: var(--accent); }
   color: var(--text);
   line-height: 1.7;
 }
+/* Japanese headings wrap at the space after the product name, not inside a word */
+.product-title:lang(ja), .compare-links-heading:lang(ja) { word-break: keep-all; }
 .compare-links-heading {
   font-size: 1.1rem;
   margin: 48px 0 16px;
@@ -1845,7 +1851,7 @@ ${i18nScripts({
   productB: "製品 B",
   searchPlaceholder: "ブランド名・モデル名で検索…",
   compareBtn: "比較する",
-  compareHint: "Product A と Product B を選択",
+  compareHint: "製品 A と製品 B を選択",
   skipToMain: "メインコンテンツへスキップ",
   loading: "読み込み中…",
   notFound: "指定された製品が見つかりませんでした。",
@@ -2018,18 +2024,19 @@ function productPage(product, allProducts, buildDate, device, lang = "en") {
 
   const summary = specSummary(product);
   const title = `${product.displayName} Specs — Audio Interface Comparator`;
+  const titleJa = `${product.displayName} のスペック`;
   const ogp = { title: `${product.displayName} Specs`, description: descEn, url: pageUrl,
     image: `${SITE_URL}${BASE_PATH}og/products/${product.slug}.${OG_EXTENSION}` };
   const alternates = { enUrl: pageUrl, jaUrl: `${SITE_URL}${BASE_PATH}ja/products/${product.slug}/` };
 
-  return `${htmlHead(title, `<meta name="description" content="${escapeHtml(descEn)}" data-i18n-content="metaDesc" data-i18n-val="${escapeHtml(descJa)}">\n<link rel="canonical" href="${escapeHtml(pageUrl)}">\n<script type="application/ld+json">${jsonLd}</script>${costStyles}`, ogp, alternates)}
+  return `${htmlHead(title, `<meta name="description" content="${escapeHtml(descEn)}" data-i18n-content="metaDesc" data-i18n-val="${escapeHtml(descJa)}">\n<link rel="canonical" href="${escapeHtml(pageUrl)}">\n<script type="application/ld+json">${jsonLd}</script>${costStyles}`, ogp, alternates, `${titleJa} — Audio Interface Comparator`)}
 <body>
 <a href="#main" class="skip-link" data-i18n="skipToMain">Skip to main content</a>
 <div class="ai-disclaimer" data-i18n="aiDisclaimer">Specifications were collected with the assistance of AI and may contain errors. Please verify with official sources.</div>
 <header>
   <div class="container header-bar">
     <div>
-      <h1>${escapeHtml(product.displayName)} Specs</h1>
+      <h1 class="product-title" data-i18n-label="${escapeHtml(titleJa)}">${escapeHtml(product.displayName)} Specs</h1>
       <div class="subtitle"><a href="${BASE_PATH}">Audio Interface Comparator</a> — <span data-i18n="subtitleProduct">${allProducts.length} products covered</span></div>
     </div>
     ${langToggle(`${BASE_PATH}ja/products/${product.slug}/`, "ja")}
@@ -2062,7 +2069,7 @@ ${tableRows}
       </table>
     </div>
 
-    ${estimate}<h2 class="compare-links-heading">Compare ${escapeHtml(product.displayName)} with...</h2>
+    ${estimate}<h2 class="compare-links-heading" data-i18n-label="${escapeHtml(product.displayName)} を他の製品と比較">Compare ${escapeHtml(product.displayName)} with...</h2>
     <ul class="compare-links">
 ${compareLinkItems}
     </ul>
@@ -2123,7 +2130,7 @@ function hubPage(kind, name, slug, items, totalProducts, buildDate) {
   const extra = `<meta name="description" content="${escapeHtml(descEn)}" data-i18n-content="metaDesc" data-i18n-val="${escapeHtml(descJa)}">\n<link rel="canonical" href="${escapeHtml(pageUrl)}">\n<script type="application/ld+json">${itemListLd}</script>`;
   const alternates = { enUrl: pageUrl, jaUrl: `${SITE_URL}${BASE_PATH}ja/${dir}/${slug}/` };
 
-  return `${htmlHead(`${titleEn} — Audio Interface Comparator`, extra, ogp, alternates)}
+  return `${htmlHead(`${titleEn} — Audio Interface Comparator`, extra, ogp, alternates, `${titleJa} — Audio Interface Comparator`)}
 <body>
 <a href="#main" class="skip-link" data-i18n="skipToMain">Skip to main content</a>
 <div class="ai-disclaimer" data-i18n="aiDisclaimer">Specifications were collected with the assistance of AI and may contain errors. Please verify with official sources.</div>
