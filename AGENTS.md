@@ -196,13 +196,13 @@ npm run build && npm run preview
 The build also reads six additional sheets by name, `Hardware`, `Hardware IO`, `Hardware Parts`, `Hardware Evidence`, `Hardware Assumptions` and `Hardware Stages`. All six headers are required even when the sheets have no records. A missing sheet or a mismatched header fails the build. Hardware Stages separates circuit quantities from connectors and signal routing. Only Hardware Assumptions holds assumptions with English and Japanese reasons. See [the column contract](docs/hardware-columns.md). Products without records use the ordinary detail template and load no calculator assets.
 
 The catalog headers are English names, and columns are identified by matching `COLUMNS[].label` in `build.js` (not the Japanese names).
-The build fails when a header matches no `COLUMNS[].label`, when a label has no header, when a header is repeated, and when the sheet gives no product row (`checkHeaders` and `readXlsx` in `build.js`, `tests/xlsx-header-check.test.js`). Adding a column means adding it to the sheet and to `COLUMNS` together.
+The build fails when a header matches no `COLUMNS[].label`, when a label has no header, when a header is repeated, and when the sheet gives no product row (`checkHeaders` and `readXlsx` in `build.js`, `tests/xlsx-header-check.test.js`). Adding a column means adding it to the sheet, to `COLUMNS` and to a group of `SPEC_GROUPS` together; the same test fails on a column in no group, whose values would not reach the pages.
 Main columns: Brand, Model, Category, Reference Price (USD), Mic Preamps, Combo Inputs,
 Line Inputs, RCA Input, Hi-Z Inputs, ADAT Input, Optical Ports/S/PDIF (Coax / Optical)/AES Input, Analog Main Output, Analog Line Output,
 RCA Output, Headphone Output, ADAT Output, Optical Ports/S/PDIF (Coax / Optical)/AES Output, Phantom Power, Max Sample Rate,
 Max Bit Depth, Connection, MIDI I/O, Loopback, DSP Effects, Direct Monitoring,
-Preamp Gain Range, DR Input, DR Output, DR (Unknown Conditions), THD+N Mic Input, THD+N Output,
-THD+N (Unknown), EIN (A-weighted), EIN (Unknown), Supported OS, Bundled Software, Notes, Product Page URL,
+Preamp Gain Range, DR Input, DR Output, DR (Unknown Conditions), THD+N Mic Input (1kHz), THD+N Output (1kHz),
+THD+N Mic Input (Unknown), THD+N Output (Unknown), THD+N (Unknown), EIN (A-weighted), EIN (Unknown), Supported OS, Bundled Software, Notes, Product Page URL,
 Measurement Reports (the final column).
 
 The `Measurement Reports` column holds markdown links (`[label](url) / ...`) to pages publishing each product's objective

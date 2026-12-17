@@ -66,6 +66,11 @@ describe("diffClass: THD+N / EIN highlight the lower number", () => {
     assert.deepEqual(diffClass("thdnUnknown", "-95.0dB (0.0018%)", "-88.0dB (0.0040%)"), [" highlight", ""]);
   });
 
+  test("thdnMicUnknown / thdnOutUnknown: the more negative dB figure wins", () => {
+    assert.deepEqual(diffClass("thdnMicUnknown", "-95.0dB (0.0018%)", "-88.0dB (0.0040%)"), [" highlight", ""]);
+    assert.deepEqual(diffClass("thdnOutUnknown", "-88.0dB (0.0040%)", "-95.0dB (0.0018%)"), ["", " highlight"]);
+  });
+
   test("THD+N: the same dB figure written differently is a tie", () => {
     assert.deepEqual(diffClass("thdnMic", "-94.0dB (0.00200%)", "-94dB (0.002%)"), ["", ""]);
   });
