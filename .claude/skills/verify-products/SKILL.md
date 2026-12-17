@@ -196,6 +196,7 @@ A correction can reach further than its own cell:
 - ADC and DAC (converter) DR figures go in DR Input and DR Output only when the source gives no other figure for that side (AudioBox USB 96). Beside a microphone input or a main or line output figure, the converter figure goes in DR (Unknown Conditions) (ioStation 24c, Quantum 2626)
 - A THD+N figure goes in a 1kHz column only when its source states a 1 kHz (or 997 Hz) test tone for that figure. A figure stated with no frequency, or with only a bandwidth or a sweep (20 Hz-20 kHz), goes in THD+N Mic Input (Unknown) or THD+N Output (Unknown), by the side the source states it for. THD+N (Unknown) takes a figure the source ties to neither side: a line input, an A/D converter, an unspecified input through to an output, or the whole unit
 - Rows that take their THD+N figure from the same line of one manual use the same column (the Onyx and the ProFXv3 mixers)
+- When a source gives a THD+N figure both unweighted and A-weighted, use the unweighted one (the XENYX mixers: 0.005%, not 0.004% A-weighted)
 
 ## Running a cycle in a git worktree
 
