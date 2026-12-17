@@ -780,6 +780,8 @@ function compareJs() {
 var ROOT_BASE=${JSON.stringify(BASE_PATH)};
 // Shared assets such as products.json are always at the root. Page links (back-link) go to the current language's home.
 var PAGE_BASE=(location.pathname.indexOf(ROOT_BASE+'ja/')===0)?ROOT_BASE+'ja/':ROOT_BASE;
+// The tab title of the page itself. Only a rendered comparison replaces it
+var PAGE_TITLE=document.title;
 var GROUPS=${safeJsonForScript(SPEC_GROUPS)};
 var LABELS=${safeJsonForScript(KEY_LABELS)};
 var HIGHER_BETTER=new Set(${safeJsonForScript([...HIGHER_BETTER])});
@@ -850,10 +852,12 @@ function i18nApply(el){if(window.__i18n)window.__i18n.apply(el);}
 function selectorView(){return document.getElementById('selector-view');}
 function compareView(){return document.getElementById('compare-view');}
 function showSelector(){
+  document.title=PAGE_TITLE;
   var cv=compareView();if(cv){cv.hidden=true;cv.innerHTML='';}
   var sv=selectorView();if(sv)sv.hidden=false;
 }
 function showStatus(cv,key,en){
+  document.title=PAGE_TITLE;
   cv.innerHTML=backLink()+'<p class="compare-status" data-i18n="'+key+'">'+en+'</p>';
   i18nApply(cv);
 }
@@ -868,7 +872,7 @@ function showCompare(slugA,slugB){
     if(!cur||cur.a!==slugA||cur.b!==slugB)return;
     var a=map[slugA],b=map[slugB];
     if(!a||!b){showStatus(cv,'notFound','One or both products were not found.');return;}
-    document.title=(window.__i18n&&window.__i18n.isJa?a.displayName+' と '+b.displayName+' の比較':a.displayName+' vs '+b.displayName)+' \\u2014 Audio Interface Comparator';
+    document.title=(window.__i18n&&window.__i18n.isJa?a.displayName+' と '+b.displayName+' の比較':a.displayName+' vs '+b.displayName)+' \\u2014 '+PAGE_TITLE;
     cv.innerHTML=renderCompare(a,b);
     i18nApply(cv);
     window.scrollTo(0,0);
