@@ -164,9 +164,11 @@ function displayValue(val) {
 const KEY_LABELS = {};
 for (const c of COLUMNS) KEY_LABELS[c.key] = { en: c.label, ja: c.labelJa };
 
-// The only formatter for displaying prices (embedded into compare.js via .toString())
+// The only formatter for displaying prices (embedded into compare.js and the index script via .toString()).
+// Whole dollars have no decimals, and any other price has two
 function fmtPrice(v) {
-  return "$" + Number(v).toLocaleString("en-US");
+  const n = Number(v);
+  return "$" + n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2 });
 }
 
 // Rendering branches for spec table cells (measurements / price / others).
@@ -1554,6 +1556,7 @@ function indexPage(products, brandGroups, categoryGroups, buildDate) {
   const PAGE_BASE = ${JSON.stringify(BASE_PATH)};
   const PRODUCTS = ${productJson};
   const isJa = document.documentElement.lang === 'ja';
+  ${fmtPrice.toString()}
 
   // Lightweight search: split query into tokens, match all tokens against brand+model
   function search(query) {
@@ -1594,7 +1597,7 @@ function indexPage(products, brandGroups, categoryGroups, buildDate) {
       var isDisabled = state[otherSide] === p.slug;
       // With the disabled attribute on the button element, SRs read the disabled state correctly, so aria-disabled would be redundant
       var ariaSel = sel ? ' aria-selected="true"' : ' aria-selected="false"';
-      var priceStr = p.price ? '$' + Number(p.price).toLocaleString('en-US') : '';
+      var priceStr = p.price ? fmtPrice(p.price) : '';
       var specsLabel = isJa ? '仕様 ↗' : 'Specs ↗';
       var specsHref = PAGE_BASE + 'products/' + p.slug + '/';
       return '<div class="product-item-wrap">'
@@ -2423,7 +2426,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 // Exports for tests (no effect on the production build)
 export function _slugify(brand, model) { return slugify(brand, model); }
 export function _escapeHtml(str) { return escapeHtml(str); }
-export { COLUMNS, SPEC_GROUPS, diffClass as _diffClass, parseNumeric as _parseNumeric, sanitizeUrl as _sanitizeUrl, normalizeBasePath as _normalizeBasePath };
+export { COLUMNS, SPEC_GROUPS, diffClass as _diffClass, fmtPrice as _fmtPrice, parseNumeric as _parseNumeric, sanitizeUrl as _sanitizeUrl, normalizeBasePath as _normalizeBasePath };
 export { safeJsonForScript as _safeJsonForScript, safeJsonForScriptLD as _safeJsonForScriptLD, checkHeaders as _checkHeaders, readXlsx as _readXlsx };
 
 export function _renderMeasurements(val) { return renderMeasurements(val); }
