@@ -61,6 +61,7 @@ Sockets and signal sharing
 One row per group of sockets with identical conditions or per recording medium. The key is `Brand`, `Model` and `Path ID`. Count a multifunction jack once in the primary row. References must resolve within the model. Reject self references, cycles and missing targets. Every path requires `Routing`. Each `Headphones` output count must be even.
 
 - `Independent` denotes separate signals. `Shared` reuses a signal. `Parallel` exposes the same output on different sockets. `Switched` selects a function on a path. `Exclusive` identifies mutually exclusive paths. The last four require `Shared With`. For multiple modes represented by a single row, describe the switch in the evidence.
+- Without [Hardware Stages](#hardware-stages) rows, every two output channels of `Headphones` rows add a headphone amp, apart from `Exclusive` rows. Record both jacks of one amp in a single row.
 - Solo shares stereo playback between the line outputs and one headphone amp. Count two playback channels and one headphone amp. ISA C8X outputs 1 and 2 use four sockets for two signals. Record mic gain separately for inputs 1–2 and 3–8.
 - URX44V AUX carries two signals through one socket. Record input and output tracks as 18 and 18 for USB MAIN, 2 and 2 for USB SUB, and 16 and 2 for microSD. Estimate converter needs from independent `Analog` signals. Exclude USB, media and digital channel counts from that sum.
 
@@ -125,6 +126,7 @@ Assign a Role to each Analog row only. Internal In and Internal Out describe doc
 
 - Inputs use Mic, Line In, Instrument, Aux In, Return, Other In or Internal In. Only Mic supports `mic`. Use input roles for `inputStages` and `adc`.
 - Outputs use Line Out, Headphones, Phone Send, Click, Send, Other Out or Internal Out. Use output roles for `dac`. Only Headphones supports `headphoneAmps`. Line Out, Phone Send and Send may use `lineDrivers` where a comparable driver exists.
+- Count two headphone jacks as one stereo amp when they carry the same mix under one level control. This is a counting rule of this site. Say so in `function:output`, and say there that the documents do not state the number of amps or that it is unconfirmed. Follow the source when it states the number. Outputs that can carry different mixes have separate amps. This rule does not cover jacks that carry the same mix but have separate level controls.
 - Use Insert for a combined external send and return. Count its sockets on the input side. For a switchable output, document the modes separately. Count only the distinct circuits present.
 
 ## Hardware Evidence

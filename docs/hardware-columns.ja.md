@@ -61,6 +61,7 @@
 1行は同じ条件の端子群または録音媒体。`Brand`、`Model`、`Path ID` の組が一意になる。同じ端子で複数の機能を切り替える場合は代表の行だけに端子数を置く。共用相手は同じ機種に限り、自分自身、循環、存在しない経路への参照を認めない。 全経路に `Routing` が必要。`Headphones` の出力チャンネル数は偶数にする。
 
 - `Independent` は独立、`Shared` は同じ信号を使用、`Parallel` は同じ信号を別端子に並列出力、`Switched` は同じ経路を切替、`Exclusive` は排他利用。後ろの4種類は `Shared With` を必須にする。1行にまとめた兼用端子の切替条件は根拠欄に記録する。
+- [Hardware Stages](#hardware-stages) の行がない機種では、`Headphones` の出力2チャンネルごとにヘッドホンアンプを1組足す。`Exclusive` の行は足さない。同じアンプの端子2個は1行にまとめる。
 - Solo のヘッドホンとラインは左右の信号を共用する。再生は合計2チャンネル。ヘッドホンアンプは別に1系統を数える。ISA C8X の出力1・2は XLR と標準端子で4個、信号は2本。マイク入力のゲイン幅は1・2と3〜8を分ける。
 - URX44V の AUX は端子1個、信号2本。USB MAIN の録音・再生は18・18、USB SUB は2・2、microSD は16・2を別行にする。変換回路の本数は `Analog` の独立した信号から推定する。USB、記録媒体、デジタル音声の本数は加えない。
 
@@ -125,6 +126,7 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 
 - 入力は Mic、Line In、Instrument、Aux In、Return、Other In、Internal In。マイク増幅の `mic` は Mic だけに使う。入力の各役割は `inputStages` と `adc` に対応する。
 - 出力は Line Out、Headphones、Phone Send、Click、Send、Other Out、Internal Out。各役割は `dac` に対応する。`headphoneAmps` は Headphones だけ。比較できる駆動回路がある場合だけ Line Out、Phone Send、Send に `lineDrivers` を使う。
+- 2個のヘッドホン端子が同じミックスを1つの音量調節で鳴らす場合は、ステレオアンプ1組と数える。これは本サイトの数え方。この数え方と、資料にアンプの数の記載がないこと、または数が未確認であることを `function:output` に書く。資料にアンプの数がある場合は、その数に従う。別々のミックスを流せる系統は、それぞれ1組とする。同じミックスでも音量を別々に調節する端子には、この数え方を当てない。
 - 外部への送りと戻りをまとめた経路は Insert とし、端子を入力側に計上する。切替出力は用途を分けて記録し、実際にある回路を1回ずつ数える。
 
 ## Hardware Evidence
