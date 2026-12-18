@@ -124,6 +124,8 @@ describe("compare.js: client comparison renderer", { skip: !distExists ? "dist/ 
       ["micPre", 2, 4],
       ["micPre", "", 4],
       ["gainRange", "0 to +60", "-5 to +60"],
+      ["gainRange", "0 to +60", 56],
+      ["gainRange", 56, "60"],
       ["price", 100, 200],
       ["drIn", "116", "120"],
       ["thdnMic", "-103.1dB (0.00070%)", "-92.0dB (0.0025%)"],
