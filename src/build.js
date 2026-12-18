@@ -1890,6 +1890,8 @@ function percentFigure(val) {
 function diffClass(key, valA, valB) {
   const higherWins = HIGHER_BETTER.has(key);
   if (!higherWins && !LOWER_BETTER.has(key)) return ["", ""];
+  // A range and a single figure mark neither side: a single gain figure is the width of the range, while a range is compared by the average of its ends
+  if (RANGE_RE.test(String(valA).trim()) !== RANGE_RE.test(String(valB).trim())) return ["", ""];
   const nA = parseNumeric(valA), nB = parseNumeric(valB);
   // If either side is NaN it is not compared (a missing value is never treated as "better")
   if (isNaN(nA) || isNaN(nB)) return ["", ""];

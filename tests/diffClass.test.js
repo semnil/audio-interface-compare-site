@@ -21,9 +21,17 @@ describe("diffClass: higherBetter keys", () => {
     assert.deepEqual(diffClass("gainRange", 65, 47), [" highlight", ""]);
   });
 
-  // Range string support for gainRange (parseNumeric uses the mean of the range)
-  test("gainRange: range string '0-65' (mean 32.5) vs 47 -> B is highlighted", () => {
-    assert.deepEqual(diffClass("gainRange", "0-65", 47), ["", " highlight"]);
+  // A single gain figure is the width of the range, and a range is compared by the mean of its ends
+  test("gainRange: a range and a single figure mark neither side, in either order", () => {
+    assert.deepEqual(diffClass("gainRange", "0-65", 47), ["", ""]);
+    assert.deepEqual(diffClass("gainRange", 56, "0 to +60"), ["", ""]);
+    assert.deepEqual(diffClass("gainRange", "0 to +60", 56), ["", ""]);
+    assert.deepEqual(diffClass("gainRange", "69", "-6 to +63"), ["", ""]);
+    assert.deepEqual(diffClass("gainRange", "-6 to +63", 69), ["", ""]);
+  });
+
+  test("gainRange: two single figures given as text are compared", () => {
+    assert.deepEqual(diffClass("gainRange", "56", "60"), ["", " highlight"]);
   });
 
   test("gainRange: range string '0-75' (mean 37.5) vs '0-65' (mean 32.5) -> A is highlighted", () => {
