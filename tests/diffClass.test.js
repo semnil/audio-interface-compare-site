@@ -17,6 +17,13 @@ describe("diffClass: higherBetter keys", () => {
     assert.deepEqual(diffClass("micPre", 2, 2), ["", ""]);
   });
 
+  test("DR: the larger figure wins, also in the columns without a stated weighting", () => {
+    assert.deepEqual(diffClass("drIn", 116, "120"), ["", " highlight"]);
+    assert.deepEqual(diffClass("drInUnknown", "121", 115), [" highlight", ""]);
+    assert.deepEqual(diffClass("drOutUnknown", 109, 128), ["", " highlight"]);
+    assert.deepEqual(diffClass("drUnknown", 110, 105), [" highlight", ""]);
+  });
+
   test("gainRange: comparison between numbers works normally", () => {
     assert.deepEqual(diffClass("gainRange", 65, 47), [" highlight", ""]);
   });
