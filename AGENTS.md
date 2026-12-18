@@ -202,7 +202,7 @@ Main columns: Brand, Model, Category, Reference Price (USD), Mic Preamps, Combo 
 Line Inputs, RCA Input, Hi-Z Inputs, ADAT Input, Optical Ports/S/PDIF (Coax / Optical)/AES Input, Analog Main Output, Analog Line Output,
 RCA Output, Headphone Output, ADAT Output, Optical Ports/S/PDIF (Coax / Optical)/AES Output, Phantom Power, Max Sample Rate,
 Max Bit Depth, Connection, MIDI I/O, Loopback, DSP Effects, Direct Monitoring,
-Preamp Gain Range, DR Input, DR Output, DR (Unknown Conditions), THD+N Mic Input (1kHz), THD+N Output (1kHz),
+Preamp Gain Range, DR Input, DR Output, DR Input (Unknown), DR Output (Unknown), DR (Unknown Conditions), THD+N Mic Input (1kHz), THD+N Output (1kHz),
 THD+N Mic Input (Unknown), THD+N Output (Unknown), THD+N (Unknown), EIN (A-weighted), EIN (Unknown), Supported OS, Bundled Software, Notes, Product Page URL,
 Measurement Reports (the final column).
 

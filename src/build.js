@@ -88,6 +88,8 @@ const COLUMNS = [
   { key: "gainRange",        label: "Preamp Gain Range (dB)",       labelJa: "プリアンプゲインレンジ (dB)" },
   { key: "drIn",             label: "DR Input (dB, A-weighted)",    labelJa: "DR 入力 (dB, A-weighted)" },
   { key: "drOut",            label: "DR Output (dB, A-weighted)",   labelJa: "DR 出力 (dB, A-weighted)" },
+  { key: "drInUnknown",      label: "DR Input (dB, Unknown)",       labelJa: "DR 入力 (dB, 条件不明)" },
+  { key: "drOutUnknown",     label: "DR Output (dB, Unknown)",      labelJa: "DR 出力 (dB, 条件不明)" },
   { key: "drUnknown",        label: "DR (Unknown Conditions)",      labelJa: "DR (条件不明)" },
   { key: "thdnMic",          label: "THD+N Mic Input (dB(%), 1kHz)", labelJa: "THD+N マイク入力 (dB(%), 1kHz)" },
   { key: "thdnOut",          label: "THD+N Output (dB(%), 1kHz)",   labelJa: "THD+N 出力 (dB(%), 1kHz)" },
@@ -128,7 +130,7 @@ const SPEC_GROUPS = [
   {
     id: "performance",
     title: "Audio Performance", titleJa: "オーディオ性能",
-    keys: ["sampleRate", "bitDepth", "gainRange", "drIn", "drOut", "drUnknown", "thdnMic", "thdnOut", "thdnMicUnknown", "thdnOutUnknown", "thdnUnknown", "einA", "einUnknown", "measurements"],
+    keys: ["sampleRate", "bitDepth", "gainRange", "drIn", "drOut", "drInUnknown", "drOutUnknown", "drUnknown", "thdnMic", "thdnOut", "thdnMicUnknown", "thdnOutUnknown", "thdnUnknown", "einA", "einUnknown", "measurements"],
   },
   {
     id: "software",
@@ -1879,7 +1881,7 @@ function parseNumeric(val) {
 // Price: not highlighted (preference depends on buyer)
 const HIGHER_BETTER = new Set(["micPre", "comboIn", "lineIn", "rcaIn", "hiZ", "adatIn", "opticalIn", "spdifCoaxIn", "spdifOptIn", "aesIn",
   "mainOut", "lineOut", "rcaOut", "hpOut", "adatOut", "opticalOut", "spdifCoaxOut", "spdifOptOut", "aesOut",
-  "sampleRate", "bitDepth", "gainRange", "drIn", "drOut", "drUnknown"]);
+  "sampleRate", "bitDepth", "gainRange", "drIn", "drOut", "drInUnknown", "drOutUnknown", "drUnknown"]);
 // The more negative number wins. A THD+N cell reads "-94.0dB (0.00200%)", and parseNumeric takes its dB figure
 const LOWER_BETTER = new Set(["thdnMic", "thdnOut", "thdnMicUnknown", "thdnOutUnknown", "thdnUnknown", "einA", "einUnknown"]);
 // The percent figure of a THD+N cell, or NaN for a cell without one
@@ -1948,9 +1950,10 @@ function specSummary(product) {
   if (caps.length) { en.push(`It supports ${listEn(caps)}.`); ja.push(`${capsJa.join("・")}に対応します。`); }
 
   const perf = [], perfJa = [];
-  if (product.drIn) { perf.push(`${product.drIn} dB dynamic range (input)`); perfJa.push(`入力 DR ${product.drIn} dB`); }
-  if (product.drOut) { perf.push(`${product.drOut} dB dynamic range (output)`); perfJa.push(`出力 DR ${product.drOut} dB`); }
-  if (!product.drIn && !product.drOut && product.drUnknown) { perf.push(`${product.drUnknown} dB dynamic range`); perfJa.push(`DR ${product.drUnknown} dB`); }
+  const drIn = product.drIn || product.drInUnknown, drOut = product.drOut || product.drOutUnknown;
+  if (drIn) { perf.push(`${drIn} dB dynamic range (input)`); perfJa.push(`入力 DR ${drIn} dB`); }
+  if (drOut) { perf.push(`${drOut} dB dynamic range (output)`); perfJa.push(`出力 DR ${drOut} dB`); }
+  if (!drIn && !drOut && product.drUnknown) { perf.push(`${product.drUnknown} dB dynamic range`); perfJa.push(`DR ${product.drUnknown} dB`); }
   if (perf.length) { en.push(`Measured performance includes ${listEn(perf)}.`); ja.push(`実測性能は${perfJa.join("・")}。`); }
 
   if (product.price) {
@@ -2441,4 +2444,4 @@ export { COLUMNS, SPEC_GROUPS, diffClass as _diffClass, fmtPrice as _fmtPrice, p
 export { safeJsonForScript as _safeJsonForScript, safeJsonForScriptLD as _safeJsonForScriptLD, checkHeaders as _checkHeaders, readXlsx as _readXlsx };
 
 export function _renderMeasurements(val) { return renderMeasurements(val); }
-export { build as _build, CSS as _CSS, hardwareScript as _hardwareScript, productPage as _productPage };
+export { build as _build, CSS as _CSS, hardwareScript as _hardwareScript, productPage as _productPage, specSummary as _specSummary };
