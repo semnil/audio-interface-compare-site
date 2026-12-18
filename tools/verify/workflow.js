@@ -117,6 +117,7 @@ async function verifyOne(i) {
     '   - "Reference Price (USD)" is a reference price. Report it with confidence="low" only when the official price is clear and differs by more than ±20%.',
     '   - DR / THD+N / EIN may differ in measurement conditions. If the conditions match too and the values differ, confidence="high"; if the conditions are unknown or differ, confidence="low".',
     '   - A figure the page labels only THD, Total harmonic distortion, THD & IMD or Distortion, without noise, is not a THD+N figure: do not compare it with a THD+N column and do not list it in missing_in_xlsx.',
+    '   - A figure the page labels only S/N, SNR or signal-to-noise ratio is not a dynamic range figure: do not compare it with a DR column and do not list it in missing_in_xlsx. A figure the page labels both a dynamic range and a signal-to-noise ratio is a dynamic range figure.',
     '   - For other columns (I/O counts, supported standards, etc.), confidence="high" if the page clearly states a different value, and confidence="low" if the only grounds are indirect inference, a difference in counting conventions or an ambiguous statement.',
     '   - For columns that cannot be confirmed from the page, put the column name in not_stated.',
     '   - Items whose published value is stated on the page but whose key is absent (blank) on the xlsx side go in missing_in_xlsx (only clear ones, at most 6).',
