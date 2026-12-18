@@ -8,6 +8,7 @@
  *  - known holds (work/known-holds.json): discrepancies whose (Brand, Model, column) match are excluded as already
  *    confirmed; a hold with a value excludes them only while the cell still holds that value (knownHoldMatcher in lib.js)
  *  - unit differences: discrepancies in the measurement columns (DR/THD+N/EIN) whose leading number matches are excluded as unit/notation differences
+ *    (stage 1 writes a wrong-column report with an empty page_value, and a dBV EIN figure with its dBu figure first, so neither is excluded)
  *  - reference prices: Reference Price (USD) discrepancies are isolated in work/price-diffs.json (decided in bulk in the report)
  * Only the remaining contested items go to recheck-workflow.js (stage 2).
  */
