@@ -1,6 +1,6 @@
 # Estimated audio interface hardware cost breakdown
 
-[日本語](hardware-cost.ja.md) · Five reference prices checked on Analog Devices on 2026-12-17
+[日本語](hardware-cost.ja.md) · Five reference prices checked on Analog Devices on 2026-12-18
 
 ## What the pie measures
 
