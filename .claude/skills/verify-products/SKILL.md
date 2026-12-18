@@ -143,7 +143,7 @@ node tools/verify/apply-corrections.js tools/verify/work/corrections-edited.json
 
 - Notation is English only (no Japanese in cell values. A report note may be in Japanese)
 - Not equipped / not applicable / unpublished is blank (`proposed: ""`), not 0 or No
-- Gain range is the signed `x to y` (e.g. `-18 to +70`). When no range is published (only the span is stated), a single value. A lower bound of −∞ is the exception, written as in the manual: `−∞ to +58`
+- Gain range is the signed `x to y` (e.g. `-18 to +70`). When no range is published (only the span is stated), a single value. A source that states both ends takes the range, not its span (the Babyface Pro FS: "Gain range: -11 dB up to +65 dB" is `-11 to +65`, not 76) A lower bound of −∞ is the exception, written as in the manual: `−∞ to +58`
 - THD+N is written with both `-XXX.XdB (0.XXXXX%)` (when only one is published, convert to fill the other and state it in note). When the source prints a percentage and a dB or dBu figure that are not the same ratio, the cell takes the percentage and its dB value (the Qu-16, Qu-24, Qu-32, Qu-Pac and Qu-SB datasheets print 0.0005% beside -89 dBu, 17 dB apart). Figures that differ only because the printed percentage is rounded or cut to one digit are both kept as printed (Volt 2 Gen 2: -112 dB beside 0.0003%, Volt 876: -111 dB beside 0.0002%)
 - Supported OS is alphabetical, `/`-separated (e.g. `Android/iOS/macOS/Windows`)
 - For measured values with multiple conditions, use the representative value (input side = Mic, output side = Line/Main Out), other conditions go in note
