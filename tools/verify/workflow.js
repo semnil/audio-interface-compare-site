@@ -33,6 +33,24 @@ const concurrency = Math.max(1, input.concurrency ?? 1)
 const model = input.model
 const effort = input.effort
 
+// Hosts that refused automated requests in earlier runs (an HTTP 403 or 429, a challenge or an "access denied" page). The agents
+// send them no request. A domain in REFUSED_DOMAINS covers its subdomains; a host in REFUSED_HOSTS covers only itself.
+// workflow.js and recheck-workflow.js hold the same two lists, sorted (tests/verify-known-refusals.test.js).
+const REFUSED_DOMAINS = [
+  'allen-heath.com', 'analog.com', 'apogeedigital.com', 'audio-technica.com', 'fender.com', 'ikmultimedia.com',
+  'maono.com', 'presonus.com', 'prismsound.io', 'soundcraft.com', 'uaudio.com',
+]
+const REFUSED_HOSTS = [
+  'adn.harmanpro.com', 'help.elgato.com', 'help.mackie.com', 'help.rode.com', 'hyperx.com', 'jp.yamaha.com',
+  'pae-web.presonusmusic.com', 'pro.harman.com', 'store.cranborne-audio.com', 'store.zoomcorp.com', 'support.arturia.com',
+  'support.audient.com', 'support.focusrite.com', 'support.roland.com', 'support.solidstatelogic.com', 'uk.yamaha.com',
+  'usa.yamaha.com', 'userguides.focusrite.com', 'www.fmicassets.com', 'www.tascam.eu', 'www.topping.store',
+]
+const listOf = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' : '') + xs[xs.length - 1]
+const KNOWN_REFUSALS = 'Known refusals: these hosts refused automated requests in earlier runs, so treat them as having refused this product before you start: ' +
+  listOf(REFUSED_DOMAINS) + ' (each with any subdomain), and ' + listOf(REFUSED_HOSTS) +
+  '. Send no request to them by any method. When a page you need is on one of them, record it in attempts as "not fetched (refused in an earlier run): <URL>" and apply the refusal rule above to what it leaves unconfirmed. Hosts not on this list, other hosts of the same companies included, follow '
+
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -99,6 +117,7 @@ async function verifyOne(i) {
     '   If the file does not exist or cannot be read, do not verify: write a result with brand="" model="" fetch_status="failed" notes="input file missing" (attempts/sources/mismatches etc. empty) to the file as in step 6, return the same content with StructuredOutput and finish. Never rebuild the row from the xlsx or any other source.',
     '2. Try fetching the page in the following order (until one succeeds. Record each attempt and its result in attempts, one line each, in the form "method: URL → result"):',
     '   Refusal rule (applies to every step below): a refusal is an answer that keeps automated clients out — HTTP 403 or 429, a Cloudflare "Just a moment" page or any other challenge or interstitial, a CAPTCHA, a "security verification", "access denied" or bot-check page. Once a host refuses any fetch for this product, fetch nothing more from that host: do not retry it with another method, a browser User-Agent or other headers that pretend to be a browser, headless Chrome, a reader or cache proxy (r.jina.ai or any other), an archived copy of the page (the Wayback Machine or any other), a screenshot, or by waiting or retrying until a challenge passes. Record the refused attempt in attempts. When the refusal leaves the main specs unconfirmed, set fetch_status="failed" (or put the unconfirmed items in not_stated when other pages already confirmed the rest) and write "refused by the site; left for the check in the operator\'s Chrome" in notes. The main session checks such rows in the operator\'s own Chrome; never attempt that yourself.',
+    '   ' + KNOWN_REFUSALS + 'the steps below as usual.',
     '   a. Load "select:WebFetch" with ToolSearch and use WebFetch.',
     '   b. Bash: curl -sL --compressed --max-time 30 <URL> (curl\'s own User-Agent: never set -A, --user-agent or other headers that pretend to be a browser).',
     '   c. Only when a or b got an answer that is not a refusal but whose body lacks the specs because the page renders them with JavaScript (an empty or skeleton body): Bash: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --dump-dom --virtual-time-budget=15000 <URL> (no --user-agent). To save memory, start Chrome at most 2 times per product. Never use it on a host that refused.',

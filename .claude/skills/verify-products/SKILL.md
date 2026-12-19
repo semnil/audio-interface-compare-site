@@ -49,6 +49,7 @@ Workflow({
 - `concurrency` (default 1 = serial) / `model` / `effort` (default inherited from the session) are optional. The authoritative description of interruption, limits and lower-model risk when parallel is tools/verify/README.md "Design for resilience to interruption (against resource shortages and usage limits)"
 - Which model to use for a first verification is the operator's decision
 - The agents stop at a site's refusal and record the row as `failed` (the refusal rule in the prompts of `workflow.js` and `recheck-workflow.js`). Those rows are not retried by agents: they go to "Pages a site refuses" below
+- The hosts that refused in earlier runs are listed at the top of both scripts (`REFUSED_DOMAINS`, `REFUSED_HOSTS`), and the agents send them no request. After each stage, read the attempts that ended in a refusal and add each host that refused to both scripts in the same change, by the rule in tools/verify/README.md "Fetch ladder and the refusal rule"
 
 ## Examining discrepancies and resolving questions (stages 2 and 3 — the standard path)
 
