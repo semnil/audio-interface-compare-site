@@ -43,8 +43,8 @@ flowchart TD
 エージェントは次の順で取得を試み、試行ログを結果の `attempts` に残す:
 
 1. WebFetch
-2. `curl -sL --compressed` (curl 自身の User-Agent のまま。ブラウザを装う User-Agent やヘッダーは付けない)
-3. headless Chrome (`--headless=new --dump-dom --virtual-time-budget=15000`、`--user-agent` なし) — 拒否されずに応答したが、仕様を JavaScript で描くページに限る
+2. `curl -s --compressed` (curl 自身の User-Agent のまま。ブラウザを装う User-Agent やヘッダーは付けない)。`-L` は付けない: curl は状態と転送先を表示し、エージェントは転送先のホストが下の一覧に無いときだけ転送先を取得する
+3. headless Chrome (`--headless=new --dump-dom --virtual-time-budget=15000`、`--user-agent` なし) — 拒否も転送もされずに応答したが、仕様を JavaScript で描くページに限る (Chrome は転送を自分でたどる)
 4. headless Chrome のスクリーンショット (`--headless=new --screenshot=<path> --window-size=1280,2000 --virtual-time-budget=20000`、`--user-agent` なし) — 拒否されずに取得でき、記載値が画像の中にしかないページに限る。画像は Read ツールで読み、読み取れた値は照合に使い、読めない項目は未確認 (not_stated) として記録する
 5. 404/転送時は同一公式ドメインの sitemap.xml・404 ページ内リンクから正ページを探索 (`wrong_page` として正 URL を記録)
 6. 同一公式サイトの Specifications ページ・データシート/マニュアル PDF (`pdftotext -layout` で解析)。拒否していないホストからに限る。対応 OS は、製品ページの仕様の多少にかかわらず、取扱説明書と、公式サイトの OS や機器を挙げる対応表・サポート記事を開き、iPhone・iPad・Android・Chromebook を探す (製品ページはコンピューターしか挙げず、こちらにだけスマートフォンやタブレットが載っていることが多い)。この段の取得は、対応 OS の分も含めて、合わせて 4 回まで
@@ -54,7 +54,7 @@ flowchart TD
 
 **拒否の規則**: どの段もサイトの拒否を回り込まない。拒否とは、自動の取得を締め出す応答のこと: HTTP 403 や 429、Cloudflare の「Just a moment」などの確認画面や中間ページ、CAPTCHA、「security verification」「access denied」やボットの確認のページ。あるホストに拒否されたら、エージェントはその行ではそのホストから何も取らない (別の手段、ブラウザを装う User-Agent、headless Chrome、リーダーやキャッシュのプロキシ (r.jina.ai など)、ページの保存された写し (Wayback Machine など)、スクリーンショット、確認画面が通るまで待つこと、のどれも使わない)。その行は `failed` として記録する (第 2 段では、その項目を `judgement_required` にし、note に「refused by the site」と書く)。
 
-**以前に拒否したホスト**: `workflow.js` と `recheck-workflow.js` の先頭の `REFUSED_DOMAINS` (サブドメインを含む) と `REFUSED_HOSTS` に、以前の照合で自動の取得を拒否したホストを並べる。どちらの段のプロンプトも、エージェントにそのホストへリクエストを送らせず、そこにあるページを `not fetched (refused in an earlier run): <URL>` と記録させる。こうして、照合のたびに行ごとに同じホストへ問い合わせ直すことを防ぐ。照合の後、その照合で拒否したホストを、同じ変更で両方のスクリプトに足す (`tests/verify-known-refusals.test.js` は、2 本のスクリプトが同じホストを並べ替えて挙げることを確かめる)。エージェントが推測した URL への 403 は拒否に数えない (cdn-data.motu.com は存在しないファイル名に S3 の `AccessDenied` を返し、static.roland.com は推測した説明書のパスに 403 を返した)。転送の先で拒否されたときは、拒否したホストの分に数える (www.prismsound.com は prismsound.io へ転送する)。一覧は最初に 2026-12-19 までの記録から作った。その記録で 1 回の照合でだけ拒否し、その後の照合の自動のリクエストには全て応えた 3 つのホスト (rode.com・mackie.com・www.avid.com) は載せていない。
+**以前に拒否したホスト**: `workflow.js` と `recheck-workflow.js` の先頭の `REFUSED_DOMAINS` (サブドメインを含む) と `REFUSED_HOSTS` に、以前の照合で自動の取得を拒否したホストを並べる。どちらの段のプロンプトも、エージェントにそのホストへリクエストを送らせず (転送先としても送らない。curl は `-L` なしで走らせ、転送先は取得の前に確かめる)、そこにあるページを `not fetched (refused in an earlier run): <URL>` と記録させる。こうして、照合のたびに行ごとに同じホストへ問い合わせ直すことを防ぐ。照合の後、その照合で拒否したホストを、同じ変更で両方のスクリプトに足す (`tests/verify-known-refusals.test.js` は、2 本のスクリプトが同じホストを並べ替えて挙げることを確かめる)。エージェントが推測した URL への 403 は拒否に数えない (cdn-data.motu.com は存在しないファイル名に S3 の `AccessDenied` を返し、static.roland.com は推測した説明書のパスに 403 を返した)。転送の先で拒否されたときは、拒否したホストの分に数える (www.prismsound.com は prismsound.io へ転送する)。一覧は最初に 2026-12-19 までの記録から作った。その記録で 1 回の照合でだけ拒否し、その後の照合の自動のリクエストには全て応えた 3 つのホスト (rode.com・mackie.com・www.avid.com) は載せていない。
 
 その行は、エージェントではなくメインのセッションが、Claude in Chrome 拡張を通して操作者自身の Chrome で、1 つのタブで 1 行ずつ確かめる。結果のファイルはいつもの形で書き、`attempts` に `Chrome (operator's browser, Claude in Chrome): <URL> → <result>` の行を足す。そこでも Claude は確認画面や CAPTCHA を通さない: 操作者が通すか、その行は `failed` のまま残る。手順は verify-products スキルの「Pages a site refuses」にある。そこでも読めない行は `failed` のまま残り、レポートの「Could not be fetched / unverified」セクションに、データの誤りではないことを明示して挙げる。
 
