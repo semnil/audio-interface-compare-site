@@ -20,6 +20,8 @@
 
 データ全体の更新には update-data を使う。新製品と販売終了を調べ、新規の機種だけを照合し、全機種の測定レポートへのリンクを集める。掲載、削除、訂正、リンクの変更をまとめて一度確認してから反映する。レビューとマージは同じスキルの手順に従う。
 
+変更が xlsx に書いた行は、書いた後、その PR をマージする前に、変更の worktree で照合する。サイトに拒否された行は操作者の Chrome で読む。マージでサイトが公開されるので、変更が書いた値は公開の前に照合し、公開した後に照合することもない。読めなかった行は、代わりに PR に書く。手順は verify-products の「Creating proposed corrections and applying them to the xlsx」にある。
+
 ## ブックへの書き込み
 
 `data/audio_interfaces.xlsx` を書く 4 つの道具 (`tools/verify/apply-corrections.js`・`tools/update-xlsx.js`・`tools/apply-product-changes.js`・`tools/add-rca-columns.js`) は、`tools/write-first-sheet.js` を通して書く。変わるのは第 1 シートの部品と、新しい文字列を書いたときや共有文字列表を使うセルの数が変わったときの共有文字列表だけで、ほかの部品はバイトを保つ。どのセルも使わなくなった文字列は、共有文字列表に残す。ファイル自身の表で表せない書き込みは、書かずに止まる。

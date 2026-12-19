@@ -23,7 +23,7 @@ flowchart TD
     M --> H[partition-rechecks.js\nxlsx_correct → automatic hold, appended to known-holds.json\npage_correct/judgement needed → question candidates]
     H --> I[Stage 3: confirm with the operator via AskUserQuestion\npresent original-text quotes + proposed corrections]
     I --> J[write the decisions as a\ncorrections JSON for the round]
-    J --> K[apply-corrections.js dry-run → consent → --apply\napply to xlsx → export, re-verify changed rows only]
+    J --> K[apply-corrections.js dry-run → consent → --apply\napply to xlsx → export, re-verify changed rows only\nbefore the pull request is merged]
     K --> A
 ```
 
@@ -123,7 +123,8 @@ node tools/verify/partition-rechecks.js           # → work/corrections-recheck
 # 7. Applying to the xlsx (requires the operator's consent) and confirming consistency
 node tools/verify/apply-corrections.js tools/verify/work/corrections-round<N>.json          # dry-run
 node tools/verify/apply-corrections.js tools/verify/work/corrections-round<N>.json --apply  # after consent
-node tools/verify/export-products.js              # old verification results of changed rows are moved aside automatically → re-verify only those rows to confirm consistency
+node tools/verify/export-products.js              # old verification results of changed rows are moved aside automatically → re-verify only those rows to confirm consistency,
+#    in the worktree of the change and before its pull request is merged (verify-products "Creating proposed corrections and applying them to the xlsx")
 ```
 
 Pre-lint (optional): `node tools/verify/lint-columns.js` detects contradictions between xlsx columns (S/PDIF optical > number of optical ports, ADAT ch not a multiple of 8, etc.) without agents.

@@ -137,7 +137,7 @@ npm run build     # check the slug collision fail-fast and the page count (O(n) 
 
 ### 6. Connecting to verification
 
-Always put added rows through verification, as a net that catches the collection agents' errors:
+Always put added rows through verification, as a net that catches the collection agents' errors, in the worktree of the change and before its pull request is merged (verify-products "Creating proposed corrections and applying them to the xlsx"):
 
 ```bash
 node tools/verify/export-products.js        # new rows go into nextIds; the other rows' results follow their Brand + Model to the new idx

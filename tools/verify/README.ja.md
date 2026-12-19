@@ -23,7 +23,7 @@ flowchart TD
     M --> H[partition-rechecks.js\nxlsx_correct → 自動 hold、known-holds.json へ追記\npage_correct/要判断 → 質問候補]
     H --> I[第 3 段: AskUserQuestion で操作者に確認\n原文引用 + 修正候補を提示]
     I --> J[決定をラウンドの\ncorrections JSON に書く]
-    J --> K[apply-corrections.js dry-run → 同意 → --apply\nxlsx へ反映 → export で変更行のみ再照合]
+    J --> K[apply-corrections.js dry-run → 同意 → --apply\nxlsx へ反映 → export で変更行のみ再照合\nPR のマージ前に]
     K --> A
 ```
 
@@ -122,7 +122,8 @@ node tools/verify/partition-rechecks.js           # → work/corrections-recheck
 # 7. xlsx への反映 (要・操作者の同意) と整合確認
 node tools/verify/apply-corrections.js tools/verify/work/corrections-round<N>.json          # dry-run
 node tools/verify/apply-corrections.js tools/verify/work/corrections-round<N>.json --apply  # 同意後
-node tools/verify/export-products.js              # 変更行の旧照合結果が自動退避 → 該当行だけ再照合して整合を確認
+node tools/verify/export-products.js              # 変更行の旧照合結果が自動退避 → 該当行だけ再照合して整合を確認。
+#    再照合は、変更の worktree で、その PR をマージする前に行う (verify-products「Creating proposed corrections and applying them to the xlsx」)
 ```
 
 事前 lint (任意): `node tools/verify/lint-columns.js` で xlsx 列間の矛盾 (S/PDIF 光 > 光ポート数、ADAT ch が 8 の倍数でない等) をエージェントなしで検出できる。
