@@ -165,7 +165,7 @@ flowchart LR
 
 - **SEO for comparison queries ("A vs B") is given up**. The static comparison pages for every pair (67,340 pages) were damaging the quality assessment — Search Console reported far more of them as "Crawled - currently not indexed" than as indexed — so they were abolished entirely
 - Indexed: index + products + brand hubs + category hubs (× en/ja)
-- Implemented: meta description on every page / OGP + og:image (1200×630 share cards, summary_large_image) / self-referencing canonical / hreflang (en/ja/x-default) / sitemap.xml (every indexed URL) / robots.txt (Sitemap line only) / custom 404.html (noindex, static guidance links only, automatic redirects forbidden) / JSON-LD (Product + ItemList) / spec summary sentences on product pages (machine-generated, more unique text)
+- Implemented: meta description on every page / OGP + og:image (1200×630 share cards, summary_large_image) / self-referencing canonical / hreflang (en/ja/x-default) / sitemap.xml (every indexed URL) / robots.txt (Sitemap line only) / custom 404.html (noindex, static guidance links only, automatic redirects forbidden) / JSON-LD (ItemList on brand and category pages; product pages carry none, see [the decision](docs/decisions/site.md#presentation)) / spec summary sentences on product pages (machine-generated, more unique text)
 - The social share card of the comparison view is the site-wide og:image (`og/site.jpg`) (per-pair OGP disappeared with the static pages, which the policy accepts)
 - GSC's 404 report is aggregated over a window of the past month
 

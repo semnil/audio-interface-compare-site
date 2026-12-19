@@ -7,6 +7,7 @@
 Render share cards with their gradient background as JPEG at quality 90.
 When the visitor has no saved language preference and the browser language is not Japanese, show an English link on the current `/ja/` page and keep the visitor there.
 Dark mode follows the system setting. The decorative `/` between measurement links falls below WCAG AA text contrast.
+Product pages carry no Product structured data. The site sells nothing, so merchant listings do not apply, and a product snippet would need reviews or ratings the catalog does not have. Brand and category pages carry an `ItemList`.
 
 ## Languages and exceptions
 
