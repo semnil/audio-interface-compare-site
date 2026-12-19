@@ -8,7 +8,7 @@ See [AGENTS.md](../../AGENTS.md) and “Scope” in discover-products. Exclude d
 
 ## When a site refuses a request
 
-At either stage stop automated requests to that host for the row and record it as unfetched. Never use an archive of a refused page. Follow “Pages a site refuses” in verify-products. Do not complete a challenge or sign-in prompt. Leave rows that cannot be displayed unverified. A host that refused is listed in both workflow scripts, and later runs send it no request; other hosts of the same company are fetched as usual (“Fetch ladder and the refusal rule” in tools/verify/README.md).
+At either stage stop automated requests to that host for the row and record it as unfetched. Never use an archive of a refused page. Follow “Pages a site refuses” in verify-products. Do not complete a challenge or sign-in prompt. Leave rows that cannot be displayed unverified. Hosts that refused are listed in both workflow scripts, and later runs send them no request (which hosts go on the lists is in “Fetch ladder and the refusal rule” in tools/verify/README.md); other hosts of the same company are fetched as usual.
 
 ## Rechecking a row
 
