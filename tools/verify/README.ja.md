@@ -47,7 +47,7 @@ flowchart TD
 3. headless Chrome (`--headless=new --dump-dom --virtual-time-budget=15000`、`--user-agent` なし) — 拒否されずに応答したが、仕様を JavaScript で描くページに限る
 4. headless Chrome のスクリーンショット (`--headless=new --screenshot=<path> --window-size=1280,2000 --virtual-time-budget=20000`、`--user-agent` なし) — 拒否されずに取得でき、記載値が画像の中にしかないページに限る。画像は Read ツールで読み、読み取れた値は照合に使い、読めない項目は未確認 (not_stated) として記録する
 5. 404/転送時は同一公式ドメインの sitemap.xml・404 ページ内リンクから正ページを探索 (`wrong_page` として正 URL を記録)
-6. 同一公式サイトの Specifications ページ・データシート/マニュアル PDF (`pdftotext -layout` で解析)。拒否していないホストからに限る。対応 OS は、製品ページの仕様の多少にかかわらず、取扱説明書と、公式サイトの OS や機器を挙げる対応表・サポート記事を開き、iPhone・iPad・Android・Chromebook を探す (製品ページはコンピューターしか挙げず、こちらにだけスマートフォンやタブレットが載っていることが多い)。これも追加の取得 4 回に数える
+6. 同一公式サイトの Specifications ページ・データシート/マニュアル PDF (`pdftotext -layout` で解析)。拒否していないホストからに限る。対応 OS は、製品ページの仕様の多少にかかわらず、取扱説明書と、公式サイトの OS や機器を挙げる対応表・サポート記事を開き、iPhone・iPad・Android・Chromebook を探す (製品ページはコンピューターしか挙げず、こちらにだけスマートフォンやタブレットが載っていることが多い)。この段の取得は、対応 OS の分も含めて、合わせて 4 回まで
 7. 記載 URL のドメイン廃止時に限り、同一ブランド所有の公式ドメイン (例: focusritepro.com → focusrite.com)。小売・レビューサイトは禁止
 
 第 2 段 (`recheck-workflow.js`) は 1 から 3 と、どの公式サイトも取れないときに限り同じ公式 URL の Wayback Machine の写しを使う。ホストに拒否された URL の写しは使わない。
