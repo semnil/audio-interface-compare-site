@@ -42,9 +42,9 @@ const REFUSED_DOMAINS = [
 ]
 const REFUSED_HOSTS = [
   'adn.harmanpro.com', 'help.elgato.com', 'help.mackie.com', 'help.rode.com', 'hyperx.com', 'jp.yamaha.com',
-  'pae-web.presonusmusic.com', 'pro.harman.com', 'store.cranborne-audio.com', 'store.zoomcorp.com', 'support.arturia.com',
-  'support.audient.com', 'support.focusrite.com', 'support.roland.com', 'support.solidstatelogic.com', 'uk.yamaha.com',
-  'usa.yamaha.com', 'userguides.focusrite.com', 'www.fmicassets.com', 'www.tascam.eu', 'www.topping.store',
+  'mysupport.razer.com', 'pae-web.presonusmusic.com', 'pro.harman.com', 'store.cranborne-audio.com', 'store.zoomcorp.com',
+  'support.arturia.com', 'support.audient.com', 'support.focusrite.com', 'support.roland.com', 'support.solidstatelogic.com',
+  'uk.yamaha.com', 'usa.yamaha.com', 'userguides.focusrite.com', 'www.fmicassets.com', 'www.tascam.eu', 'www.topping.store',
 ]
 const listOf = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' : '') + xs[xs.length - 1]
 const KNOWN_REFUSALS = 'Known refusals: these hosts refused automated requests in earlier runs, so treat them as having refused this product before you start: ' +
