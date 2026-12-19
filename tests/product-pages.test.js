@@ -97,18 +97,18 @@ describe("product-pages: SEO contract", { skip: !distExists ? "dist/ not built" 
       `meta description missing or too short: ${missing.slice(0, 3).map(p => p.slug).join(", ")}`);
   });
 
-  test("JSON-LD contains @type:Product", () => {
+  test("no product page carries Product JSON-LD, in either language", () => {
+    // The site sells nothing, so merchant listings do not apply, and a product snippet
+    // would need reviews or ratings the catalog does not have
     const products = JSON.parse(readFileSync(PRODUCTS_PATH, "utf8"));
-    const sample = sampleDirs(products, 20);
     const violations = [];
-    for (const p of sample) {
-      const html = readFileSync(join(PRODUCTS_DIR, p.slug, "index.html"), "utf8");
-      const m = html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/);
-      if (!m) { violations.push(`${p.slug}: no JSON-LD`); continue; }
-      let ld;
-      try { ld = JSON.parse(m[1]); } catch { violations.push(`${p.slug}: JSON-LD parse failed`); continue; }
-      if (ld["@type"] !== "Product") violations.push(`${p.slug}: @type is not Product (${ld["@type"]})`);
-      if (!ld.name || !ld.name.includes(p.brand)) violations.push(`${p.slug}: no brand in JSON-LD name`);
+    for (const dir of [PRODUCTS_DIR, join(ROOT, "dist", "ja", "products")]) {
+      for (const p of products) {
+        const html = readFileSync(join(dir, p.slug, "index.html"), "utf8");
+        for (const m of html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)) {
+          if (/"@type"\s*:\s*"(Product|Offer|AggregateOffer)"/.test(m[1])) violations.push(`${dir}/${p.slug}`);
+        }
+      }
     }
     assert.equal(violations.length, 0, violations.slice(0, 3).join(" / "));
   });

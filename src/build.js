@@ -1980,18 +1980,9 @@ function productPage(product, allProducts, buildDate, device, lang = "en") {
   if (priceStr) jaSpecParts.push(priceStr);
   const descJa = `${product.displayName} の詳細スペック${jaSpecParts.length ? "（" + jaSpecParts.join("、") + "）" : ""}。他 ${allProducts.length - 1} 製品と比較できます。`;
 
-  // JSON-LD
-  const jsonLdObj = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.displayName,
-    brand: { "@type": "Brand", name: product.brand },
-  };
-  if (product.category) jsonLdObj.category = product.category;
-  if (product.price) jsonLdObj.offers = { "@type": "Offer", price: String(product.price), priceCurrency: "USD" };
+  // No Product JSON-LD: the site sells nothing, so Google's merchant listings do not apply,
+  // and its product snippets would need reviews or ratings the catalog does not have.
   const extUrl = sanitizeUrl(product.url);
-  if (extUrl) jsonLdObj.url = extUrl;
-  const jsonLd = safeJsonForScriptLD(jsonLdObj);
 
   // Spec table (2-column: label | value). Cells are rendered by cellFor, shared with compare.js
   let tableRows = "";
@@ -2034,7 +2025,7 @@ function productPage(product, allProducts, buildDate, device, lang = "en") {
     image: `${SITE_URL}${BASE_PATH}og/products/${product.slug}.${OG_EXTENSION}` };
   const alternates = { enUrl: pageUrl, jaUrl: `${SITE_URL}${BASE_PATH}ja/products/${product.slug}/` };
 
-  return `${htmlHead(title, `<meta name="description" content="${escapeHtml(descEn)}" data-i18n-content="metaDesc" data-i18n-val="${escapeHtml(descJa)}">\n<link rel="canonical" href="${escapeHtml(pageUrl)}">\n<script type="application/ld+json">${jsonLd}</script>${costStyles}`, ogp, alternates, `${titleJa} — Audio Interface Comparator`)}
+  return `${htmlHead(title, `<meta name="description" content="${escapeHtml(descEn)}" data-i18n-content="metaDesc" data-i18n-val="${escapeHtml(descJa)}">\n<link rel="canonical" href="${escapeHtml(pageUrl)}">${costStyles}`, ogp, alternates, `${titleJa} — Audio Interface Comparator`)}
 <body>
 <a href="#main" class="skip-link" data-i18n="skipToMain">Skip to main content</a>
 <div class="ai-disclaimer" data-i18n="aiDisclaimer">Specifications were collected with the assistance of AI and may contain errors. Please verify with official sources.</div>
