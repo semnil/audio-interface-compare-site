@@ -101,6 +101,7 @@ In the worktree:
 5. Append the "no change" decisions to `tools/verify/work/known-holds.json` (verify-products "Examining discrepancies and resolving questions").
 6. `node tools/verify/export-products.js`. Rows whose staged values were corrected lose their result and come back in `nextIds`: when there are any, verify those ids again (stage 1 of verify-products only) and run `validate-results.js`. A new high-confidence mismatch on an approved value is reported to the operator before going on; anything else does not stop the cycle.
 7. `npm run build` and `npm test`, with their exit codes read from the log files (not through a pipe). A failure is fixed or reported; the cycle does not go on with a red test.
+8. Read the xlsx of `origin/main` with `git show` and compare its first sheet with the worktree's cell by cell, pairing the rows by Brand and Model as verify-products "Creating proposed corrections and applying them to the xlsx" does: every changed cell is a correction or a link change approved in stage 5, a row only in the worktree is an approved listing, a row only on `origin/main` is an approved removal, and no other cell changed.
 
 ## Stage 7: Pull request, review, merge and cleanup
 
