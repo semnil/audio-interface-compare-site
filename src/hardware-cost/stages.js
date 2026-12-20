@@ -2,7 +2,7 @@
 export const stageKinds = ["mic", "inputStages", "adc", "dac", "lineDrivers", "headphoneAmps"];
 const inputRoles = ["Mic", "Line In", "Instrument", "Aux In", "Return", "Other In", "Internal In"];
 const outputRoles = ["Line Out", "Headphones", "Phone Send", "Click", "Send", "Other Out", "Internal Out"];
-export const roles = [...inputRoles, ...outputRoles, "Insert"];
+export const roles = [...inputRoles, ...outputRoles, "Insert", "Mixer Out"];
 
 export function validStageField(field, value) {
   if (field === "Kind") return stageKinds.includes(value);
@@ -33,7 +33,8 @@ export function codecCount({ adc, dac, adcMax = adc, dacMax = dac, slug }) {
 }
 
 // Keep the simple-path calculation only for models without any stage metadata.
-export function stageCounts(paths, stages, slug, assumptions = []) {
+export function stageCounts(paths, stages, slug, assumptions = [], evidence = []) {
+  checkMixerSources(paths, stages, evidence, slug);
   if (!assumptions.length) return countStages(paths, stages, slug);
   const designs = new Map();
   for (const row of assumptions) {
@@ -77,6 +78,30 @@ export function stageCounts(paths, stages, slug, assumptions = []) {
   return { ...counts, circuits: { reasons: base.reasons, alternatives } };
 }
 
+// A reviewer traces each send on the manufacturer's block diagram. Require
+// the same diagram location on both ends, even when wildcard citations exist.
+function checkMixerSources(paths, stages, evidence, slug) {
+  for (const [id, source] of paths) {
+    if (source.Role !== "Mixer Out") continue;
+    const sends = [...paths].filter(([, p]) => p["Shared With"] === id);
+    if (source.Routing !== "Independent" || source["Shared With"] != null || !sends.length)
+      throw new Error("Invalid mixer source for " + slug + " " + id);
+    const diagrams = evidence.filter(e => e.record === "io:" + id && e.field === "Role");
+    for (const [send, p] of sends) {
+      if (p.Role !== "Send" || !["Shared", "Parallel", "Switched"].includes(p.Routing) ||
+          p["Output Channels"] > source["Output Channels"])
+        throw new Error("Invalid mixer branch for " + slug + " " + send);
+      const drivers = [...stages.values()].filter(row => row.Kind === "lineDrivers" &&
+        row["Path IDs"]?.split(",").some(name => name.trim() === send));
+      if (drivers.length !== 1)
+        throw new Error("Expected one driver stage for mixer send " + slug + " " + send);
+      if (!evidence.some(e => e.record === "io:" + send && e.field === "Shared With" &&
+          diagrams.some(d => d.source === e.source && d.checked === e.checked && d.section === e.section)))
+        throw new Error("Missing common block diagram for " + slug + " " + send);
+    }
+  }
+}
+
 // Only a documented branch can reuse a drive stage. Check the source in
 // this design, including overrides applied to other stages in the same design.
 function checkOutputDesign(paths, stages, kind, ids, qty, slug, id) {
@@ -93,7 +118,7 @@ function checkOutputDesign(paths, stages, kind, ids, qty, slug, id) {
       required += channels;
     } else if (phones) {
       if (source.Role !== "Headphones" || !ids.includes(parent)) required += channels;
-    } else {
+    } else if (source.Role !== "Mixer Out") {
       const owner = [...stages.values()].some(row =>
         row.Quantity > 0 && ["lineDrivers", "headphoneAmps", "inputStages"].includes(row.Kind) &&
         row["Path IDs"]?.split(",").some(name => name.trim() === parent));
@@ -112,13 +137,13 @@ function countStages(paths, stages, slug, varied = new Set()) {
   for (const [id, p] of paths) {
     const group = p["Socket Group"], role = p.Role;
     if (p.Domain !== "Analog" && group == null && role == null) continue;
-    const internal = role === "Internal In" || role === "Internal Out";
+    const internal = role === "Internal In" || role === "Internal Out" || role === "Mixer Out";
     const validSocket = internal ? group == null && p.Sockets === 0 :
       typeof group === "string" && /^[a-z0-9-]+$/.test(group) && Number.isSafeInteger(p.Sockets) && p.Sockets >= 0;
     if (p.Domain !== "Analog" || !roles.includes(role) || !validSocket)
       throw new Error("Invalid socket group or role for " + slug + " " + id);
     if ((p["Input Channels"] > 0) !== (inputRoles.includes(role) || role === "Insert") ||
-        (p["Output Channels"] > 0) !== (outputRoles.includes(role) || role === "Insert") ||
+        (p["Output Channels"] > 0) !== (outputRoles.includes(role) || role === "Insert" || role === "Mixer Out") ||
         (role === "Headphones" && p["Output Channels"] % 2 !== 0))
       throw new Error("Invalid role direction or channel count for " + slug + " " + id);
     if (!internal) owners.set(group, (owners.get(group) ?? 0) + Number(p.Sockets > 0));
@@ -144,13 +169,17 @@ function countStages(paths, stages, slug, varied = new Set()) {
       throw new Error("Invalid Maximum Quantity for " + slug + " " + id);
     if (!fixedZero) {
       const ids = links.split(",").map(s => s.trim());
+      let mixerSend = false;
       for (const path of ids) {
-        if (!accepts(kind, paths.get(path)?.Role))
+        const signal = paths.get(path);
+        if (!accepts(kind, signal?.Role))
           throw new Error("Missing or incompatible stage path for " + slug + " " + id + " " + path);
+        const parent = signal["Shared With"];
+        if (kind === "lineDrivers" && paths.get(parent)?.Role === "Mixer Out") mixerSend = true;
         if ((max != null || (varied.has(id) && ["adc", "dac"].includes(kind))) &&
-            ids.includes(paths.get(path)["Shared With"])) possible.delete(path);
+            ids.includes(parent)) possible.delete(path);
       }
-      if (varied.has(id) && ["lineDrivers", "headphoneAmps"].includes(kind))
+      if (mixerSend || (varied.has(id) && ["lineDrivers", "headphoneAmps"].includes(kind)))
         checkOutputDesign(paths, stages, kind, ids, qty, slug, id);
     }
     const upper = kind + "Max";

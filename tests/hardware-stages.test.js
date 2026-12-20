@@ -9,6 +9,7 @@ import { audit } from "../tools/hardware.js";
 import { _escapeHtml as escapeHtml, _sanitizeUrl as sanitizeUrl } from "../src/build.js";
 
 const product = { brand: "Example", model: "Mixer", slug: "example-mixer" };
+const diagramDay = new Date(0).toISOString().slice(0, 10);
 const io = [
   ["mic", "Mini", 4, 4, null, "Mic"],
   ["line", "Combo", 8, 8, null, "Line In"],
@@ -26,7 +27,7 @@ const rows = [
   ["hp", "headphoneAmps", 1, "phones"],
 ];
 
-function fixture(paths = io, stages = rows, omit = "", bounds = ["*"], circuits = [], pathField = "Path IDs") {
+function fixture(paths = io, stages = rows, omit = "", bounds = ["*"], circuits = [], pathField = "Path IDs", diagram = []) {
   const book = new ExcelJS.Workbook();
   for (const [name, header] of Object.entries(hardwareColumns)) book.addWorksheet(name).addRow(header);
   function add(name, ...values) {
@@ -42,6 +43,8 @@ function fixture(paths = io, stages = rows, omit = "", bounds = ["*"], circuits 
     add("Hardware IO", id, jack, "Analog", sockets, ins, outs, routing, parent, null, group, role);
     cite("io:" + id);
   }
+  for (const [id, field, url = "block", day = diagramDay, section = "Mixer / FX"] of diagram)
+    add("Hardware Evidence", "io:" + id, field, "https://example.org/" + url, new Date(day), section);
   for (const row of stages) {
     add("Hardware Stages", ...row);
     if (row[2] == null && row[3] && circuits.length) {
@@ -334,4 +337,62 @@ test("a zero extra driver needs a named and driven source in each complete desig
   reject([absent, ...stages]);
   reject([...stages, absent]);
   reject([...stages, ["extra", "lineDrivers", 0, "mirror"]]);
+});
+
+test("a traced analogue mix feeds a send without extra conversion, sockets or a priced source", () => {
+  const mix = ["bus", "FX mix", 0, null, 2, "Mixer Out", "Independent", null, null];
+  const send = ["fx", "TRS", 1, null, 2, "Send", "Shared", "bus"];
+  const stages = [...rows, ["fx", "lineDrivers", null, "fx"]];
+  const counts = [assume("base:fx", 0), assume("buffered:fx", 2)];
+  const refs = [["bus", "Role"], ["fx", "Shared With"]];
+  const read = (diagram, source = mix, branch = send, groups = stages) =>
+    fixture([...io, source, branch], groups, "", [], counts, "Path IDs", diagram);
+  const d = read(refs);
+  for (const routing of ["Parallel", "Switched"]) {
+    const branch = send.map((v, i) => i === 6 ? routing : v);
+    assert.equal(read(refs, mix, branch).lineDrivers, 4);
+  }
+  const fixed = qty => fixture([...io, mix, send], [...rows, ["fx", "lineDrivers", qty, "fx"]],
+    "", [], [], "Path IDs", refs);
+  assert.equal(fixed(2).lineDrivers, 6);
+  assert.throws(() => fixed(3), /Invalid output circuit/);
+  assert.deepEqual([d.outputSockets, d.dac, d.lineDrivers], [6, 2, 4]);
+  assert.equal(d.circuits.alternatives[0].counts.lineDrivers, 6);
+  for (const bad of [[], [refs[0]], [refs[1]], [refs[0], ["fx", "Routing"]],
+    [refs[0], [...refs[1], "other"]], [refs[0], [...refs[1], "block", new Date(86400000)]],
+    [refs[0], [...refs[1], "block", diagramDay, "Other output"]]])
+    assert.throws(() => read(bad), /common block diagram/);
+  const change = (row, index, value) => row.map((v, i) => i === index ? value : v);
+  const nested = change(change(mix, 6, "Shared"), 7, "out");
+  assert.throws(() => read(refs, nested), /Invalid mixer source/);
+  for (const [i, v] of [[2, 1], [3, 2], [4, 0], [4, 1], [5, "Internal Out"], [8, "bus"]])
+    assert.throws(() => read(refs, change(mix, i, v)), /Invalid|Incomplete/);
+  for (const [i, v] of [[5, "Line Out"], [6, "Possible"], [6, "Exclusive"], [7, "out"]])
+    assert.throws(() => read(refs, mix, change(send, i, v)), /Invalid mixer/);
+  for (const groups of [rows, [...stages, ["again", "lineDrivers", 2, "fx"]]])
+    assert.throws(() => read(refs, mix, send, groups), /one driver stage/);
+  for (const kind of stageKinds)
+    assert.throws(() => read(refs, mix, send, [...stages, ["extra", kind, 1, "bus"]]), /incompatible/);
+});
+
+test("the research audit requires the mixer and send on the same diagram", () => {
+  const target = { Brand: "A", Model: "B", url: "https://example.org/" };
+  const fields = (record, entries) => Object.entries(entries).map(([field, value]) =>
+    ({ record, field, value, source: target.url, checked: diagramDay, section: "FX", quote: "Mix to send" }));
+  const observations = [
+    ...stageKinds.map((Kind, i) => fields("stage:s" + i, Kind === "lineDrivers"
+      ? { Kind, "Path IDs": "fx" } : { Kind, Quantity: 0 })).flat(),
+    ...fields("io:bus", { Domain: "Analog", Role: "Mixer Out", Sockets: 0, "Output Channels": 2, Routing: "Independent" }),
+    ...fields("io:fx", { Domain: "Analog", Role: "Send", Sockets: 1, "Socket Group": "fx",
+      "Output Channels": 2, Routing: "Shared", "Shared With": "bus" }),
+  ];
+  const circuits = [assume("base:s4", 0), assume("pair:s4", 2)];
+  const check = () => audit([target], [{ ...target, observations, circuits, status: "partial", reason: "Test" }]);
+  assert.deepEqual(check().unresolvedStages, []);
+  const domain = observations.find(o => o.record === "io:bus" && o.field === "Domain");
+  domain.value = "Digital";
+  assert.match(check().unresolvedStages[0].reason, /socket group or role/);
+  domain.value = "Analog";
+  observations.find(o => o.field === "Shared With").section = "Other send";
+  assert.match(check().unresolvedStages[0].reason, /common block diagram/);
 });
