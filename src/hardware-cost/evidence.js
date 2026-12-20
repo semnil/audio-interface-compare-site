@@ -1,5 +1,5 @@
 import { roles, stageCounts, validStageField } from "./stages.js";
-import { groups } from "./model.js";
+import { groups, sheetComparison } from "./model.js";
 
 const headers = {
   "Hardware": [
@@ -97,6 +97,12 @@ function validatePaths(paths, slug) {
   }
 }
 
+const shellTerms = new Map([
+  ["Metal", "金属"], ["Steel", "鋼"], ["Metal alloy", "合金"], ["Aluminum", "アルミニウム"],
+  ["Aluminium", "アルミニウム"], ["Machined from a block", "削り出し"], ["Extruded", "押出加工"],
+  ["Sheet metal", "板金"],
+]);
+
 // Citation numbers are local to one page. Reordering worksheet rows cannot change their targets.
 function citations({ product, hardware, paths, parts, stages, evidence }, size, sanitizeUrl) {
   const targets = new Map([["device", headers.Hardware]]);
@@ -111,6 +117,7 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
   }
   const stageRefs = { input: new Set(), output: new Set() };
   const sources = [], facts = {}, dates = new Set(), seen = new Set(), supported = new Set();
+  const sourceFields = new Map();
   const conversion = new Set(), dimensions = new Set();
   let finish;
   for (const row of evidence) {
@@ -139,6 +146,11 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
     }
     let ref = sources.findIndex(([, href]) => href === url) + 1;
     if (!ref) ref = sources.push([link.text || url, url]);
+    if (record.startsWith("part:") || (record === "device" && field.startsWith("Case "))) {
+      const id = record + "/" + field;
+      if (!sourceFields.has(id)) sourceFields.set(id, new Set());
+      sourceFields.get(id).add(ref);
+    }
     const en = row["Note EN"], ja = row["Note JA"];
     if ([en, ja].some(note => note != null && typeof note !== "string")) throw new Error("Invalid note for " + product.slug);
     if (record === "device" && field === "*") dimensions.add(ref);
@@ -187,7 +199,20 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
   for (const [group, refs] of Object.entries(stageRefs)) {
     if (refs.size) facts[group][0] = [...new Set([...facts[group][0], ...refs])];
   }
-  return { sources, facts, finish, dimensions: [...dimensions], conversion: [...conversion], checked: [...dates].sort().join(", ") };
+  const refsFor = (record, field) => {
+    const refs = sourceFields.get(record + "/" + field);
+    if (!refs) throw new Error("Missing evidence for " + product.slug + " " + record + " " + field);
+    return [...refs];
+  };
+  const shellFacts = [];
+  for (const field of ["Case Material", "Case Process"]) {
+    const value = hardware[field];
+    if (value == null) continue;
+    const japanese = shellTerms.get(value) ?? value;
+    shellFacts.push([refsFor("device", field), field === "Case Material" ? `Enclosure material is ${value}.` : `Manufacturing process — ${value}.`,
+      field === "Case Material" ? `筐体の材質は${japanese}です。` : `筐体の工法は${japanese}です。`]);
+  }
+  return { sources, facts, finish, shellFacts, sourceFields, dimensions: [...dimensions], conversion: [...conversion], checked: [...dates].sort().join(", ") };
 }
 
 // These inputs describe the site's model. They never establish a product specification.
@@ -200,6 +225,8 @@ function assumptionsFor(rows, slug) {
   };
   const rules = {
     ...enclosureRules,
+    "Case basis": ["caseBasis", v => v === "Sheet" || v === "Comparison"],
+    "DSP count": ["dspCount", v => Number.isSafeInteger(v) && v > 0],
     "Separate DSP": ["dsp", v => v === "Yes" || v === "No"],
   };
   for (const row of rows) {
@@ -216,7 +243,38 @@ function assumptionsFor(rows, slug) {
   const missing = names.filter(name => !Object.hasOwn(estimates, enclosureRules[name][0]));
   if (missing.length && missing.length < names.length)
     throw new Error("Missing enclosure assumptions for " + slug + ": " + missing.join(", "));
+  if (estimates.caseBasis && estimates.units) throw new Error("Duplicate enclosure basis for " + slug);
   return estimates;
+}
+
+const families = new Map([
+  ["SHARC DSP", "ADSP-21489"], ["Audio DSP", "ADAU1452"],
+  ["HDX DSP", "ADAU1452"], ["Blackfin DSP", "ADAU1452"],
+]);
+
+function dedicatedProcessor(parts, assumptions, refs, slug) {
+  const processors = [...parts.values()].filter(p => families.has(p.Kind));
+  const { dsp, dspCount } = assumptions;
+  if (!processors.length && !dspCount) return null;
+  if (processors.length !== 1 || dsp) throw new Error("Ambiguous DSP basis for " + slug);
+  const p = processors[0];
+  if (p.Function !== "mix" || p["Shared Functions"] || (p.Quantity != null && dspCount))
+    throw new Error("Invalid dedicated DSP or duplicate count for " + slug);
+  const record = "part:" + p["Part ID"];
+  const cited = field => refs.get(record + "/" + field) ?? refs.get(record + "/*");
+  if (p.Quantity == null && (refs.has(record + "/Quantity") || (dspCount && refs.has(record + "/*"))))
+    throw new Error("Unsupported DSP quantity citation for " + slug);
+  const fields = ["Kind"];
+  if (p["Part Number"]) fields.push("Part Number");
+  if (p.Quantity != null) fields.push("Quantity");
+  const citations = new Set();
+  for (const field of fields) {
+    if (!cited(field)) throw new Error("Missing DSP evidence for " + slug + " " + field);
+    for (const ref of cited(field)) citations.add(ref);
+  }
+  const qty = p.Quantity ?? dspCount?.value;
+  if (qty == null) return null;
+  return { qty, part: families.get(p.Kind), name: p["Part Number"] ?? p.Kind, citations: [...citations] };
 }
 
 // Height is always vertical. The other two values describe an unordered footprint.
@@ -243,7 +301,7 @@ function estimateInputs(entry, sanitizeUrl) {
   const circuit = row => typeof row.Assumption === "string" && row.Assumption.startsWith("Circuit:");
   const counts = stageCounts(paths, entry.stages, slug, entry.assumptions.filter(circuit));
   const dimensions = deviceDimensions(hardware, slug);
-  const refs = citations(entry, dimensions.size, sanitizeUrl);
+  const { sourceFields, ...refs } = citations(entry, dimensions.size, sanitizeUrl);
   const io = [...paths.values()];
   const sum = (rows, key = "Sockets") => rows.reduce((total, row) => total + row[key], 0);
   const sockets = domain => sum(io.filter(p => p.Domain === domain));
@@ -276,14 +334,24 @@ function estimateInputs(entry, sanitizeUrl) {
   }[hardware["Power Source"]];
   if ((panel && !refs.facts.panel) || (supply && !refs.facts.power)) throw new Error("Missing reference for " + slug);
   const assumptions = assumptionsFor(entry.assumptions.filter(row => !circuit(row)), slug);
-  const { units, toolingUSD, centsPerCm2, dsp } = assumptions;
-  if (units && dimensions.size?.[1] == null) throw new Error("Enclosure assumptions require full dimensions for " + slug);
-  const enclosure = units ? {
+  const { units, toolingUSD, centsPerCm2, dsp, caseBasis } = assumptions;
+  const processor = dedicatedProcessor(parts, assumptions, sourceFields, slug);
+  if ((units || caseBasis) && dimensions.size?.[1] == null) throw new Error("Enclosure assumptions require full dimensions for " + slug);
+  if (caseBasis) {
+    sheetComparison({ slug, ...dimensions });
+    const metal = ["Metal", "Steel", "Metal alloy", "Aluminum", "Aluminium"].includes(hardware["Case Material"]);
+    const supported = caseBasis.value === "Sheet"
+      ? metal && (hardware["Case Process"] == null || hardware["Case Process"] === "Sheet metal")
+      : hardware["Case Material"] == null && hardware["Case Process"] == null;
+    if (!supported)
+      throw new Error("Unsupported sheet metal basis for " + slug);
+  }
+  const enclosure = caseBasis?.value === "Sheet" ? "Sheet" : units ? {
     units: units.value, toolingUSD: toolingUSD.value, centsPerCm2: centsPerCm2.value,
   } : null;
   return {
     slug, short: model, ...refs, ...dimensions,
-    panel, supply, enclosure, assumptions, dsp: dsp?.value === "Yes",
+    panel, supply, enclosure, assumptions, processor, dsp: dsp?.value === "Yes",
     phantom: /^yes\b/i.test(entry.product.phantom?.trim()),
     card: io.some(p => p.Domain === "Media" && /^(?:micro)?SD(?:HC|XC)?\b/i.test(p.Interface)),
     ...(counts ?? simpleCounts()),

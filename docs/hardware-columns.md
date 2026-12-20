@@ -52,7 +52,7 @@ For a length entry, verify all three values and units together in one specificat
 
 If only height is uncertain, enter width and depth in C and E together. Confirm the labels, units and configuration at one source location. Leave D and T blank. If the footprint is uncertain, leave C, D, E and T blank. Preserve any verified single measurements and competing values in research. All other incomplete sets fail the build.
 
-In either case cite the reviewed source under `function:enclosure` / `*` and explain the gap in both languages. Omit all three enclosure assumptions. Cite each other populated device field by name. Verify signal paths and circuit counts independently. A partial estimate still requires documented paths.
+In either case cite the reviewed source under `function:enclosure` / `*` and explain the gap in both languages. Omit all enclosure assumptions, including `Case basis`. Cite each other populated device field by name. Verify signal paths and circuit counts independently. A partial estimate still requires documented paths.
 
 ## Hardware IO
 
@@ -159,12 +159,17 @@ Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys
 |---|---|---|---|
 |A|`Brand`|text|Catalog brand|
 |B|`Model`|text|Catalog model|
-|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / `Circuit:<design>:<id>`|
-|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, or Yes / No, or a positive integer circuit count|
+|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / `Circuit:<design>:<id>`|
+|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, Yes / No, Sheet / Comparison, a positive integer processor count or a positive integer circuit count|
 |E|`Reason EN`|text|Required reason in English|
 |F|`Reason JA`|text|Required reason in Japanese|
 
-Enter `Lifetime Units`, `Tooling (USD)` and `Rate (cents/cm²)` together or omit all three rows. Omitting them leaves the enclosure unpriced. A partial set stops the build and identifies the product and missing inputs. `Separate DSP` is independent and adds a comparison DSP only when set to `Yes`. Unsupported power or display rates leave those functions unpriced.
+### Enclosures and dedicated processors
+
+- Enter `Case Material` and `Case Process` only as documented for the main housing, with separate `device` field citations. Exclude claims about a frame or knob alone. Require all three dimensions and the [area limits](hardware-cost.md). For `Case basis` use `Sheet` only for metal (Metal, Steel, Metal alloy, Aluminum, Aluminium) with a Sheet metal or unknown process. Explain assumed fabrication when unknown. Use `Comparison` only when both are unknown, outside the subtotals. Omit this row otherwise.
+- On Hardware Parts use `Function` = `mix` and `Kind` = SHARC DSP, Audio DSP, Blackfin DSP or HDX DSP. Keep shared processors distinct. Group identical dedicated chips on one row. Enter only documented identifiers in `Part Number` and documented physical counts in `Quantity`. Keep comparison parts out of these rows. Cite Kind, Part Number and Quantity where present on `part:<id>`. A single source establishing all fields may use `*`.
+- If a dedicated chip is identified without a count, leave Quantity blank and cite only documented fields by name. Put an approved comparison quantity in `DSP count` with its bilingual reason. Reject simultaneous actual and assumed counts, shared parts and multiple dedicated rows. Without either count leave the charge out.
+- The legacy area test uses `Lifetime Units`, `Tooling (USD)` and `Rate (cents/cm²)` together. Partial inputs or a second basis in `Case basis` fail. Legacy `Separate DSP` adds one unit for Yes and cannot accompany dedicated parts or `DSP count`.
 
 ### Assumed circuit counts
 

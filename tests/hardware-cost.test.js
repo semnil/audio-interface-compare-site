@@ -9,7 +9,7 @@ import ExcelJS from "exceljs";
 import { hardwareFixture } from "./fixtures/hardware.js";
 import { roles, stageKinds } from "../src/hardware-cost/stages.js";
 import { readHardware } from "../src/hardware-cost/evidence.js";
-import { areas, calculate, displayRows, enclosureCost, items, referencePricesCheckedOn } from "../src/hardware-cost/model.js";
+import { areas, calculate, displayRows, enclosureCost, items, referencePricesCheckedOn, sheetComparison, toolingCharge } from "../src/hardware-cost/model.js";
 import { renderEstimate } from "../src/hardware-cost/render.js";
 
 const page = (d, p, lang) => renderEstimate(d, p, lang, { escapeHtml, sanitizeUrl });
@@ -53,7 +53,7 @@ test("workbook dropdowns match the supported analogue roles and circuit kinds", 
   const validation = assumptions.getCell("C2").dataValidation;
   assert.equal(validation.type, "custom");
   assert.deepEqual(validation, assumptions.getCell("C500").dataValidation);
-  for (const name of ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)", "Separate DSP", "Circuit:"])
+  for (const name of ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)", "Separate DSP", "Case basis", "DSP count", "Circuit:"])
     assert.ok(validation.formulae[0].includes(name));
   const upper = actual.getWorksheet("Hardware Stages");
   assert.equal(upper.getCell("G1").value, "Maximum Quantity");
@@ -215,6 +215,85 @@ test("only tooling changes with lifetime volume and all displayed shares sum to 
   assert.equal(areas(isa.size).shell, 4553.32);
 });
 
+function studyDevice({ basis, material, process, documented, assumed, family, shared, role = "mix",
+  fields = ["*"], legacy, duplicate, omitMaterialSource } = {}) {
+  const book = hardwareFixture(catalog);
+  const hw = book.getWorksheet("Hardware").getRow(2);
+  const id = hw.values.slice(1, 3);
+  const add = (name, ...cells) => book.getWorksheet(name).addRow([...id, ...cells]);
+  const cite = (record, field) => add("Hardware Evidence", record, field,
+    "https://example.org/study", new Date("2026-12-20"), "Components");
+  const assume = (key, value) => add("Hardware Assumptions", key, value, "Test", "試算");
+  if (!legacy) book.getWorksheet("Hardware Assumptions").spliceRows(2, 4);
+  if (basis) assume("Case basis", basis);
+  if (material) {
+    hw.getCell(6).value = material;
+    if (!omitMaterialSource) cite("device", "Case Material");
+  }
+  if (process) {
+    hw.getCell(8).value = process;
+    cite("device", "Case Process");
+  }
+  if (family) for (const key of duplicate ? ["dsp", "other"] : ["dsp"]) {
+    add("Hardware Parts", key, role, family, null, documented, shared);
+    for (const field of fields) cite("part:" + key, field);
+  }
+  if (assumed != null) assume("DSP count", assumed);
+  return readHardware(book, catalog, sanitizeUrl).find(d => d.slug === solo.slug);
+}
+
+test("sheet manufacturing assumptions have bounded scope and independent tooling examples", () => {
+  const sheet = studyDevice({ basis: "Sheet", material: "Aluminum" });
+  const example = studyDevice({ basis: "Comparison" });
+  assert.equal(enclosureCost(sheet), 572);
+  assert.equal(enclosureCost(example), null);
+  assert.equal(sheetComparison(example), 572);
+  for (const device of [sheet, example]) {
+    const total = scenario => calculate(items(device), scenario, enclosureCost(device)).total;
+    assert.equal(total(false), 1618);
+    assert.equal(total(true), device === sheet ? 4915 : 4343);
+    for (const lang of ["en", "ja"]) {
+      const html = page(device, { slug: device.slug }, lang);
+      assert.deepEqual([...html.matchAll(/data-case-cents="(\d+)"/g)].map(m => Number(m[1])), [1572, 672, 582]);
+      if (device === sheet) assert.match(html, /Aluminum|アルミニウム/);
+      else assert.match(html, /Excluded from the chart|どちらの小計にも含めません/);
+    }
+  }
+  assert.equal(sheetComparison({ size: [30, 14, 30] }), 180);
+  assert.equal(sheetComparison({ size: [300, 100, 337.5] }), 2955);
+  for (const size of [[30, 13.99, 30], [300, 100, 337.51], [30, null, 30], null])
+    assert.throws(() => sheetComparison({ size }), RangeError);
+  for (const units of [0, 1.5, NaN]) assert.throws(() => toolingCharge(10000, units), RangeError);
+  assert.equal(toolingCharge(10000, 30000), 33);
+  for (const options of [{}, { material: "Plastic" }, { material: "Metal", process: "Extruded" },
+    { material: "Steel", omitMaterialSource: true }, { material: "Metal", basis: "Comparison" },
+    { material: "Aluminum", legacy: true }])
+    assert.throws(() => studyDevice({ basis: "Sheet", ...options }), /evidence|basis/);
+});
+
+test("documented and assumed processors use one family rate and cannot overlap or share", () => {
+  const sharc = studyDevice({ family: "SHARC DSP", documented: 4, fields: ["Kind", "Quantity"] });
+  const audio = { family: "Audio DSP", fields: ["Kind"] };
+  const assumed = studyDevice({ ...audio, assumed: 1 });
+  assert.equal(studyDevice(audio).processor, null);
+  for (const [device, part, cost] of [[sharc, "ADSP-21489", 4000], [assumed, "ADAU1452", 908]]) {
+    const lines = items(device);
+    assert.deepEqual(lines.filter(l => l.group === "mix").map(l => l.part), [part]);
+    for (const trial of [false, true]) assert.equal(calculate(lines, trial, null).total, (trial ? 4343 : 1618) + cost);
+    for (const lang of ["en", "ja"]) {
+      const html = page(device, { slug: device.slug }, lang);
+      assert.equal(html.includes('data-omit-dsp="908">$16.18'), device === assumed);
+      assert.ok(html.includes("https://www.analog.com/en/products/" + part.toLowerCase() + ".html"));
+      assert.match(html, device === assumed ? /assume a dedicated DSP count of 1|専用 DSP を1個と仮定/ : /is 4\.|搭載数は4個/);
+    }
+  }
+  for (const bad of [{ documented: 0 }, { documented: 1.1 }, { assumed: 0 }, { assumed: 1.5 },
+    { assumed: 1, fields: ["*"] }, { fields: ["Kind", "Quantity"] }, { documented: 1 },
+    { documented: 1, assumed: 1, fields: ["*"] }, { assumed: 1, family: null },
+    { shared: "digital" }, { role: "digital" }, { duplicate: true }, { legacy: true }])
+    assert.throws(() => studyDevice({ ...audio, ...bad }), /assumption|Quantity|DSP/);
+});
+
 test("invalid inputs fail, explicit zero differs from an excluded amount", () => {
   const lines = items(isa);
   assert.equal(enclosureCost({ ...isa, enclosure: null }), null);
@@ -283,7 +362,8 @@ test("both method documents match the reference rates, their sources and the che
   for (const file of ["hardware-cost.md", "hardware-cost.ja.md"]) {
     const lines = readFileSync(new URL("../docs/" + file, import.meta.url), "utf8").split(/\r?\n/);
     assert.deepEqual(lines[2].match(/\d{4}-\d{2}-\d{2}/g), [referencePricesCheckedOn], file);
-    for (const { part, cents, source } of items(yamaha)) {
+    const sharc = studyDevice({ family: "SHARC DSP", documented: 1 });
+    for (const { part, cents, source } of [...items(yamaha), ...items(sharc)]) {
       if (!part) continue;
       const row = lines.find(line => line.startsWith("|") && line.includes("[" + part + "]"));
       assert.ok(row.includes("|$" + (cents / 100).toFixed(2) + "|"), part);
@@ -502,6 +582,13 @@ test("only products with evidence include the estimate, on both existing detail 
       }
       assert.ok(!output.includes('href="#hardware-cost"'), p.slug);
       const device = covered.get(p.slug);
+      assert.equal(output.includes("data-case-cents="), !!device?.assumptions.caseBasis, p.slug);
+      assert.equal(output.includes("data-omit-dsp="), !!device?.assumptions.dspCount, p.slug);
+      if (device?.processor) {
+        const line = items(device).find(l => l.group === "mix");
+        assert.ok(output.includes("Analog Devices " + line.part), p.slug);
+        assert.ok(output.includes('data-qty="' + line.qty + '" data-cents="' + line.cents + '" data-part="reference" data-group="mix"'), p.slug);
+      }
       assert.equal(output.includes('id="circuits-heading"'), !!device?.circuits, p.slug);
       if (device?.circuits) {
         const amounts = [device, ...device.circuits.alternatives.map(({ counts }) => ({ ...device, ...counts }))]
@@ -557,11 +644,14 @@ test("an invalid draft preserves the last accepted rate across mode changes unti
     subtotal: {}, delta: {},
     querySelector(selector) { return this[selector.slice(1)]; },
   }));
+  const alternative = { dataset: { caseCents: "607" } };
+  const omitted = { dataset: { omitDsp: "332" } };
   const region = {
     classList: { toggle() {} },
     addEventListener: (event, fn) => { events[event] = fn; },
     querySelector: () => ({ dataset: { reference: "332", enclosureCents: "507" } }),
-    querySelectorAll: selector => ({ ".component": [fixed, editable], ".component input": [rate], ".design": designs })[selector] || [],
+    querySelectorAll: selector => ({ ".component": [fixed, editable], ".component input": [rate], ".design": designs,
+      "[data-case-cents]": [alternative], "[data-omit-dsp]": [omitted] })[selector] || [],
   };
   const ids = {
     "hardware-cost": region, trial, message: warning, mode: {}, extra: {}, total: {}, count: {},
@@ -584,9 +674,13 @@ test("an invalid draft preserves the last accepted rate across mode changes unti
   trial.checked = true;
   events.change({ target: trial });
   assert.equal(ids.total.textContent, "$9.89");
+  assert.equal(omitted.textContent, "$6.57");
+  assert.equal(alternative.textContent, "筐体の比率 55.7%・小計 $10.89（+$1.00）");
   checkDesigns("+$3.00");
   change("30.00");
   assert.equal(ids.total.textContent, "$38.39");
+  assert.equal(omitted.textContent, "$35.07");
+  assert.equal(alternative.textContent, "筐体の比率 15.4%・小計 $39.39（+$1.00）");
   checkDesigns("+$60.00");
   change("1.234");
   assert.equal(rate.value, "1.234");
@@ -613,6 +707,7 @@ test("an invalid draft preserves the last accepted rate across mode changes unti
   assert.ok(warning.hidden && trial.checked);
   assert.equal(rate.value, "1.50");
   assert.equal(ids.total.textContent, "$9.89");
+  assert.equal(alternative.textContent, "筐体の比率 55.7%・小計 $10.89（+$1.00）");
   checkDesigns("+$3.00");
 });
 
