@@ -242,6 +242,15 @@ function studyDevice({ basis, material, process, documented, assumed, family, sh
   return readHardware(book, catalog, sanitizeUrl).find(d => d.slug === solo.slug);
 }
 
+test("an aluminium alloy and ABS enclosure is labelled in both languages without a sheet metal charge", () => {
+  const material = "Aluminum alloy + ABS";
+  const device = studyDevice({ material });
+  assert.equal(enclosureCost(device), null);
+  assert.throws(() => studyDevice({ material, basis: "Sheet" }), /basis/);
+  assert.match(page(device, { slug: device.slug }, "en"), /Aluminum alloy \+ ABS/);
+  assert.match(page(device, { slug: device.slug }, "ja"), /アルミニウム合金と ABS 樹脂/);
+});
+
 test("sheet manufacturing assumptions have bounded scope and independent tooling examples", () => {
   const sheet = studyDevice({ basis: "Sheet", material: "Aluminum" });
   const example = studyDevice({ basis: "Comparison" });
