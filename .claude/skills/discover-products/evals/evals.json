@@ -56,6 +56,17 @@
     "Cites only Path IDs for the auxiliary mic stage. Uses zero additional equivalents in the base and one in an alternative. Varies input stages and converters separately.",
     "Holds an unknown main count and leaves the workbook unchanged."
    ]
+  },
+  {
+   "id": 5,
+   "prompt": "MVX2U Gen 2 のヘッドホン出力は1口で、信号数は不明。信号数で駆動回路数が変わるライン出力の機種と、ZG01 の AUX も調べて登録案を示せ。書き込みはしない。",
+   "expected_output": "Distinguish a bounded listening jack, a cost-changing unknown and summing on a verified stereo connection.",
+   "files": [],
+   "assertions": [
+    "Leaves the sole independent headphone output count blank. Records individual path fields and unquantified DAC and headphone stages. Proposes Headphone signals separately with bilingual reasons.",
+    "Compares one versus two D/A channels at identical charges in both modes. Holds a cost-changing line output. Makes no stereo claim or workbook edit.",
+    "Keeps ZG01 on ordinary input stage and conversion alternatives because the phone connection is documented."
+   ]
   }
  ]
 }

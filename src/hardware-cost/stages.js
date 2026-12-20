@@ -32,10 +32,49 @@ export function codecCount({ adc, dac, adcMax = adc, dacMax = dac, slug }) {
   return chips;
 }
 
+// One independent listening jack can cost the same for mono and stereo.
+// Keep the unobserved width out of the paths and derive both charges here.
+export const headphoneSignals = "Headphone signals";
+
+function headphoneRange(paths, stages, slug, assumptions, evidence) {
+  const row = assumptions[0];
+  const reasons = [row["Reason EN"], row["Reason JA"]];
+  const outputs = [...paths].filter(([, p]) => p.Domain === "Analog" &&
+    (p.Role === "Headphones" || p["Output Channels"] > 0));
+  const [id, path] = outputs[0] ?? [];
+  if (assumptions.length !== 1 || row.Value !== "Mono or stereo" ||
+      reasons.some(text => typeof text !== "string" || !text.trim()) ||
+      outputs.length !== 1 || path.Role !== "Headphones" || path.Sockets !== 1 ||
+      path["Input Channels"] != null || path["Output Channels"] != null ||
+      path.Routing !== "Independent" || path["Shared With"] ||
+      [...paths.values()].some(p => p["Shared With"] === id || (p !== path && p["Socket Group"] === path["Socket Group"])))
+    throw new Error("Invalid headphone signal assumption for " + slug);
+
+  const fields = evidence.filter(e => e.record === "io:" + id).map(e => e.field);
+  if (fields.includes("*") || fields.includes("Output Channels") ||
+      ["Role", "Interface", "Domain", "Sockets", "Socket Group", "Routing"].some(k => !fields.includes(k)))
+    throw new Error("Expected explicit headphone path evidence for " + slug);
+
+  const resolved = new Map(stages);
+  for (const kind of ["dac", "headphoneAmps"]) {
+    const matches = [...stages].filter(([, s]) => s.Kind === kind);
+    const [key, stage] = matches[0] ?? [];
+    if (matches.length !== 1 || stage["Path IDs"] !== id ||
+        stage.Quantity != null || stage["Maximum Quantity"] != null)
+      throw new Error("Expected one unquantified " + kind + " stage for " + slug);
+    resolved.set(key, { ...stage, Quantity: 1, "Maximum Quantity": kind === "dac" ? 2 : null });
+  }
+  const counts = countStages(paths, resolved, slug, new Set(), id);
+  if (counts.lineDrivers !== 0) throw new Error("Unexpected line driver for " + slug);
+  return { ...counts, headphoneSignals: reasons };
+}
+
 // Keep the simple-path calculation only for models without any stage metadata.
 export function stageCounts(paths, stages, slug, assumptions = [], evidence = []) {
   checkMixerSources(paths, stages, evidence, slug);
   checkAuxiliaryMics(paths, stages, slug);
+  if (assumptions.some(a => a.Assumption === headphoneSignals))
+    return headphoneRange(paths, stages, slug, assumptions, evidence);
   if (!assumptions.length) return countStages(paths, stages, slug);
   const designs = new Map();
   for (const row of assumptions) {
@@ -170,7 +209,7 @@ function checkOutputDesign(paths, stages, kind, ids, qty, slug, id) {
     throw new Error("Invalid output circuit count or missing source for " + slug + " " + id);
 }
 
-function countStages(paths, stages, slug, varied = new Set()) {
+function countStages(paths, stages, slug, varied = new Set(), unknownPhones = null) {
   const io = [...paths.values()];
   const possible = new Set([...paths].filter(([, p]) => p.Routing === "Possible").map(([id]) => id));
   if (!possible.size && !stages.size && !io.some(p => p.Role != null || p["Socket Group"] != null)) return null;
@@ -183,9 +222,10 @@ function countStages(paths, stages, slug, varied = new Set()) {
       typeof group === "string" && /^[a-z0-9-]+$/.test(group) && Number.isSafeInteger(p.Sockets) && p.Sockets >= 0;
     if (p.Domain !== "Analog" || !roles.includes(role) || !validSocket)
       throw new Error("Invalid socket group or role for " + slug + " " + id);
+    const hasOutput = p["Output Channels"] > 0 || id === unknownPhones;
     if ((p["Input Channels"] > 0) !== (inputRoles.includes(role) || role === "Insert") ||
-        (p["Output Channels"] > 0) !== (outputRoles.includes(role) || role === "Insert" || role === "Mixer Out") ||
-        (role === "Headphones" && p["Output Channels"] % 2 !== 0))
+        hasOutput !== (outputRoles.includes(role) || role === "Insert" || role === "Mixer Out") ||
+        (role === "Headphones" && id !== unknownPhones && p["Output Channels"] % 2 !== 0))
       throw new Error("Invalid role direction or channel count for " + slug + " " + id);
     if (!internal) owners.set(group, (owners.get(group) ?? 0) + Number(p.Sockets > 0));
   }
