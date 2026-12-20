@@ -23,7 +23,7 @@ export const referencePricesCheckedOn = "2026-12-20";
 const references = {
   SSM2019: [332, "official", "Mic preamp", "マイクプリアンプ"],
   AD1938: [763, "official", "4 ADC / 8 DAC codec with clock", "変換チップ（入力4・出力8、同期機能付き）"],
-  "ADA4075-2": [113, "official", "Dual op amp per line output", "ライン出力1本に2回路入りオペアンプ1個"],
+  "ADA4075-2": [113, "official", "One dual op amp per dedicated line driver channel", "専用のライン駆動回路1本あたり2回路入りオペアンプ1個"],
   SSM6322: [297, "official", "Stereo headphone amp", "ステレオヘッドホンアンプ"],
   ADAU1452: [908, "official", "Audio DSP", "音声処理用 DSP"],
   "ADSP-21489": [1000, "official", "SHARC DSP", "SHARC 系 DSP"],

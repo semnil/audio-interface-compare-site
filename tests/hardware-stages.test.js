@@ -283,6 +283,8 @@ test("a driver used only by the alternative stays aligned with its price in eith
       assert.ok(html.includes('data-qty="1" data-cents="297"'));
       assert.ok(html.includes('data-qty="2" data-cents="100" data-part="" data-group="output"'));
       assert.ok(html.includes(lang === "ja" ? "ライン駆動回路 0本" : "Line drivers 0"));
+      assert.ok(html.includes(lang === "ja" ? "専用のライン駆動回路1本あたり2回路入りオペアンプ1個" :
+        "One dual op amp per dedicated line driver channel"));
       assert.equal(html.includes(lang === "ja" ? "別案のみ" : "alternatives only"), !base);
     }
     for (const mode of [false, true]) {
