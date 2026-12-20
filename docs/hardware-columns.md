@@ -115,7 +115,7 @@ The sixth hardware sheet follows Hardware Assumptions. Use it when independent a
 |C|`Stage ID`|text|Unique circuit group ID within the product|
 |D|`Kind`|enum|mic / inputStages / adc / dac / lineDrivers / headphoneAmps|
 |E|`Quantity`|integer ≥ 0 / blank|Channel count, or stereo pairs for headphoneAmps. Lower bound for a range. Blank for an assumed stage|
-|F|`Path IDs`|text|Distinct comma-separated Path IDs for a positive quantity. Blank for zero. Required for assumed stages too|
+|F|`Path IDs`|text|Distinct comma-separated Path IDs for a positive quantity. Blank for a confirmed absence. Required for every assumed stage, even a zero extra driver|
 |G|`Maximum Quantity`|integer > Quantity|Upper bound for adc or dac only. Leave blank for an exact count|
 
 Use positive bounds only when the documented signal paths limit the conversion count and the [calculation](hardware-cost.md) gives the same comparison chip count at both ends. Keep both bounds in the sheet. For possible converter sharing, set `Routing` to `Possible`, name the other path in `Shared With` and link both IDs to one bounded converter row or one converter stage varied in a design below. This records uncertainty about the conversion point. Count the sockets and analogue stages separately.
@@ -160,7 +160,7 @@ Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys
 |A|`Brand`|text|Catalog brand|
 |B|`Model`|text|Catalog model|
 |C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / `Circuit:<design>:<id>`|
-|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, Yes / No, Sheet / Comparison, a positive integer processor count or a positive integer circuit count|
+|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, Yes / No, Sheet / Comparison, a positive integer processor count or a circuit count as defined below|
 |E|`Reason EN`|text|Required reason in English|
 |F|`Reason JA`|text|Required reason in Japanese|
 
@@ -173,10 +173,16 @@ Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys
 
 ### Assumed circuit counts
 
-1. Verify sockets, signals and switching conditions in official sources. Use an approved design only where the split or conversion point allows different interpretations. Only `adc`, `dac` and `inputStages` qualify. Keep these choices out of catalog specifications, installed parts and rates.
-2. In Hardware Stages retain `Kind` and `Path IDs` and leave both quantity cells blank. Hardware Evidence must cite only `Path IDs` on `stage:<id>`. Wildcards and quantity citations are invalid here. For possible sharing, record `Possible` with its parent and link both paths to the same varying converter stage.
-3. Enter `Circuit:base:<id>` and `Circuit:<design>:<id>` in Hardware Assumptions. Use a Stage ID from the same product and a design name containing lowercase letters, digits or hyphens. Each assumed stage requires a positive integer `Value` in the base design and at least one different positive count. For example, enter 9 for `Circuit:base:adc` and 8 for `Circuit:shared:adc`.
+1. Verify sockets, signals and switching conditions in official sources. Use an approved design only where the split or conversion point allows different interpretations. Only `adc`, `dac`, `inputStages`, `lineDrivers` and `headphoneAmps` qualify. Never assume a mic preamp count, signal source, socket or variant. Keep these choices out of catalog specifications, installed parts and rates.
+2. In Hardware Stages retain `Kind` and `Path IDs` and leave both quantity cells blank. Hardware Evidence must cite only `Path IDs` on `stage:<id>`. Wildcards and quantity citations are invalid here. For possible converter sharing, record `Possible` with its parent and link both paths to the same varying converter stage.
+3. Enter `Circuit:base:<id>` and `Circuit:<design>:<id>` in Hardware Assumptions. Use a Stage ID from the same product and a design name containing lowercase letters, digits or hyphens. Each assumed stage requires a base `Value` and at least one different count. Counts are positive integers except for the extra line drivers described below. For example, enter 9 for `Circuit:base:adc` and 8 for `Circuit:shared:adc`.
 4. Enter only changed stages for each alternative. Inherit other counts from the base. Use identical bilingual reasons within a design. Apply its changes together and validate all paths and any converter ranges again for each design. Trial rates belong to the calculator. Store no rates, totals or differences on these rows.
+
+### Output circuit designs
+
+- Confirm the signal at each output, including switch positions, before comparing driver counts. A common mix with separate volume controls can use different amplifier designs. Record each stereo jack as a path, link the second to the first and group both on one `headphoneAmps` stage. Count stereo pairs, at least one per independent mix and at most one per output pair. Retain the shared-level rule above and any documented amp count.
+- For `lineDrivers`, count channels up to the linked output capacity. Put known drivers on separate, fixed stages. Only a branch with a `Shared With` source may omit a dedicated driver. Use `Shared`, `Parallel` or `Switched` for the documented route. Reserve `Possible` for uncertain **conversion** sharing under the converter rules. In every design the source path must belong to a positive input stage, line driver or headphone amp group. Document any partial split by channel.
+- For example, keep the iRig Amp Out socket and its FX path when the base adds no driver. Give that path a headphone playback parent. Enter `Circuit:base:amp-driver` = 0 and `Circuit:buffer:amp-driver` = 1. An assumed zero retains the path citation and can coexist with other drivers. A confirmed absence is a single zero in Hardware Stages with no paths. Missing information qualifies for neither.
 
 ## Connecting the data to estimates
 
