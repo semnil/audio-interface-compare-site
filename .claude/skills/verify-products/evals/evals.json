@@ -143,6 +143,17 @@
     "Verifies the parent in every design, rejects unresolved sources and checks the joint change of eight shared sends and two added monitor drivers (−$6.78).",
     "Tests a zero-to-one extra driver and the reverse. Checks bilingual references, order, edits and reset without shifting other rates or changing sockets."
    ]
+  },
+  {
+   "id": 12,
+   "prompt": "アナログミキサーから送る2経路のうち、一方の出典が別の図を指していた。共用元の条件と、訂正後に確認する差額を示せ。手順のみ。",
+   "expected_output": "Reject the mismatched edge and independently verify every channel before checking costs.",
+   "files": [],
+   "assertions": [
+    "Checks the official diagram itself and rejects an absent or wildcard-only Role or Shared With citation, different URL, date or section, or a mismatched branch.",
+    "Rejects digital and generic internal sources, orphaned mixes, added sockets, stage membership, non-send children and excessive branch width.",
+    "Verifies one driver stage per send, four fixed balanced drivers, six output jacks, two D/A channels, and +$2.26 for either stereo send or +$4.52 for both on KEY-LARGO."
+   ]
   }
  ]
 }

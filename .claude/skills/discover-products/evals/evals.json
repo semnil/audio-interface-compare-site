@@ -34,6 +34,17 @@
     "Allows a zero additional line driver only with a named supplying stage. Compares a mono driver costing $1.13 more in both modes and keeps trial rates separate.",
     "Does not infer the RCA source from USB or another model and makes no workbook change."
    ]
+  },
+  {
+   "id": 3,
+   "prompt": "KEY-LARGO の公式ブロック図には FX MIX と MAIN-FX MIX から別々の送りへ配線がある。端子一覧しかない機種と合わせ、記録方法と試算案を示せ。書き込みはしない。",
+   "expected_output": "Trace the two mixer sources and compare the two stereo sends independently. Hold the jack-only case.",
+   "files": [],
+   "assertions": [
+    "Uses separate socket-free Mixer Out paths and paired Role and Shared With citations on each branch, with the same diagram location and date.",
+    "Keeps the physical sends and returns. No extra converter, socket or cost for either mixer source. Cites only Path IDs on assumed driver stages.",
+    "Proposes zero extra drivers, two for either branch and four for both. Keeps an unverified route on hold and does not edit the workbook."
+   ]
   }
  ]
 }

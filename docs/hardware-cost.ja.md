@@ -60,6 +60,15 @@ YAMAHA の図には変換位置の記載がない。基準案の A/D は音声�
 |IK Multimedia [iRig HD 2](https://cdn.shopify.com/s/files/1/1052/1303/4828/files/iRig_HD_2_User_Manual.pdf?v=1788245661#page=9)、[HD X](https://cdn.shopify.com/s/files/1/1052/1303/4828/files/iRig_HD_X_User_Manual.pdf?v=1788245671#page=6)、[USB](https://cdn.shopify.com/s/files/1/1052/1303/4828/files/iRig_USB_User_Manual.pdf?v=1788246799#page=7) は原音と再生音を切替|FX 時はヘッドホン再生経路から分岐。HD 2 は音量連動が不明なため下限案|専用駆動1本で +$1.13。さらに D/A 1本を加えても +$1.13|
 |Metric Halo LIO-8 mk IV、LIO-8/4p mkIV、ULN-8 mk IV の[センドとモニター](https://mhsecure.com/MIO3d_Docs/MIO3dOperationsGuide_r47.pdf#page=46)|ライン8本と変換前のセンド8本を個別に駆動。モニターは出力1・2を共用|センド共用で −$9.04、モニター独立で +$2.26、両変更で −$6.78。4p でセンド4本だけを個別に駆動すると −$4.52、さらにモニター独立で −$2.26|
 |Behringer [XENYX QX1204USB](https://www.behringer.com/en/products/0601-AFS) は録音用 RCA にメインミックスを出力|メインから分岐して駆動回路は計8本|左右に専用駆動を追加して計10本で +$2.26|
+|Radial Engineering [KEY-LARGO](https://www.radialeng.com/wp-content/uploads/2018/04/keylargo-block-diagram-lrg.pdf#page=1) のステレオ送り2組はメインとモニターの手前で分岐|バランス出力の駆動回路は4本。エフェクトへは FX MIX、音量ペダルへは MAIN-FX MIX から直接送る。ミキサー自体の費用は未算入|エフェクトだけ専用 +$2.26、ペダルだけ専用 +$2.26、両方で +$4.52。全案で出力端子6個、D/A 変換2本|
+|Arturia [AudioFuse 16Rig](https://dl.arturia.net/products/audiofuse-16rig/manual/audiofuse-16rig_Manual_2_0_3_EN.pdf#page=53) の前面3・4は背面3・4を複製|ライン駆動10本、主ヘッドホンと AltPhones にアンプ各1組|前面専用の駆動回路2本で +$2.26|
+|Audient [ORIA](https://d9w4fhj63j193.cloudfront.net/2025/ORIA/Documentation/ORIA-Manual-V1.5.pdf#page=31) はサラウンドの左右から ST1 と ST2 に切替|切替の手前に駆動回路16本|左右1組追加で +$2.26、2組で +$4.52|
+|Cranborne Audio [500R8](https://www.cranborne-audio.com/hubfs/500R8_User_Manual_30_04_24.pdf?hsLang=en#page=20) は全スロットが空で、[C.A.S.T. の送り](https://www.cranborne-audio.com/hubfs/500R8_User_Manual_30_04_24.pdf?hsLang=en#page=35)は5端子|スピーカー、Mix、Aux で8本、Direct Out に8本、C.A.S.T. は左右1組を共用|インサート後の受け回路を共用すると −$9.04、C.A.S.T. を端子ごとに駆動すると +$9.04、両方で $0.00|
+|ESI [U24 XL](https://download.esi-audiotechnik.com/download/ESI/U24_XL/U24_XL-English.pdf#page=13) は右を抜き、左端子をヘッドホンに使う|ヘッドホンアンプ1組でラインの左右も駆動|右だけ専用 +$1.13、左右とも専用 +$2.26|
+|Focusrite [Vocaster One](https://fael-downloads-prod.focusrite.com/customer/prod/downloads/vocaster_one_user_guide_v2_english_en.pdf#page=18) はカメラに録音用ミックスを送る|スピーカーの音量調整と消音の手前から分岐。モノラルの電話戻りは別経路|カメラ専用の左右2本で +$2.26|
+|Lynx [Mesa](https://cdn.lynxstudio.com/go/wp-content/uploads/Mesa-User-Manual.pdf#page=10) と Zoom [PodTrak P8](https://zoomcorp.com/documents/1804/E_P8_v2a.pdf#page=93) はヘッドホンの音源が共通で音量は個別|端子ごとにアンプ1組。Mesa は2組、P8 は6組|Mesa は1組で −$2.97。P8 は5～1組を比較し、1組減らすごとに −$2.97、最大で −$14.85|
+
+[16Rig の入力切替](https://dl.arturia.net/products/audiofuse-16rig/manual/audiofuse-16rig_Manual_2_0_3_EN.pdf#page=51)は、入力段と A/D 変換が各16本の案を基準とする。入力段を4本増やすと、公開単価だけの差額は $0.00、初期の仮単価を加えた差額は +$6.00。さらに A/D 変換も4本増やすと、それぞれ +$7.63 と +$13.63 になる。
 
 [XENYX Q1204USB](https://www.behringer.com/en/products/0601-AFR) でメインミックスと明記されているのは USB 録音。録音用 RCA の信号源は特定できず、QX の設計案を適用しない。
 

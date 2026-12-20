@@ -86,7 +86,7 @@ export function audit(targets, batch) {
       if (row.circuits !== undefined && (!Array.isArray(row.circuits) || row.circuits.some(c =>
         !c || Object.keys(c).some(key => !circuitFields.includes(key)))))
         throw new Error("Expected a separate array of circuit counts and reasons only");
-      stageCounts(io, stages, row.Model, row.circuits);
+      stageCounts(io, stages, row.Model, row.circuits, observations);
     } catch (error) {
       unresolvedStages.push({ Brand: row.Brand, Model: row.Model, reason: error.message });
     }

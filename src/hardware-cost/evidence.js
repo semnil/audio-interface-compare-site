@@ -299,7 +299,14 @@ function estimateInputs(entry, sanitizeUrl) {
   const { hardware, paths, parts, product: { slug, model } } = entry;
   validatePaths(paths, slug);
   const circuit = row => typeof row.Assumption === "string" && row.Assumption.startsWith("Circuit:");
-  const counts = stageCounts(paths, entry.stages, slug, entry.assumptions.filter(circuit));
+  const routingEvidence = entry.evidence
+    .filter(e => e.Field === "Role" || e.Field === "Shared With")
+    .map(e => ({
+      record: e.Record, field: e.Field, section: e.Section,
+      source: sanitizeUrl(e["Source URL"]?.hyperlink ?? e["Source URL"]),
+      checked: Number(e["Checked On"]),
+    }));
+  const counts = stageCounts(paths, entry.stages, slug, entry.assumptions.filter(circuit), routingEvidence);
   const dimensions = deviceDimensions(hardware, slug);
   const { sourceFields, ...refs } = citations(entry, dimensions.size, sanitizeUrl);
   const io = [...paths.values()];
