@@ -18,7 +18,10 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   const ja = lang === "ja";
   const t = (en, jp) => ja ? jp : en;
   const lines = items(d);
-  const channels = key => d[key + "Max"] == null ? d[key] : d[key] + "–" + d[key + "Max"];
+  const channels = (key, counts = d) => counts[key + "Max"] == null ? counts[key] : counts[key] + "–" + counts[key + "Max"];
+  const designs = d.circuits?.alternatives.map(({ counts, reasons }) => ({
+    counts, reasons, lines: items({ ...d, ...counts }),
+  })) ?? [];
   const heading = costHeading(lang);
   const enclosureCents = enclosureCost(d);
   const first = calculate(lines, false, enclosureCents);
@@ -29,6 +32,31 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
     : shell == null ? t("The height is unknown. Both subtotals exclude the enclosure cost.",
       "高さが不明なため、どちらの小計にも筐体費を含めていません。") : "";
   const reason = key => esc(t(...d.assumptions[key].reasons));
+  function circuitDetails() {
+    if (!designs.length) return "";
+    const inputs = designs.some(({ counts }) => counts.inputStages !== d.inputStages);
+    function row({ counts, reasons, lines }, index) {
+      const amount = calculate(lines, false, enclosureCents).total;
+      const diff = amount - first.total;
+      const delta = (diff < 0 ? "−" : diff > 0 ? "+" : "") + usd(Math.abs(diff));
+      const label = index ? t("Alternative ", "別案") + index : t("Chart basis", "基準案");
+      const stages = inputs ? t(` · Input stages ${counts.inputStages}`, ` · 入力段 ${counts.inputStages}`) : "";
+      return `<li class="design">
+        <div><b>${label}</b> <span>A/D ${channels("adc", counts)} · D/A ${channels("dac", counts)}${stages}</span>
+          <p>${esc(t(...reasons))}</p></div>
+        <div class="comparison"><b class="subtotal">${usd(amount)}</b>${index ? `<span>${t("Difference", "差額")} <span class="delta">${delta}</span></span>` : ""}</div>
+      </li>`;
+    }
+    const base = { counts: d, reasons: d.circuits.reasons, lines };
+    return `<section class="circuits" aria-labelledby="circuits-heading">
+      <h3 id="circuits-heading">${t("Circuit assumptions and cost differences", "回路数の仮定と設計条件による差額")}</h3>
+      <p>${t("The chart uses the first design. A/D and D/A count channels converted to digital and back to analogue. Each alternative uses the same rates and shows its subtotal and difference from the chart.",
+        "グラフと表には基準案を使います。A/D はデジタルに、D/A はアナログに変換する信号の本数です。別案も同じ単価で計算し、小計と基準案との差額を示します。")}</p>
+      ${inputs ? `<p>${t("Input stages receive the analogue signals. Their cost is included only with trial rates.",
+        "入力段はアナログ信号を受ける回路です。費用は「仮単価を加える」でのみ算入します。")}</p>` : ""}
+      <ul aria-live="polite">${[base, ...designs].map(row).join("")}</ul>
+    </section>`;
+  }
   function enclosureDetails() {
     if (!d.enclosure) return "";
     const { units, toolingUSD, centsPerCm2 } = d.enclosure;
@@ -102,7 +130,11 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
       ${link("https://www.analog.com/en/products/" + part.toLowerCase() + ".html", "Analog Devices " + part)}
       <span>${priceBasis(item)}</span>
       <span>${t("This part is for comparison only. Its use in this product is unverified.", "試算用の比較部品です。実機への搭載は確認していません。")}</span></span>` : "";
-    return `<div class="component" data-qty="${qty}" data-cents="${cents}" data-part="${part ? "reference" : ""}" data-group="${item.group}"${part ? "" : " hidden"}>
+    // Positive stage quantities keep the same lines in every design. Bind by
+    // component before the ledger groups and sorts the lines.
+    const quantities = designs.map(design => design.lines[i].qty);
+    const variants = quantities.some(n => n !== qty) ? ` data-alternatives="${quantities.join(",")}"` : "";
+    return `<div class="component" data-qty="${qty}"${variants} data-cents="${cents}" data-part="${part ? "reference" : ""}" data-group="${item.group}"${part ? "" : " hidden"}>
       <span>${esc(name)}<br>${price}<span class="quantity">× ${number(qty)}${item.group === "wiring" ? " cm²" : ""}</span></span>
       <strong>${part ? usd(first.costs[i]) : ""}</strong>
       ${reference}${part ? "" : `<span class="warning" id="rate-error-${i}" role="alert" hidden></span>`}</div>`;
@@ -141,7 +173,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   </div>
   <p class="notice">${t("This estimate is not a product specification. The chart estimates the share of each function using published specifications and reference parts. Actual costs and the split of the selling price are unknown. Bundled software is excluded.",
     "この試算は製品仕様ではありません。公開仕様と比較用部品の単価から、機能ごとの費用の割合を試算しました。実際の原価や販売価格の内訳は不明です。付属ソフトは除いています。")}${excluded ? " " + excluded : ""}
-    <strong class="scenario" hidden>${t("We use trial rates for components with unknown prices. Open a row to see the evidence and edit any adjustable rates.",
+    ${designs.length ? `<a href="#circuits-heading">${t("Both modes use assumed circuit counts. Compare designs", "どちらの集計でも回路数に仮定があります。別案との差額を見る")} ↓</a> ` : ""}<strong class="scenario" hidden>${t("We use trial rates for components with unknown prices. Open a row to see the evidence and edit any adjustable rates.",
       "金額が不明な部品には仮単価を使っています。各項目を開くと根拠を確認でき、一部の仮単価を変更できます。")}</strong></p>
   <div class="layout">
     <div class="visual">
@@ -173,7 +205,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
       "未算入の項目は小計の対象外です。複数の機能を持つ部品は1回だけ数えます。金額のある項目も、対象は明細にある部品だけです。")}</p>
     </div>
   </div>
-  <noscript>${t("Enable JavaScript to change assumptions.","仮単価での試算には JavaScript が必要です。")}</noscript>
+  ${circuitDetails()}<noscript>${t("Enable JavaScript to change assumptions.","仮単価での試算には JavaScript が必要です。")}</noscript>
   <div id="sources" class="sources">
     <h3>${t("Product specification sources","製品仕様の根拠資料")}</h3>
     <span>${t("Checked on","確認日")} ${esc(d.checked)}</span>

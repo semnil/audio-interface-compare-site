@@ -105,7 +105,8 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
   for (const id of paths.keys()) targets.set("io:" + id, headers["Hardware IO"]);
   for (const id of parts.keys()) targets.set("part:" + id, headers["Hardware Parts"]);
   for (const [id, stage] of stages) {
-    const fields = stage["Maximum Quantity"] == null ? ["Quantity"] : ["Quantity", "Maximum Quantity"];
+    const fields = stage.Quantity == null ? ["Path IDs"] : ["Quantity"];
+    if (stage["Maximum Quantity"] != null) fields.push("Maximum Quantity");
     targets.set("stage:" + id, fields);
   }
   const stageRefs = { input: new Set(), output: new Set() };
@@ -116,7 +117,8 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
     const { Record: record, Field: field, Section: section } = row;
     const group = typeof record === "string" && record.startsWith("function:") ? record.slice(9) : null;
     const columns = group && Object.hasOwn(groups, group) ? [] : targets.get(record);
-    if (!columns || (field !== "*" && !columns.includes(field)))
+    if (!columns || (field !== "*" && !columns.includes(field)) ||
+        (record.startsWith("stage:") && columns.includes("Path IDs") && field !== "Path IDs"))
       throw new Error("Invalid evidence target for " + product.slug + " " + record + " " + field);
     const link = row["Source URL"];
     const url = sanitizeUrl(link?.hyperlink ?? link);
@@ -145,8 +147,8 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
       conversion.add(ref);
     if (record.startsWith("stage:")) {
       const { Kind: kind, Quantity: qty } = stages.get(record.slice(6));
-      if (qty && ["adc", "dac"].includes(kind)) conversion.add(ref);
-      else if (qty) stageRefs[["mic", "inputStages"].includes(kind) ? "input" : "output"].add(ref);
+      if (qty !== 0 && ["adc", "dac"].includes(kind)) conversion.add(ref);
+      else if (qty !== 0) stageRefs[["mic", "inputStages"].includes(kind) ? "input" : "output"].add(ref);
     }
     if (group) {
       const note = facts[group] ??= [[], en, ja];
@@ -238,7 +240,8 @@ export function deviceDimensions(row, slug) {
 function estimateInputs(entry, sanitizeUrl) {
   const { hardware, paths, parts, product: { slug, model } } = entry;
   validatePaths(paths, slug);
-  const counts = stageCounts(paths, entry.stages, slug);
+  const circuit = row => typeof row.Assumption === "string" && row.Assumption.startsWith("Circuit:");
+  const counts = stageCounts(paths, entry.stages, slug, entry.assumptions.filter(circuit));
   const dimensions = deviceDimensions(hardware, slug);
   const refs = citations(entry, dimensions.size, sanitizeUrl);
   const io = [...paths.values()];
@@ -272,7 +275,7 @@ function estimateInputs(entry, sanitizeUrl) {
     AC: "mains",
   }[hardware["Power Source"]];
   if ((panel && !refs.facts.panel) || (supply && !refs.facts.power)) throw new Error("Missing reference for " + slug);
-  const assumptions = assumptionsFor(entry.assumptions, slug);
+  const assumptions = assumptionsFor(entry.assumptions.filter(row => !circuit(row)), slug);
   const { units, toolingUSD, centsPerCm2, dsp } = assumptions;
   if (units && dimensions.size?.[1] == null) throw new Error("Enclosure assumptions require full dimensions for " + slug);
   const enclosure = units ? {

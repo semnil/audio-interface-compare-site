@@ -26,7 +26,7 @@ const rows = [
   ["hp", "headphoneAmps", 1, "phones"],
 ];
 
-function fixture(paths = io, stages = rows, omit = "", bounds = ["*"]) {
+function fixture(paths = io, stages = rows, omit = "", bounds = ["*"], circuits = [], pathField = "Path IDs") {
   const book = new ExcelJS.Workbook();
   for (const [name, header] of Object.entries(hardwareColumns)) book.addWorksheet(name).addRow(header);
   function add(name, ...values) {
@@ -44,11 +44,14 @@ function fixture(paths = io, stages = rows, omit = "", bounds = ["*"]) {
   }
   for (const row of stages) {
     add("Hardware Stages", ...row);
-    if (row[4] != null) {
+    if (row[2] == null && row[3] && circuits.length) {
+      add("Hardware Evidence", "stage:" + row[0], pathField, "https://example.org/routes", new Date("2026-01-01"), "Diagram");
+    } else if (row[4] != null) {
       for (const field of bounds) add("Hardware Evidence", "stage:" + row[0], field,
         "https://example.org/limits", new Date("2026-01-01"), "Signal flow");
     } else cite("stage:" + row[0]);
   }
+  for (const c of circuits) add("Hardware Assumptions", c.Assumption, c.Value, c["Reason EN"], c["Reason JA"]);
   return readHardware(book, [product], sanitizeUrl)[0];
 }
 
@@ -123,13 +126,20 @@ test("the research audit distinguishes absent stages from incomplete explicit co
   const target = { Brand: "A", Model: "B", url: "https://example.org/" };
   const field = (record, field, value) => ({ record, field, value, source: target.url,
     checked: "2026-01-01", section: "Signal path", quote: "Signal diagram" });
-  const check = observations => audit([target], [{ ...target, observations, status: "partial", reason: "Test" }]);
+  const check = (observations, circuits) => audit([target], [{ ...target, observations, circuits, status: "partial", reason: "Test" }]);
   const zero = stageKinds.flatMap((kind, i) => [field("stage:s" + i, "Kind", kind), field("stage:s" + i, "Quantity", 0)]);
   assert.deepEqual(check(zero).unresolvedStages, []);
   const path = { Domain: "Analog", Role: "Line Out", "Socket Group": "out", Sockets: 2, "Output Channels": 2 };
-  const bounded = max => check([...zero.filter(o => o.record !== "stage:s3" || o.field !== "Quantity"),
+  const observed = [...zero.filter(o => o.record !== "stage:s3" || o.field !== "Quantity"),
     ...Object.entries(path).map(([key, value]) => field("io:out", key, value)),
-    field("stage:s3", "Quantity", 2), field("stage:s3", "Path IDs", "out"), field("stage:s3", "Maximum Quantity", max)]);
+    field("stage:s3", "Path IDs", "out")];
+  const bounded = max => check([...observed, field("stage:s3", "Quantity", 2), field("stage:s3", "Maximum Quantity", max)]);
+  const circuits = [assume("base:s3", 4), assume("separate:s3", 10)];
+  assert.deepEqual(check(observed, circuits).unresolvedStages, []);
+  const priced = [{ ...circuits[0], cents: 150 }, circuits[1]];
+  for (const bad of [undefined, {}, priced, circuits.slice(1), [...circuits, circuits[0]]])
+    assert.equal(check(observed, bad).unresolvedStages.length, 1);
+  assert.equal(check([...observed, field("stage:s3", "Quantity", 4)], circuits).unresolvedStages.length, 1);
   assert.deepEqual(bounded(8).unresolvedStages, []);
   assert.match(bounded(9).unresolvedStages[0].reason, /AD1938/);
   assert.equal(check(zero.slice(2)).unresolvedStages.length, 1);
@@ -182,4 +192,67 @@ test("only evidenced nonzero converter stages can have upper bounds or possible 
   const missing = rows.map(r => r[0] === "play" ? ["play", "dac", 2, "mirror,phones", 4] : r);
   assert.throws(() => fixture(uncertain, missing), /Missing converter range/);
   assert.throws(() => fixture(uncertain.map(r => r.slice(0, 8).map((v, i) => i === 5 ? null : v)), []), /role/);
+});
+
+function assume(key, count) {
+  const design = key.split(":")[0];
+  return { Assumption: "Circuit:" + key, Value: count, "Reason EN": "<" + design + ">", "Reason JA": "設計 " + design };
+}
+
+const designs = [
+  assume("base:front", 12), assume("base:record", 4),
+  assume("split:record", 6), assume("split:front", 10),
+  assume("integrated:front", 10),
+];
+const routes = rows.map(([id, kind, n, paths]) => [id, kind, ["front", "record"].includes(id) ? null : n, paths]);
+
+test("joint circuit designs inherit the chart basis independently of pricing and other designs", () => {
+  const d = fixture(io, routes, "", [], designs);
+  assert.deepEqual([d.inputStages, d.adc], [12, 4]);
+  assert.equal(d.assumptions.dsp, undefined);
+  for (const [i, { counts }] of d.circuits.alternatives.entries()) {
+    assert.deepEqual([counts.inputStages, counts.adc], i ? [10, 4] : [10, 6]);
+    const differences = [false, true].map(mode =>
+      calculate(items({ ...d, ...counts }), mode, null).total - calculate(items(d), mode, null).total);
+    assert.deepEqual(differences, i ? [0, -300] : [763, 463]);
+  }
+  const html = lang => renderEstimate(d, product, lang, { escapeHtml, sanitizeUrl });
+  assert.match(html("ja"), /回路数の仮定と設計条件による差額/);
+  assert.match(html("ja"), /設計 split/);
+  assert.match(html("en"), /&lt;split&gt;/);
+  assert.doesNotMatch(html("en"), /<split>|設計/);
+  for (const lang of ["en", "ja"]) {
+    assert.match(html(lang), /data-alternatives="2,1"/);
+    assert.match(html(lang), /data-alternatives="10,10"/);
+    assert.match(html(lang), /class="delta">\+\$7\.63<.*class="delta">\$0\.00</s);
+  }
+  assert.equal(fixture().circuits, undefined);
+});
+
+test("assumed quantities cannot overwrite facts, hide unknown stages or pass as source evidence", () => {
+  for (const field of ["*", "Quantity", "Maximum Quantity"])
+    assert.throws(() => fixture(io, routes, "", [], designs, field), /Invalid evidence target/);
+  for (const bad of [
+    [], designs.slice(0, 2), designs.slice(2), designs.slice(0, 3), [...designs, designs[0]],
+    [...designs, assume("base:other", 3)], [...designs, assume("extra:front", 12)],
+    [...designs, assume("extra:play", 7)], [...designs, { ...assume("extra:front", 2), "Reason EN": "" }],
+    [...designs, { ...assume("split:front", 2), "Reason JA": "別" }],
+    designs.map((row, i) => i === 2 ? { ...row, "Reason EN": "Conflict" } : row),
+    ...[0, -1, 1.2, "2", null, NaN, Number.MAX_SAFE_INTEGER + 1].map(n => [...designs, assume("extra:front", n)]),
+  ]) assert.throws(() => fixture(io, routes, "", [], bad), /circuit|evidence|stage|Quantity/i);
+  assert.throws(() => fixture(io, rows, "", [], designs), /Invalid circuit/);
+  assert.throws(() => fixture(io, range("record", 5, routes), "", [], designs), /Invalid circuit/);
+  const invalid = routes.map(r => r[0] === "front" ? ["front", "mic", null, "mic"] : r);
+  assert.throws(() => fixture(io, invalid, "", [], designs), /Invalid circuit/);
+});
+
+test("possible sharing requires a varying converter and each design rechecks remaining bounds", () => {
+  const play = rows.map(r => r[0] === "play" ? ["play", "dac", null, r[3]] : r);
+  const pair = [assume("base:play", 10), assume("shared:play", 4)];
+  const d = fixture(uncertain, play, "", [], pair);
+  assert.equal(d.dac, 10);
+  assert.equal(d.circuits.alternatives[0].counts.dac, 4);
+  assert.throws(() => fixture(uncertain, routes, "", [], designs), /Missing converter range/);
+  // The base masks an ADC range of 2–5, but it would change chip count in the shared design.
+  assert.throws(() => fixture(uncertain, range("record", 5, play), "", ["*"], pair), /AD1938/);
 });

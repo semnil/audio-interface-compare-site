@@ -33,7 +33,51 @@ export function codecCount({ adc, dac, adcMax = adc, dacMax = dac, slug }) {
 }
 
 // Keep the simple-path calculation only for models without any stage metadata.
-export function stageCounts(paths, stages, slug) {
+export function stageCounts(paths, stages, slug, assumptions = []) {
+  if (!assumptions.length) return countStages(paths, stages, slug);
+  const designs = new Map();
+  for (const row of assumptions) {
+    const [, design, id] = /^Circuit:([a-z0-9-]+):([a-z0-9-]+)$/.exec(row.Assumption) ?? [];
+    const stage = stages.get(id);
+    const reasons = [row["Reason EN"], row["Reason JA"]];
+    if (!stage || !["adc", "dac", "inputStages"].includes(stage.Kind) ||
+        stage.Quantity != null || stage["Maximum Quantity"] != null ||
+        !Number.isSafeInteger(row.Value) || row.Value < 1 ||
+        reasons.some(r => typeof r !== "string" || !r.trim()))
+      throw new Error("Invalid circuit assumption for " + slug + " " + row.Assumption);
+    if (!designs.has(design)) designs.set(design, { values: new Map(), reasons });
+    const group = designs.get(design);
+    if (group.values.has(id) || group.reasons.some((r, i) => r !== reasons[i]))
+      throw new Error("Duplicate circuit or conflicting reasons for " + slug + " " + design);
+    group.values.set(id, row.Value);
+  }
+  const base = designs.get("base");
+  if (!base || designs.size < 2) throw new Error("Missing circuit base or alternative for " + slug);
+  designs.delete("base");
+  const varied = new Set();
+  for (const { values } of designs.values()) {
+    for (const [id, qty] of values) {
+      if (!base.values.has(id) || base.values.get(id) === qty)
+        throw new Error("Missing or unchanged circuit base for " + slug + " " + id);
+      varied.add(id);
+    }
+  }
+  if (varied.size !== base.values.size)
+    throw new Error("Missing circuit alternative for " + slug);
+  // Re-run all routing and capacity checks for each complete design, including
+  // exact stages and any independent, cost-invariant converter ranges.
+  function resolve(values) {
+    const resolved = new Map(stages);
+    for (const [id, qty] of base.values)
+      resolved.set(id, { ...stages.get(id), Quantity: values.get(id) ?? qty });
+    return countStages(paths, resolved, slug, varied);
+  }
+  const counts = resolve(base.values);
+  const alternatives = [...designs.values()].map(({ values, reasons }) => ({ counts: resolve(values), reasons }));
+  return { ...counts, circuits: { reasons: base.reasons, alternatives } };
+}
+
+function countStages(paths, stages, slug, varied = new Set()) {
   const io = [...paths.values()];
   const possible = new Set([...paths].filter(([, p]) => p.Routing === "Possible").map(([id]) => id));
   if (!possible.size && !stages.size && !io.some(p => p.Role != null || p["Socket Group"] != null)) return null;
@@ -73,7 +117,8 @@ export function stageCounts(paths, stages, slug) {
       for (const path of ids) {
         if (!accepts(kind, paths.get(path)?.Role))
           throw new Error("Missing or incompatible stage path for " + slug + " " + id + " " + path);
-        if (max != null && ids.includes(paths.get(path)["Shared With"])) possible.delete(path);
+        if ((max != null || (varied.has(id) && ["adc", "dac"].includes(kind))) &&
+            ids.includes(paths.get(path)["Shared With"])) possible.delete(path);
       }
     }
     const upper = kind + "Max";

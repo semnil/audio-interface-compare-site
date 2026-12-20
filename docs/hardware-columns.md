@@ -114,13 +114,13 @@ The sixth hardware sheet follows Hardware Assumptions. Use it when independent a
 |B|`Model`|text|Exact model|
 |C|`Stage ID`|text|Unique circuit group ID within the product|
 |D|`Kind`|enum|mic / inputStages / adc / dac / lineDrivers / headphoneAmps|
-|E|`Quantity`|integer ≥ 0|Channel count, or stereo pairs for headphoneAmps. Lower bound for a range|
-|F|`Path IDs`|text|Distinct comma-separated Path IDs for a positive quantity. Blank for zero|
+|E|`Quantity`|integer ≥ 0 / blank|Channel count, or stereo pairs for headphoneAmps. Lower bound for a range. Blank for an assumed stage|
+|F|`Path IDs`|text|Distinct comma-separated Path IDs for a positive quantity. Blank for zero. Required for assumed stages too|
 |G|`Maximum Quantity`|integer > Quantity|Upper bound for adc or dac only. Leave blank for an exact count|
 
-Use positive bounds only when the documented signal paths limit the conversion count and the [calculation](hardware-cost.md) gives the same comparison chip count at both ends. Keep both bounds in the sheet. For possible converter sharing, set `Routing` to `Possible`, name the other path in `Shared With` and link both IDs to one bounded converter row. This records uncertainty about the conversion point. Count the sockets and analogue stages separately.
+Use positive bounds only when the documented signal paths limit the conversion count and the [calculation](hardware-cost.md) gives the same comparison chip count at both ends. Keep both bounds in the sheet. For possible converter sharing, set `Routing` to `Possible`, name the other path in `Shared With` and link both IDs to one bounded converter row or one converter stage varied in a design below. This records uncertainty about the conversion point. Count the sockets and analogue stages separately.
 
-Use all six kinds. Enter a single sourced zero only for a confirmed absence. Keep unknowns in staging. Record each circuit group once even if several paths use it. Use distinct IDs for separate driver stages fed by one DAC. Record the source under `stage:<id>` with `Field` set to `*` or `Quantity`. For a range, cite the two bounds together with `*` or separately with `Quantity` and `Maximum Quantity`. A source for one value must establish the circuit, count and applicable routes. Never infer converter channels from USB track counts.
+Use all six kinds. Enter a single sourced zero only for a confirmed absence. Keep unknowns in staging except for the explicit circuit assumptions below. Record each circuit group once even if several paths use it. Use distinct IDs for separate driver stages fed by one DAC. For verified quantities, record the source under `stage:<id>` with `Field` set to `*` or `Quantity`. For a range, cite the two bounds together with `*` or separately with `Quantity` and `Maximum Quantity`. A source for one value must establish the circuit, count and applicable routes. Never infer converter channels from USB track counts.
 
 Assign a Role to each Analog row only. Internal In and Internal Out describe documented analogue signals inside the device, such as the output of a wireless receiver before A/D. They require zero sockets and a blank Socket Group. All other analogue rows require a Socket Group. Give one row in each socket group the physical count, and every other row zero. For instance, a telephone jack uses one Line In row and one Phone Send row. A shared socket group does not imply a shared signal. Use Routing and Shared With independently.
 
@@ -153,24 +153,31 @@ Use field `Case Finish` for a documented finish. A record such as `function:inpu
 
 ## Hardware Assumptions
 
-Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys are invalid. Product research excludes these values.
+Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys are invalid. Keep these choices separate from the observations collected from product sources.
 
 |Column|Header|Type|Meaning|
 |---|---|---|---|
 |A|`Brand`|text|Catalog brand|
 |B|`Model`|text|Catalog model|
-|C|`Assumption`|enum|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP|
-|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, or Yes / No|
+|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / `Circuit:<design>:<id>`|
+|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, or Yes / No, or a positive integer circuit count|
 |E|`Reason EN`|text|Required reason in English|
 |F|`Reason JA`|text|Required reason in Japanese|
 
 Enter `Lifetime Units`, `Tooling (USD)` and `Rate (cents/cm²)` together or omit all three rows. Omitting them leaves the enclosure unpriced. A partial set stops the build and identifies the product and missing inputs. `Separate DSP` is independent and adds a comparison DSP only when set to `Yes`. Unsupported power or display rates leave those functions unpriced.
 
+### Assumed circuit counts
+
+1. Verify sockets, signals and switching conditions in official sources. Use an approved design only where the split or conversion point allows different interpretations. Only `adc`, `dac` and `inputStages` qualify. Keep these choices out of catalog specifications, installed parts and rates.
+2. In Hardware Stages retain `Kind` and `Path IDs` and leave both quantity cells blank. Hardware Evidence must cite only `Path IDs` on `stage:<id>`. Wildcards and quantity citations are invalid here. For possible sharing, record `Possible` with its parent and link both paths to the same varying converter stage.
+3. Enter `Circuit:base:<id>` and `Circuit:<design>:<id>` in Hardware Assumptions. Use a Stage ID from the same product and a design name containing lowercase letters, digits or hyphens. Each assumed stage requires a positive integer `Value` in the base design and at least one different positive count. For example, enter 9 for `Circuit:base:adc` and 8 for `Circuit:shared:adc`.
+4. Enter only changed stages for each alternative. Inherit other counts from the base. Use identical bilingual reasons within a design. Apply its changes together and validate all paths and any converter ranges again for each design. Trial rates belong to the calculator. Store no rates, totals or differences on these rows.
+
 ## Connecting the data to estimates
 
 1. Check the mic preamp, line and stereo headphone counts derived from the paths against the catalog. The catalog's main and line output counts together cover the line paths. Reconcile differences with socket and signal records by inspecting shared, exclusive and parallel paths. Keep measurements of different things separate.
 2. Keep evidence in the five evidence sheets and site assumptions in Hardware Assumptions. Derive quantities, areas, costs, shares and order at build time. Show comparison sources and dates in each reference line and in [the method](hardware-cost.md).
-3. Test the four products in both modes after any change. Exclude unsupported functions from the subtotal. Edits to trial rates stay in the browser.
+3. Test both modes on the four examples and all affected products. Check alternative differences before and after editing and resetting rates. Exclude unsupported functions from the subtotal. Edits to trial rates stay in the browser.
 
 A product with no related records keeps its ordinary detail page without a jump link, chart, cost table or calculator assets. Keep all six headers even if there are no records. A missing sheet, an orphaned record, unexplained missing dimensions, a broken shared path or missing required evidence stops the build. Optional fields such as voltage may remain blank. The build never substitutes zero for a missing socket count.
 

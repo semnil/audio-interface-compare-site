@@ -7,6 +7,8 @@ export function initHardwareCost(calculate, displayRows) {
   const entries = new Map(all(".entry").map(node => [node.dataset.key, node]));
   const slices = new Map(all("[data-slice]").map(node => [node.dataset.slice, node]));
   const components = all(".component");
+  const designs = all(".design");
+  const quantities = components.map(node => node.dataset.alternatives?.split(",").map(Number));
   const { missing, reference, enclosureCents } = region.querySelector(".ledger").dataset;
   const trial = byId("trial");
   const ja = document.documentElement.lang === "ja";
@@ -37,11 +39,22 @@ export function initHardwareCost(calculate, displayRows) {
       return { group, qty: Number(qty), part,
         cents: rate && scenario ? accepted.get(rate) : Number(cents) };
     });
-    const result = calculate(lines, scenario, enclosureCents ? Number(enclosureCents) : null);
+    const enclosure = enclosureCents ? Number(enclosureCents) : null;
+    const result = calculate(lines, scenario, enclosure);
     const { rows, costs, total } = result;
     for (const node of all(".scenario")) node.hidden = !scenario;
     for (const node of all(".base")) node.hidden = scenario;
     byId("total").textContent = rows.length ? money(total) : missing;
+    designs.forEach((node, index) => {
+      let amount = total;
+      if (index) {
+        const variant = lines.map((line, i) => ({ ...line, qty: quantities[i]?.[index - 1] ?? line.qty }));
+        amount = calculate(variant, scenario, enclosure).total;
+        const diff = amount - total;
+        node.querySelector(".delta").textContent = (diff < 0 ? "−" : diff > 0 ? "+" : "") + money(Math.abs(diff));
+      }
+      node.querySelector(".subtotal").textContent = money(amount);
+    });
     region.classList.toggle("long-amounts", total >= 1000000);
     byId("count").textContent = rows.length + " / " + entries.size + (ja ? " 項目を算入" : " functions");
     if (scenario) byId("extra").textContent = money(total - Number(reference));

@@ -22,13 +22,33 @@ Prices come from `data/audio_interfaces.xlsx`. Product links give specifications
 |[YAMAHA URX44V](https://usa.yamaha.com/audio/music-audio-production/products/interfaces/urx/urx44v/specs.html) · Upper Mid-Range|$800|[Four combo inputs, stereo AUX and two headphone paths](https://usa.yamaha.com/audio/music-audio-production/products/interfaces/urx/urx44v/) motivate six inputs and eight playback channels. Headset and phones 1 are exclusive. Assign the touchscreen, five encoders, microSD, HDMI and 16 V supply by purpose. The 18 USB tracks do not specify converter count.|
 |[Focusrite ISA C8X](https://userguides.focusrite.com/hc/en-gb/articles/35160496880018-ISA-ISA-C8X-Specifications) · Professional|$2,299.99|[Connector routing](https://userguides.focusrite.com/hc/en-gb/articles/35160509654674-ISA-C8X-hardware-features) supports eight input paths and 12 line paths. Parallel XLR and jack sockets on outputs 1 and 2 give 14 line sockets. Count two stereo headphone amplifiers separately. Both [Focusrite](https://eu.focusrite.com/products/isa-c8x) and [Lundahl](https://www.lundahltransformers.com/focusrite-isa-c8x-a-new-chapter-in-a-40-year-lundahl-story/) identify LL1538 transformers on channels 1 and 2. Their purchase price is unknown.|
 
-Conversion counts are design assumptions. Connector counts alone cannot establish internal converter topology. The ISA C8X headphone DAC count is unresolved. Either 12 or 16 output channels would fit two reference codecs below. The test fixture uses explicit independent routing for the 16-output example.
+Sockets alone cannot establish converter placement. The four examples below use fixed test inputs. ISA C8X uses 8 A/D and 16 D/A channels in the $61.32 example. The product page includes one more A/D channel for talkback in its $68.95 base design and shows $61.32 with sharing. The page omits board and enclosure costs because the product page and manual disagree on dimensions.
 
 [Hardware Stages](hardware-columns.md#hardware-stages) separates mic preamp channels, analogue input stages, A/D and D/A channels, driven line channels and stereo headphone amps. Multiply each by its applicable rate. Conversion uses `ceil(max(adc / 4, dac / 8))` comparison parts. For example, mixing twelve inputs to stereo before conversion retains twelve input allowances and uses two A/D channels. A click output can require D/A without a line driver charge. Without explicit stages the original simple path rules apply.
 
-When only converter sharing is unresolved, sum the lower bounds for A/D and D/A separately, then repeat with the upper bounds. Exact rows contribute to both sums. The formula never decreases as either count grows. If both calculations give the same chip count, all intermediate counts give it too. Show the range in the estimate. If either bound lacks evidence, the result changes, or another cost quantity remains unknown, withhold the estimate.
+When only converter sharing is unresolved, sum the lower bounds for A/D and D/A separately, then repeat with the upper bounds. Exact rows contribute to both sums. The formula never decreases as either count grows. If both calculations give the same chip count, all intermediate counts give it too. Show the range in the estimate. Reject unsupported ranges and ranges that change the result. Hold the estimate unless the design comparison below applies.
 
 For example, two main outputs and one stereo headphone amplifier can use two D/A channels when sharing or four with separate conversion. With four A/D channels, both cases require one comparison chip. The headphone amplifier still counts once. This range describes the model. The installed part count is unknown.
+
+## Circuit assumptions and cost differences
+
+A trial rate is the editable cost of one unit. A design fixes the number of units. Both price modes use the same base design for the chart, table and subtotal. Where the source documents the routes but leaves the conversion or input split open, use [separate design rows](hardware-columns.md#assumed-circuit-counts) only after approval. Missing paths, unverified sockets, uncertain amplifiers or drivers and unresolved product variants still block publication.
+
+Each alternative changes only the specified counts. Sum all stages again and apply the codec formula once per design. Use the same accepted rates, inclusions, rounding per line and fixed costs. Show the alternative subtotal minus the base subtotal in USD, including zero. Never add differences to the chart, average designs or store a difference as a price. Editing or resetting a trial rate recalculates both sides. Published prices alone still rely on assumed counts.
+
+|Model and documented constraint|Chart basis|Alternative|Published prices only|Include trial rates at defaults|
+|---|---|---|---:|---:|
+|[LEWITT Connect 2](https://www.lewitt-audio.com/blog/how-to-prevent-clipping) has a lower-gain safety path|2 input stages and 2 A/D|4 of each for separate protection|$0.00|+$3.00|
+|[IK Multimedia AXE I/O](https://cdn.shopify.com/s/files/1/1052/1303/4828/files/AXE-IO-User-Manual.pdf?v=1788193537) selects two of six input stages|2 A/D after selection|6 before selection|+$7.63|+$7.63|
+|[Antelope Audio Zen Tour Synergy Core](https://support.antelopeaudio.com/helpdesk/attachments/42076641922) routes talkback to monitors and headphones|9 A/D including talkback|8 with shared conversion|−$7.63|−$7.63|
+|[Focusrite ISA C8X](https://fael-downloads-prod.focusrite.com/customer/prod/downloads/isa_c8x_user_guide_en.pdf) routes talkback to mixes|9 A/D, 19 input stages|8 A/D, 19 stages|−$7.63|−$7.63|
+|ISA C8X [fixed line inputs bypass preamps](https://support.focusrite.com/hc/en-gb/articles/35064292568722-Do-the-ISA-C8X-s-line-inputs-bypass-the-preamp-circuits)|Same|9 A/D, 11 stages with eight receivers included in conversion|$0.00|−$12.00|
+|ISA C8X with both changes|Same|8 A/D, 11 stages|−$7.63|−$19.63|
+|[Universal Audio Volt 476P](https://help.uaudio.com/hc/en-us/articles/8586047518996-Volt-476P-Hardware-Manual) has two headphone levels on one monitor mix|6 D/A|4 with analogue monitoring, or 10 with separate pairs|$0.00 / +$7.63|$0.00 / +$7.63|
+|[Yamaha AG03 MK2](https://data.yamaha.com/download/files/2077751) selects guitar or stereo line|4 A/D, 6 D/A|5 A/D, 3 D/A with digital mixing|+$7.63|+$7.63|
+|[Yamaha AG06 MK2](https://data.yamaha.com/download/files/2077751) includes a separate stereo output|4 A/D, 6 D/A|8 A/D, 5 D/A with digital mixing|+$7.63|+$7.63|
+
+The Yamaha diagrams omit conversion points. The base uses two processing channels and the stereo recording mix for A/D, then the processed pair, stereo reverb and USB return for D/A. The alternatives convert individual inputs, share monitor conversion with headphones and count the mono phone send. AG06 MK2 adds the stereo output pair. Connect 2 and AXE I/O retain D/A ranges of 2–4 and 5–7 respectively. Both endpoints cost the same within each design.
 
 ## Result categories and supporting evidence
 
@@ -84,7 +104,7 @@ Both Scarlett models fit a single codec. The same $7.63 represents a smaller sha
 
 Unit cost combines quantities times rates at the relevant order size, materials and processing, dedicated tooling and fixtures divided by lifetime units sharing those tools, and setup divided by batch size. Batch charges and volume discounts are omitted for lack of evidence. Exclude separately amortised tooling from any charge that already includes it.
 
-`Hardware Assumptions` holds lifetime units, tooling cost, rate per cm² and the assumption about a separate DSP per product. The estimate discloses these site assumptions and their reasons in the page language. Omitting all three enclosure rows leaves the enclosure unpriced. Supplying only one or two stops the build with the product and missing inputs. Only `Separate DSP` set to `Yes` adds a reference DSP.
+`Hardware Assumptions` holds lifetime units, tooling cost, rate per cm², separate DSP assumptions and circuit designs per product. The estimate discloses these site assumptions and their reasons in the page language. Omitting all three enclosure rows leaves the enclosure unpriced. Supplying only one or two stops the build with the product and missing inputs. Only `Separate DSP` set to `Yes` adds a reference DSP.
 
 For illustration, assume $10,000 fixed and $0.01 per cm² of surface for a rectangular box. With height H and horizontal sides A and B in mm, the footprint is `A × B / 100` cm² and the surface area is `2 × (A × H + H × B + A × B) / 100` cm². Swapping A and B leaves both areas unchanged before rounding. The [workbook](hardware-columns.md#hardware) keeps the published labels even when neither side can be identified as the front. Surface area requires an explicit height. Defaults explore a progression from inexpensive high-volume devices to expensive low-volume devices. Price alone cannot establish volume.
 
