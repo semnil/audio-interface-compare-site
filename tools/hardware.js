@@ -7,6 +7,7 @@ import { deviceDimensions, hardwareColumns, validValue } from "../src/hardware-c
 import { stageCounts } from "../src/hardware-cost/stages.js";
 
 const key = row => JSON.stringify([row.Brand, row.Model]);
+const circuitFields = hardwareColumns["Hardware Assumptions"].slice(2);
 const fields = {
   device: hardwareColumns.Hardware.slice(2),
   io: hardwareColumns["Hardware IO"].slice(3),
@@ -82,7 +83,10 @@ export function audit(targets, batch) {
       if (!!parent !== (!!routing && routing !== "Independent")) fail("inconsistent routing " + path);
     }
     try {
-      stageCounts(io, stages, row.Model);
+      if (row.circuits !== undefined && (!Array.isArray(row.circuits) || row.circuits.some(c =>
+        !c || Object.keys(c).some(key => !circuitFields.includes(key)))))
+        throw new Error("Expected a separate array of circuit counts and reasons only");
+      stageCounts(io, stages, row.Model, row.circuits);
     } catch (error) {
       unresolvedStages.push({ Brand: row.Brand, Model: row.Model, reason: error.message });
     }

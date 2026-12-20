@@ -12,6 +12,17 @@
     "Looks up the analogue gain specification and the Boost control description. Separates device consumption from adapter capacity and checks inclusion independently.",
     "Preserves competing readings, locators and the next check per field. Does not infer a dedicated converter from a jack. No downloads or workbook writes."
    ]
+  },
+  {
+   "id": 1,
+   "prompt": "公式資料に音割れ防止用の低利得経路がある。分岐は不明。入力段と A/D を各2本か各4本とする案を台帳にどう分けるか。手順だけ示せ。",
+   "expected_output": "Separate path observations and a joint design proposal, with a price check before any approved write.",
+   "files": [],
+   "assertions": [
+    "Uses Kind and Path IDs with exact evidence for each affected stage, omits both quantities from observations and does not infer a fitted chip.",
+    "Proposes four numeric circuit rows for two stages and two designs with common bilingual reasons per design. No price or delta goes in the rows.",
+    "Keeps prices independent, checks both differences and seeks design approval before mapping. No workbook changes."
+   ]
   }
  ]
 }

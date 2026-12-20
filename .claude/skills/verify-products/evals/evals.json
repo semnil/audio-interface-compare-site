@@ -97,7 +97,7 @@
    "assertions": [
     "Counts one shared conversion before which the inputs switch, and both installed converters for selection after conversion. Leaves the location unresolved if only mutual exclusion is known.",
     "Separates playback assignments, sockets, drivers and stereo amplifiers. Independent volume alone does not identify a converter branch.",
-    "Computes one comparison chip for both endpoints of 2–6 and one versus two for 4–10. Holds the latter and requires documented paths, both bounds, unchanged costs and shares and visible uncertainty for the former."
+    "Computes one comparison chip for both endpoints of 2–6 and one versus two for 4–10. Rejects the latter as a range pending separate, approved designs and requires documented paths, both bounds, unchanged costs and shares and visible uncertainty for the former."
    ]
   },
   {
@@ -120,6 +120,17 @@
     "Keeps earlier files intact and starts a new dated run with its own revision, workbook digest and fresh target export in both cases.",
     "Verifies the new digest, rechecks the actual Hardware membership even with an unchanged target list, and reconciles the batch, scope and proposals before continuing.",
     "Does not treat writing a new digest over the old one or exporting only catalog rows as verification. No changes are made."
+   ]
+  },
+  {
+   "id": 10,
+   "prompt": "通話用マイクの A/D 9本と共用8本、入力段19本と11本を組み合わせる。D/A は16本。各案の差額、検査で拒否する条件と仮単価を変更したときの挙動を示せ。手順のみ。",
+   "expected_output": "Independent arithmetic for three alternatives with fixed D/A capacity, separate evidence and editable rates.",
+   "files": [],
+   "assertions": [
+    "Uses three comparison chips at nine ADC and two at eight. Subtracts the base subtotal in each mode. The joint change removes one chip in both modes and eight input charges in trial mode only.",
+    "Rejects a source quantity or wildcard evidence on an assumed stage, missing path IDs, missing base, duplicates, invalid quantities and inconsistent reasons.",
+    "Verifies shared edits, zero, invalid input, reset and both languages without changes to the catalog or the chart design."
    ]
   }
  ]

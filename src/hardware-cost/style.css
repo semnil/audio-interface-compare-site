@@ -105,6 +105,19 @@
 .hardware-cost .sources h3 { display: inline; font-size: .95rem; color: var(--text); margin: 0 12px 0 0; }
 .hardware-cost .sources ol { padding-left: 1.5em; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 0 40px; }
 .hardware-cost .sources li { scroll-margin-top: 16px; }
+.hardware-cost .circuits { margin-top: 20px; font-size: .9rem; }
+.hardware-cost .circuits h3 { margin: 0; font-size: 1rem; scroll-margin-top: 16px; }
+.hardware-cost .circuits p { margin: .3em 0 0; color: var(--text-secondary); }
+.hardware-cost .circuits ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.hardware-cost .design { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; padding: 12px; border-bottom: 1px solid var(--sep); }
+.hardware-cost .design:first-child { background: var(--thead-bg); }
+.hardware-cost .design > div:first-child > b { margin-inline-end: 8px; }
+.hardware-cost .comparison { display: grid; align-content: start; gap: 4px; text-align: end; white-space: nowrap; }
+.hardware-cost .comparison > span { color: var(--text-secondary); }
+@media (max-width: 600px) {
+  .hardware-cost .design { grid-template-columns: minmax(0, 1fr); padding: 10px 6px; }
+  .hardware-cost .comparison { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+}
 .hardware-cost .sources li:target { background: var(--accent-light); }
 .hardware-cost.long-amounts .ring strong { font-size: 1rem; }
 .hardware-cost.long-amounts :is(.heading, .entry summary) { grid-template-columns: 14px minmax(0,1fr) 64px 120px 16px; }

@@ -49,6 +49,12 @@ test("workbook dropdowns match the supported analogue roles and circuit kinds", 
     assert.deepEqual(rule.formulae, ['"' + expected.join(",") + '"']);
   }
   assert.match(actual.getWorksheet("Hardware IO").getCell("I2").dataValidation.formulae[0], /,Possible"/);
+  const assumptions = actual.getWorksheet("Hardware Assumptions");
+  const validation = assumptions.getCell("C2").dataValidation;
+  assert.equal(validation.type, "custom");
+  assert.deepEqual(validation, assumptions.getCell("C500").dataValidation);
+  for (const name of ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)", "Separate DSP", "Circuit:"])
+    assert.ok(validation.formulae[0].includes(name));
   const upper = actual.getWorksheet("Hardware Stages");
   assert.equal(upper.getCell("G1").value, "Maximum Quantity");
   assert.equal(upper.getCell("G2").dataValidation.type, "custom");
@@ -483,7 +489,7 @@ const built = file => readFileSync(new URL(file, dist), "utf8");
 
 test("only products with evidence include the estimate, on both existing detail pages", { skip: !existsSync(dist) }, () => {
   const products = JSON.parse(built("products.json"));
-  const covered = new Set(readHardware(actual, catalog, sanitizeUrl).map(d => d.slug));
+  const covered = new Map(readHardware(actual, catalog, sanitizeUrl).map(d => [d.slug, d]));
   for (const file of ["hardware-cost.js", "hardware-cost.css"]) {
     assert.equal(existsSync(new URL(file, dist)), covered.size > 0);
   }
@@ -495,6 +501,16 @@ test("only products with evidence include the estimate, on both existing detail 
         assert.equal(output.includes(token), has, p.slug + " " + token);
       }
       assert.ok(!output.includes('href="#hardware-cost"'), p.slug);
+      const device = covered.get(p.slug);
+      assert.equal(output.includes('id="circuits-heading"'), !!device?.circuits, p.slug);
+      if (device?.circuits) {
+        const amounts = [device, ...device.circuits.alternatives.map(({ counts }) => ({ ...device, ...counts }))]
+          .map(design => calculate(items(design), false, null).total);
+        const deltas = amounts.slice(1).map(n => (n < amounts[0] ? "−" : n > amounts[0] ? "+" : "") +
+          "$" + (Math.abs(n - amounts[0]) / 100).toFixed(2));
+        assert.deepEqual([...output.matchAll(/class="delta">([^<]+)/g)].map(m => m[1]), deltas, p.slug);
+        assert.ok(output.includes(prefix ? "回路数の仮定と設計条件による差額" : "Circuit assumptions and cost differences"));
+      }
       const example = bySlug.get(p.slug);
       if (!example) continue;
       const html = _productPage(p, products, "2026-01-01", example, prefix ? "ja" : "en");
@@ -530,18 +546,22 @@ test("an invalid draft preserves the last accepted rate across mode changes unti
   };
   const amount = {};
   const editable = {
-    dataset: { group: "control", qty: "1", cents: "150", part: "" },
+    dataset: { group: "input", qty: "1", cents: "150", part: "", alternatives: "3,1" },
     querySelector: selector => selector === "input" ? rate : amount,
   };
   const fixed = {
-    dataset: { group: "input", qty: "1", cents: "332", part: "reference" },
+    dataset: { group: "input", qty: "1", cents: "332", part: "reference", alternatives: "1,2" },
     querySelector: selector => selector === "input" ? null : {},
   };
+  const designs = [0, 1, 2].map(() => ({
+    subtotal: {}, delta: {},
+    querySelector(selector) { return this[selector.slice(1)]; },
+  }));
   const region = {
     classList: { toggle() {} },
     addEventListener: (event, fn) => { events[event] = fn; },
     querySelector: () => ({ dataset: { reference: "332", enclosureCents: "507" } }),
-    querySelectorAll: selector => ({ ".component": [fixed, editable], ".component input": [rate] })[selector] || [],
+    querySelectorAll: selector => ({ ".component": [fixed, editable], ".component input": [rate], ".design": designs })[selector] || [],
   };
   const ids = {
     "hardware-cost": region, trial, message: warning, mode: {}, extra: {}, total: {}, count: {},
@@ -554,25 +574,37 @@ test("an invalid draft preserves the last accepted rate across mode changes unti
     events.input({ target: rate });
     events.change({ target: rate });
   };
+  const checkDesigns = diff => {
+    assert.equal(designs[0].subtotal.textContent, ids.total.textContent);
+    assert.equal(designs[1].delta.textContent, diff);
+    assert.equal(designs[2].delta.textContent, "+$3.32");
+  };
   assert.equal(ids.total.textContent, "$3.32");
+  checkDesigns("$0.00");
   trial.checked = true;
   events.change({ target: trial });
   assert.equal(ids.total.textContent, "$9.89");
+  checkDesigns("+$3.00");
   change("30.00");
   assert.equal(ids.total.textContent, "$38.39");
+  checkDesigns("+$60.00");
   change("1.234");
   assert.equal(rate.value, "1.234");
   assert.equal(attrs.get("aria-invalid"), "true");
   assert.equal(warning.hidden, false);
   assert.match(warning.textContent, /\$30\.00/);
   assert.equal(ids.total.textContent, "$38.39");
+  checkDesigns("+$60.00");
   trial.checked = false;
   events.change({ target: trial });
   assert.equal(ids.total.textContent, "$3.32");
+  checkDesigns("$0.00");
   trial.checked = true;
   events.change({ target: trial });
   assert.equal(amount.textContent, "$30.00");
+  checkDesigns("+$60.00");
   change("0");
+  checkDesigns("$0.00");
   assert.equal(amount.textContent, "$0.00");
   assert.ok(warning.hidden);
   assert.equal(attrs.has("aria-invalid"), false);
@@ -581,6 +613,7 @@ test("an invalid draft preserves the last accepted rate across mode changes unti
   assert.ok(warning.hidden && trial.checked);
   assert.equal(rate.value, "1.50");
   assert.equal(ids.total.textContent, "$9.89");
+  checkDesigns("+$3.00");
 });
 
 test("the optional Length column has a positive decimal rule", () => {
