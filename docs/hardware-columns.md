@@ -209,4 +209,4 @@ Only use this comparison when one independent headphone jack is the sole analogu
 
 A product with no related records keeps its ordinary detail page without a jump link, chart, cost table or calculator assets. Keep all six headers even if there are no records. A missing sheet, an orphaned record, unexplained missing dimensions, a broken shared path or missing required evidence stops the build. Optional fields such as voltage may remain blank. The build never substitutes zero for a missing socket count.
 
-The records cover selected functions and known parts. They do not enumerate every fitted part. Read the link target in each `Source URL` cell. The validation rules in Hardware IO and Hardware Stages extend through row 5000. Elsewhere existing rules cover rows 2–500. Extend a rule before entering data beyond its range.
+The records cover selected functions and known parts. They do not enumerate every fitted part. Read the link target in each `Source URL` cell. The validation rules in Hardware IO, Hardware Stages and Hardware Assumptions cover rows 2–5000. Elsewhere existing rules cover rows 2–500. Extend a rule before entering data beyond its range.
