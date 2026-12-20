@@ -53,7 +53,7 @@ test("workbook dropdowns match the supported analogue roles and circuit kinds", 
   const validation = assumptions.getCell("C2").dataValidation;
   assert.equal(validation.type, "custom");
   assert.deepEqual(validation, assumptions.getCell("C500").dataValidation);
-  for (const name of ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)", "Separate DSP", "Case basis", "DSP count", "Circuit:"])
+  for (const name of ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)", "Separate DSP", "Case basis", "DSP count", "Headphone signals", "Circuit:"])
     assert.ok(validation.formulae[0].includes(name));
   const upper = actual.getWorksheet("Hardware Stages");
   assert.equal(upper.getCell("G1").value, "Maximum Quantity");
@@ -599,6 +599,11 @@ test("only products with evidence include the estimate, on both existing detail 
         assert.ok(output.includes('data-qty="' + line.qty + '" data-cents="' + line.cents + '" data-part="reference" data-group="mix"'), p.slug);
       }
       assert.equal(output.includes('id="circuits-heading"'), !!device?.circuits, p.slug);
+      if (device?.headphoneSignals) {
+        assert.ok(output.includes(prefix ? "モノラルかステレオかは未確認" : "may be mono or stereo"));
+        assert.ok(output.includes(escapeHtml(device.headphoneSignals[prefix ? 1 : 0])));
+        assert.ok(output.includes("1–2"));
+      }
       if (device?.circuits) {
         const amounts = [device, ...device.circuits.alternatives.map(({ counts }) => ({ ...device, ...counts }))]
           .map(design => calculate(items(design), false, null).total);

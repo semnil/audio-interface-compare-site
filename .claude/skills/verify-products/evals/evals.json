@@ -165,6 +165,17 @@
     "Rejects wildcard or Quantity evidence on an assumed stage and more than two additional equivalents. Keeps USB playback separate.",
     "Checks 4 to 6 A/D channels with 2 D/A channels. Adds two SSM2019 and one AD1938 in both modes and two input stages with trial rates only. Checks edits, zero and reset."
    ]
+  },
+  {
+   "id": 14,
+   "prompt": "ヘッドホン出力の信号数が不明で、初期値の小計が同じなら掲載してよいか。MVX2U Gen 2 と、単価を編集すると差額が出る案を検証せよ。",
+   "expected_output": "Verify every possible signal count against the entire charge list. Equal default prices alone cannot qualify.",
+   "files": [],
+   "assertions": [
+    "Rejects unresolved sources, shared or multiple jacks, missing field evidence, claimed quantities, extra circuit designs or unknown alternatives.",
+    "Checks both D/A widths, one headphone amp allowance, identical line quantities and rates, and both modes after edits, zero and reset. Holds any difference.",
+    "Checks the bilingual uncertainty notice, 1–2 range and zero difference. Keeps playback width out of catalog specifications."
+   ]
   }
  ]
 }

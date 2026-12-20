@@ -1,5 +1,6 @@
-import { roles, stageCounts, validStageField } from "./stages.js";
-import { groups, sheetComparison } from "./model.js";
+import { isDeepStrictEqual } from "node:util";
+import { headphoneSignals, roles, stageCounts, validStageField } from "./stages.js";
+import { groups, items, sheetComparison } from "./model.js";
 
 const headers = {
   "Hardware": [
@@ -77,6 +78,10 @@ function records(wb, name) {
   return rows;
 }
 
+function hasOutput(path) {
+  return path["Output Channels"] > 0 || path.Role === "Headphones";
+}
+
 function validatePaths(paths, slug) {
   for (const [id, path] of paths) {
     const linked = ["Shared", "Parallel", "Switched", "Exclusive", "Possible"].includes(path.Routing);
@@ -90,7 +95,7 @@ function validatePaths(paths, slug) {
       next = paths.get(next)["Shared With"];
     }
     if (path.Sockets == null) throw new Error("Invalid Sockets for " + slug + " " + id);
-    if (!path.Interface || !path.Domain || (path.Domain === "Analog" && !path["Input Channels"] && !path["Output Channels"]))
+    if (!path.Interface || !path.Domain || (path.Domain === "Analog" && !path["Input Channels"] && !hasOutput(path)))
       throw new Error("Incomplete signal path for " + slug + " " + id);
     if (path.Interface === "Headphones" && path["Output Channels"] % 2 !== 0)
       throw new Error("Expected stereo headphone pairs for " + slug + " " + id);
@@ -188,7 +193,7 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
   const required = ["mix", "control"];
   for (const path of paths.values()) {
     if (path.Domain === "Analog" && path["Input Channels"]) required.push("input");
-    if (path.Domain === "Analog" && !path["Input Channels"] && path["Output Channels"]) required.push("output");
+    if (path.Domain === "Analog" && !path["Input Channels"] && hasOutput(path)) required.push("output");
     if (["USB", "Digital"].includes(path.Domain) && path.Sockets) required.push("digital");
     if (path.Domain === "Media") required.push("record");
     if (path.Domain === "Video") required.push("video");
@@ -305,15 +310,21 @@ export function deviceDimensions(row, slug) {
 function estimateInputs(entry, sanitizeUrl) {
   const { hardware, paths, parts, product: { slug, model } } = entry;
   validatePaths(paths, slug);
-  const circuit = row => typeof row.Assumption === "string" && row.Assumption.startsWith("Circuit:");
+  const circuit = row => row.Assumption === headphoneSignals ||
+    (typeof row.Assumption === "string" && row.Assumption.startsWith("Circuit:"));
   const routingEvidence = entry.evidence
-    .filter(e => e.Field === "Role" || e.Field === "Shared With")
+    .filter(e => typeof e.Record === "string" && e.Record.startsWith("io:"))
     .map(e => ({
       record: e.Record, field: e.Field, section: e.Section,
       source: sanitizeUrl(e["Source URL"]?.hyperlink ?? e["Source URL"]),
       checked: Number(e["Checked On"]),
     }));
   const counts = stageCounts(paths, entry.stages, slug, entry.assumptions.filter(circuit), routingEvidence);
+  if (counts?.headphoneSignals) {
+    const { hpOut, mainOut, lineOut, rcaOut } = entry.product;
+    if (hpOut !== 1 || mainOut || lineOut || rcaOut)
+      throw new Error("Expected one headphone jack as the only analogue output for " + slug);
+  }
   const io = [...paths.values()];
   if (io.some(p => p.Role === "Aux Mic") && counts.mic !== entry.product.micPre)
     throw new Error("Fixed mic preamps disagree with catalog for " + slug);
@@ -324,7 +335,7 @@ function estimateInputs(entry, sanitizeUrl) {
   const analog = io.filter(p => p.Domain === "Analog");
   const inputs = analog.filter(p => p["Input Channels"] > 0);
   // Insert send/return sockets are already counted on the input side.
-  const outputs = analog.filter(p => !p["Input Channels"] && p["Output Channels"] > 0);
+  const outputs = analog.filter(p => !p["Input Channels"] && hasOutput(p));
   function simpleCounts() {
     const capture = inputs.filter(p => !p["Shared With"]);
     const phones = outputs.filter(p => p.Interface === "Headphones" && p.Routing !== "Exclusive");
@@ -365,7 +376,7 @@ function estimateInputs(entry, sanitizeUrl) {
   const enclosure = caseBasis?.value === "Sheet" ? "Sheet" : units ? {
     units: units.value, toolingUSD: toolingUSD.value, centsPerCm2: centsPerCm2.value,
   } : null;
-  return {
+  const device = {
     slug, short: model, ...refs, ...dimensions,
     panel, supply, enclosure, assumptions, processor, dsp: dsp?.value === "Yes",
     phantom: /^yes\b/i.test(entry.product.phantom?.trim()),
@@ -376,6 +387,14 @@ function estimateInputs(entry, sanitizeUrl) {
     usb: sockets("USB"), extraDigital: sockets("Digital"), clockPorts: sockets("Clock"),
     transformers: sum(transformers, "Quantity"),
   };
+  // Identical charge lines guarantee identical totals and shares at any editable rate.
+  if (device.headphoneSignals) {
+    const mono = items({ ...device, dacMax: undefined });
+    const stereo = items({ ...device, dac: 2, dacMax: undefined });
+    if (!isDeepStrictEqual(mono, stereo) || !isDeepStrictEqual(mono, items(device)))
+      throw new Error("Headphone signal count changes costs for " + slug);
+  }
+  return device;
 }
 
 export function readHardware(wb, products, sanitizeUrl) {

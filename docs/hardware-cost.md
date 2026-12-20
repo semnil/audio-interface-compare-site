@@ -1,6 +1,6 @@
 # Estimated audio interface hardware cost breakdown
 
-[日本語](hardware-cost.ja.md) · Six reference prices checked on Analog Devices on 2026-12-20
+[日本語](hardware-cost.ja.md) · Six reference prices checked on Analog Devices on 2026-12-21
 
 ## What the pie measures
 
@@ -29,6 +29,13 @@ Sockets alone cannot establish converter placement. The four examples below use 
 When only converter sharing is unresolved, sum the lower bounds for A/D and D/A separately, then repeat with the upper bounds. Exact rows contribute to both sums. The formula never decreases as either count grows. If both calculations give the same chip count, all intermediate counts give it too. Show the range in the estimate. Reject unsupported ranges and ranges that change the result. Hold the estimate unless the design comparison below applies.
 
 For example, two main outputs and one stereo headphone amplifier can use two D/A channels when sharing or four with separate conversion. With four A/D channels, both cases require one comparison chip. The headphone amplifier still counts once. This range describes the model. The installed part count is unknown.
+
+## Signal count and circuit count
+
+When the signal count is unknown, list an estimate only if the verified route bounds all possibilities and **every cost line is identical** in all of them. Compare component identities, quantities, rates and groups before rounding. This preserves both subtotals and every share, including after any trial rate edit. A matching total at the initial rates alone is insufficient.
+
+- [Shure MVX2U Gen 2](https://pubs.shure.com/view/guide/MVX2U-Gen2/en-US.pdf#page=4) has a single monitor jack. Pages 4 and 15 do not establish independent left and right playback. Under the [single-jack rule](hardware-columns.md#unconfirmed-headphone-signals), one or two D/A channels use one AD1938 and one SSM6322 equivalent. Including one SSM2019 brings both published-price subtotals to $13.92. Show the uncertainty and the $0.00 difference in both modes.
+- [Yamaha ZG01](https://www.yamaha.com/ja/news_release/2022/22042001/) has a stereo phone connection. The [block diagram](https://data.yamaha.com/files/download/other_assets/3/1549773/zg01_en_ug_b0.pdf#page=41) shows one selected microphone path and a separate return to the phone. The position of any summing is unknown. Compare 2 input stages and 2 A/D channels, 3 and 2, then 3 and 3. Monitor switching allows 3–5 D/A channels including the return. Each design fits one AD1938. The last two add one input stage, $0.00 with published rates or $1.50 at the initial trial rate. This is a choice of circuit design on known connections.
 
 ## Circuit assumptions and cost differences
 

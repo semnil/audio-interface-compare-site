@@ -58,7 +58,7 @@
 
 端子と信号の共用
 
-1行は同じ条件の端子群または録音媒体。`Brand`、`Model`、`Path ID` の組が一意になる。同じ端子で複数の機能を切り替える場合は代表の行だけに端子数を置く。共用相手は同じ機種に限り、自分自身、循環、存在しない経路への参照を認めない。 全経路に `Routing` が必要。`Headphones` の出力チャンネル数は偶数にする。
+1行は同じ条件の端子群または録音媒体。`Brand`、`Model`、`Path ID` の組が一意になる。同じ端子で複数の機能を切り替える場合は代表の行だけに端子数を置く。共用相手は同じ機種に限り、自分自身、循環、存在しない経路への参照を認めない。 全経路に `Routing` が必要。`Headphones` に記入する出力チャンネル数は偶数にする。本数が未確認なら[ヘッドホン端子1口の条件](#ヘッドホンの信号数が未確認の場合)を満たす場合に限り空欄にできる。
 
 - `Independent` は独立、`Shared` は同じ信号を使用、`Parallel` は同じ信号を別端子に並列出力、`Switched` は同じ経路を切替、`Exclusive` は排他利用。後ろの4種類は `Shared With` を必須にする。1行にまとめた兼用端子の切替条件は根拠欄に記録する。
 - [Hardware Stages](#hardware-stages) の行がない機種では、`Headphones` の出力2チャンネルごとにヘッドホンアンプを1組足す。`Exclusive` の行は足さない。同じアンプの端子2個は1行にまとめる。
@@ -159,8 +159,8 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 |---|---|---|---|
 |A|`Brand`|text|ブランド名|
 |B|`Model`|text|世代を含む機種名|
-|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / `Circuit:<design>:<id>`|
-|D|`Value`|数値または選択肢|順に正の整数、0以上の米ドル、0以上の米セント、Yes / No、Sheet / Comparison、DSP 個数は正の整数、回路数は下記の条件に従う|
+|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / `Circuit:<design>:<id>`|
+|D|`Value`|数値または選択肢|順に正の整数、0以上の米ドル、0以上の米セント、Yes / No、Sheet / Comparison、DSP 個数は正の整数、Mono or stereo、回路数は下記の条件に従う|
 |E|`Reason EN`|text|理由を英語で記録。必須|
 |F|`Reason JA`|text|理由を日本語で記録。必須|
 
@@ -170,6 +170,14 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 - Hardware Parts の `Function` は `mix`。`Kind` は SHARC DSP、Audio DSP、Blackfin DSP、HDX DSP のいずれか。共用回路と区別する。同種の専用チップは1行にまとめる。確認した型番だけを `Part Number` に、確認した実装数だけを `Quantity` に記録する。比較用の型番は書かない。`part:<id>` に種類、型番、個数の各出典を付ける。同じ資料で全項目を確認した場合は `*` も使える。
 - チップを確認できても実数を確認できない場合、`Quantity` は空欄とし、確認した項目にだけ列名を指定して出典を付ける。承認された仮定の個数は `DSP count` に入れる。個数を仮定する理由を日英で示す。実数との併記、共用部品、複数の専用 DSP 行は受け付けない。個数も仮定もなければ未算入。
 - 従来の面積式を使うテストでは `Lifetime Units`、`Tooling (USD)`、`Rate (cents/cm²)` の3行をそろえる。部分入力や `Case basis` との併用は不可。従来の `Separate DSP` は Yes で1個を加える。専用 DSP の部品行や `DSP count` と併用しない。
+
+### ヘッドホンの信号数が未確認の場合
+
+アナログ出力が独立したヘッドホン端子1口だけのときに使う。機種、モニターの音源と経路、端子の使い方を確認する。通常仕様でもヘッドホン出力が1口で、メイン、ライン、RCA の各出力がないことを確認する。未確認の信号数は、この出力がモノラルかステレオかに限る。ほかの構成も考えられる場合や、費目の金額が1つでも変わる場合は保留する。
+
+1. Hardware IO に `Role=Headphones`、`Domain=Analog`、`Routing=Independent`、`Sockets=1` を記入する。入出力の信号数と共用元は空欄にする。ほかの経路との端子の共用や、この出力からの分岐は認めない。Role、Interface、Domain、Sockets、Socket Group、Routing の根拠を個別に記す。この経路の根拠に `*` と `Output Channels` は使わない。
+2. Hardware Stages の `dac` と `headphoneAmps` を各1行とし、この経路だけに結び付ける。数量と上限はどちらの行も空欄にし、根拠は `Path IDs` だけに付ける。ライン駆動回路が0本であることと、ほかの回路の根拠は別に記す。
+3. Hardware Assumptions に `Headphone signals` を1行追加する。`Value` は `Mono or stereo` とし、理由を日英で記す。`Circuit:` の行とは併用しない。ヘッドホンアンプ1個分で D/A が1本と2本の場合を計算し、全費目の明細が一致するときだけ掲載する。製品仕様に信号数を補わない。[計算例](hardware-cost.ja.md#信号数と回路数)も参照する。
 
 ### 回路数を仮定する場合
 

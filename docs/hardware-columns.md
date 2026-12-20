@@ -58,7 +58,7 @@ In either case cite the reviewed source under `function:enclosure` / `*` and exp
 
 Sockets and signal sharing
 
-One row per group of sockets with identical conditions or per recording medium. The key is `Brand`, `Model` and `Path ID`. Count a multifunction jack once in the primary row. References must resolve within the model. Reject self references, cycles and missing targets. Every path requires `Routing`. Each `Headphones` output count must be even.
+One row per group of sockets with identical conditions or per recording medium. The key is `Brand`, `Model` and `Path ID`. Count a multifunction jack once in the primary row. References must resolve within the model. Reject self references, cycles and missing targets. Every path requires `Routing`. A recorded `Headphones` output count must be even. Only [the single-jack comparison](#unconfirmed-headphone-signals) allows that count to be unknown.
 
 - `Independent` denotes separate signals. `Shared` reuses a signal. `Parallel` exposes the same output on different sockets. `Switched` selects a function on a path. `Exclusive` identifies mutually exclusive paths. The last four require `Shared With`. For multiple modes represented by a single row, describe the switch in the evidence.
 - Without [Hardware Stages](#hardware-stages) rows, every two output channels of `Headphones` rows add a headphone amp, apart from `Exclusive` rows. Record both jacks of one amp in a single row.
@@ -159,8 +159,8 @@ Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys
 |---|---|---|---|
 |A|`Brand`|text|Catalog brand|
 |B|`Model`|text|Catalog model|
-|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / `Circuit:<design>:<id>`|
-|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, Yes / No, Sheet / Comparison, a positive integer processor count or a circuit count as defined below|
+|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / `Circuit:<design>:<id>`|
+|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, Yes / No, Sheet / Comparison, a positive integer processor count, Mono or stereo, or a circuit count as defined below|
 |E|`Reason EN`|text|Required reason in English|
 |F|`Reason JA`|text|Required reason in Japanese|
 
@@ -170,6 +170,14 @@ Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys
 - On Hardware Parts use `Function` = `mix` and `Kind` = SHARC DSP, Audio DSP, Blackfin DSP or HDX DSP. Keep shared processors distinct. Group identical dedicated chips on one row. Enter only documented identifiers in `Part Number` and documented physical counts in `Quantity`. Keep comparison parts out of these rows. Cite Kind, Part Number and Quantity where present on `part:<id>`. A single source establishing all fields may use `*`.
 - If a dedicated chip is identified without a count, leave Quantity blank and cite only documented fields by name. Put an approved comparison quantity in `DSP count` with its bilingual reason. Reject simultaneous actual and assumed counts, shared parts and multiple dedicated rows. Without either count leave the charge out.
 - The legacy area test uses `Lifetime Units`, `Tooling (USD)` and `Rate (cents/cm²)` together. Partial inputs or a second basis in `Case basis` fail. Legacy `Separate DSP` adds one unit for Yes and cannot accompany dedicated parts or `DSP count`.
+
+### Unconfirmed headphone signals
+
+Only use this comparison when one independent headphone jack is the sole analogue output. Verify the model, monitor source, routing and jack ownership. The catalog must show one headphone output and no main, line or RCA outputs. The only unresolved signal count must be mono versus stereo. Keep the estimate on hold if the alternatives are incomplete or any charge changes.
+
+1. In Hardware IO use `Role=Headphones`, `Domain=Analog`, `Routing=Independent` and `Sockets=1`. Leave the channel cells and parent blank. No other path may share this socket or branch from it. Cite Role, Interface, Domain, Sockets, Socket Group and Routing individually. Do not cite `*` or `Output Channels` on that path.
+2. In Hardware Stages link one `dac` and one `headphoneAmps` row to that path alone. Leave both quantity columns blank on both rows. Cite only `Path IDs`. Document zero line drivers and all other stages separately.
+3. Add one `Headphone signals` row with `Value` = `Mono or stereo` and bilingual reasons in Hardware Assumptions. Do not combine it with `Circuit:` rows. The calculator tries one and two D/A channels with one headphone amp equivalent and requires identical charge lines in both cases. Keep the physical signal count out of specifications. See the [worked examples](hardware-cost.md#signal-count-and-circuit-count).
 
 ### Assumed circuit counts
 

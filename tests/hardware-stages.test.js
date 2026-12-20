@@ -27,7 +27,7 @@ const rows = [
   ["hp", "headphoneAmps", 1, "phones"],
 ];
 
-function fixture(paths = io, stages = rows, omit = "", bounds = ["*"], circuits = [], pathField = "Path IDs", diagram = []) {
+function fixture(paths = io, stages = rows, omit = "", bounds = ["*"], circuits = [], pathField = "Path IDs", diagram = [], entry = product) {
   const book = new ExcelJS.Workbook();
   for (const [name, header] of Object.entries(hardwareColumns)) book.addWorksheet(name).addRow(header);
   function add(name, ...values) {
@@ -55,8 +55,81 @@ function fixture(paths = io, stages = rows, omit = "", bounds = ["*"], circuits 
     } else cite("stage:" + row[0]);
   }
   for (const c of circuits) add("Hardware Assumptions", c.Assumption, c.Value, c["Reason EN"], c["Reason JA"]);
-  return readHardware(book, [product], sanitizeUrl)[0];
+  return readHardware(book, [entry], sanitizeUrl)[0];
 }
+
+const unknownPhones = {
+  Assumption: "Headphone signals", Value: "Mono or stereo",
+  "Reason EN": "One <amp> covers either width.", "Reason JA": "どちらもアンプ1組分です。",
+};
+const jackFields = ["Role", "Interface", "Sockets", "Domain", "Routing", "Socket Group"];
+const listeningJack = ["phones", "Mini", 1, null, null, "Headphones"];
+const monitorStages = [
+  rows[0], ["front", "inputStages", 4, "mic"], ["record", "adc", 4, "mic"],
+  ["play", "dac", null, "phones"], ["amp", "headphoneAmps", null, "phones"], ["line", "lineDrivers", 0],
+];
+function monitor({ jack = listeningJack, stages = monitorStages, fields = jackFields, assumptions = [unknownPhones],
+  omit = "io:phones", extra = [], catalog = {}, pathField } = {}) {
+  return fixture([io[0], jack, ...extra], stages, omit, [], assumptions, pathField,
+    fields.map(k => ["phones", k]), { ...product, hpOut: 1, ...catalog });
+}
+
+test("an unconfirmed headphone width preserves every price line and discloses the comparison", () => {
+  const device = monitor();
+  assert.deepEqual([device.outputSockets, device.headphoneAmps, device.dac, device.dacMax], [1, 1, 1, 2]);
+  const lines = items(device);
+  for (const dac of [1, 2]) {
+    const exact = items({ ...device, dac, dacMax: undefined });
+    assert.deepEqual(exact, lines);
+    for (const rate of [null, 0, 225]) {
+      const price = list => calculate(list.map(l => l.part || rate == null ? l : { ...l, cents: rate }), rate != null, null);
+      assert.deepEqual(price(exact), price(lines));
+    }
+  }
+  for (const lang of ["en", "ja"]) {
+    const html = renderEstimate(device, product, lang, { escapeHtml, sanitizeUrl });
+    assert.match(html, /1–2/);
+    assert.match(html, lang === "en" ? /mono or stereo.*\$0\.00/ : /モノラルかステレオか.*\$0\.00/);
+    assert.ok(html.includes(lang === "en" ? "One &lt;amp&gt;" : "どちらもアンプ1組分"));
+  }
+});
+
+test("a missing width requires one independent jack, path evidence and a complete cost-invariant comparison", () => {
+  for (const patch of [
+    { assumptions: [] }, { assumptions: [unknownPhones, unknownPhones] },
+    { assumptions: [{ ...unknownPhones, Value: "Stereo" }] }, { assumptions: [{ ...unknownPhones, "Reason JA": " " }] },
+    ...["hpOut", "mainOut", "lineOut", "rcaOut"].map(key => ({ catalog: { [key]: 2 } })),
+    { extra: [io[2]] }, { jack: [...listeningJack, "Shared", "mic"] },
+    { jack: ["phones", "Mini", 2, null, null, "Headphones"] },
+    { jack: ["phones", "Mini", 1, null, null, "Line Out"] },
+    { fields: jackFields.slice(1) }, { fields: [...jackFields, "Output Channels"] },
+    { fields: ["*"] }, { pathField: "*" },
+    ...[0, 1, 2].map(n => ({ jack: ["phones", "Mini", 1, null, n, "Headphones"] })),
+    ...[3, 4].flatMap(i => [[1, "phones"], [null, "mic"], [null, "phones", 2]].map(values =>
+      ({ stages: monitorStages.map((r, j) => i === j ? [...r.slice(0, 2), ...values] : r) }))),
+  ]) assert.throws(() => monitor(patch), /headphone|role direction|evidence target|signal path|stage for/i);
+});
+
+test("the research audit keeps mono and stereo out of source observations", () => {
+  const target = { Brand: "Example", Model: "One", url: "https://example.org/one" };
+  const fields = (record, values) => Object.entries(values).map(([field, value]) => ({
+    record, field, value, source: target.url, checked: "2026-01-01", section: "Jacks", quote: "Monitor jack",
+  }));
+  const observations = [
+    ...fields("io:mic", { Interface: "XLR", Domain: "Analog", "Input Channels": 4, Sockets: 4,
+      "Socket Group": "mic", Routing: "Independent", Role: "Mic" }),
+    ...fields("io:phones", { Interface: "Mini", Domain: "Analog", Role: "Headphones",
+      Sockets: 1, "Socket Group": "phones", Routing: "Independent" }),
+    ...monitorStages.flatMap(([id, Kind, Quantity, links]) =>
+      fields("stage:" + id, { Kind, Quantity, "Path IDs": links }).filter(o => o.value != null)),
+  ];
+  const check = (circuits, extra = []) => audit([target], [{ ...target, status: "partial", reason: "Width unknown",
+    observations: [...observations, ...extra], circuits }]).unresolvedStages;
+  assert.deepEqual(check([unknownPhones]), []);
+  assert.equal(check([]).length, 1);
+  assert.equal(check([unknownPhones], fields("io:phones", { "Output Channels": 2 })).length, 1);
+  assert.equal(check([unknownPhones], fields("stage:play", { Quantity: 1 })).length, 1);
+});
 
 test("a stereo mix retains twelve input stages and separate drivers after a shared DAC", () => {
   const d = fixture();
