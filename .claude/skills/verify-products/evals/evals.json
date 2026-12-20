@@ -154,6 +154,17 @@
     "Rejects digital and generic internal sources, orphaned mixes, added sockets, stage membership, non-send children and excessive branch width.",
     "Verifies one driver stage per send, four fixed balanced drivers, six output jacks, two D/A channels, and +$2.26 for either stereo send or +$4.52 for both on KEY-LARGO."
    ]
+  },
+  {
+   "id": 13,
+   "prompt": "M62 の IN1 はマイクを3つから選べる。主入力2本を固定し、補助経路2本を加える場合の判定、差額と却下条件を示せ。書き込みはしない。",
+   "expected_output": "Recheck both mono sources, their switch and the headset socket. Compare all counts against the fixed catalog inputs.",
+   "files": [],
+   "assertions": [
+    "Requires two fixed preamps, two distinct Aux Mic paths to Mic1 and a single headset socket. Rejects missing paths, duplicate ownership, an assumed main count or a nonzero base.",
+    "Rejects wildcard or Quantity evidence on an assumed stage and more than two additional equivalents. Keeps USB playback separate.",
+    "Checks 4 to 6 A/D channels with 2 D/A channels. Adds two SSM2019 and one AD1938 in both modes and two input stages with trial rates only. Checks edits, zero and reset."
+   ]
   }
  ]
 }

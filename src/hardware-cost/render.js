@@ -38,13 +38,14 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   const reason = key => esc(t(...d.assumptions[key].reasons));
   function circuitDetails() {
     if (!designs.length) return "";
-    const inputs = varies("inputStages");
+    const inputs = varies("inputStages"), mics = varies("mic");
     function row({ counts, reasons, lines }, index) {
       const amount = calculate(lines, false, enclosureCents).total;
       const diff = amount - first.total;
       const delta = (diff < 0 ? "−" : diff > 0 ? "+" : "") + usd(Math.abs(diff));
       const label = index ? t("Alternative ", "別案") + index : t("Chart basis", "基準案");
       const stages = [
+        mics && t(`Mic preamp equivalents ${counts.mic}`, `マイク増幅 ${counts.mic}本相当`),
         inputs && t(`Input stages ${counts.inputStages}`, `入力段 ${counts.inputStages}`),
         drivers && t(`Line drivers ${counts.lineDrivers}`, `ライン駆動回路 ${counts.lineDrivers}本`),
         amps && t(`Stereo headphone amps ${counts.headphoneAmps}`, `ヘッドホンアンプ ${counts.headphoneAmps}組`),
@@ -60,6 +61,8 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
       <h3 id="circuits-heading">${t("Circuit assumptions and cost differences", "回路数の仮定と設計条件による差額")}</h3>
       <p>${t("The chart uses the first design. A/D and D/A count channels converted to digital and back to analogue. Each alternative uses the same rates and shows its subtotal and difference from the chart.",
         "グラフと表には基準案を使います。A/D はデジタルに、D/A はアナログに変換する信号の本数です。別案も同じ単価で計算し、小計と基準案との差額を示します。")}</p>
+      ${mics ? `<p>${t("Each design keeps the main mic preamps. For an auxiliary mic, we compare the cost with and without a separate SSM2019 equivalent. The actual circuit and part cost are unknown.",
+        "主入力のマイクプリアンプ数は全案で共通です。補助マイクの増幅費を別に加える場合は、1本につき SSM2019 1個分で換算します。実際の回路と部品の価格は不明です。")}</p>` : ""}
       ${inputs ? `<p>${t("Input stages receive the analogue signals. Their cost is included only with trial rates.",
         "入力段はアナログ信号を受ける回路です。費用は「仮単価を加える」でのみ算入します。")}</p>` : ""}
       <ul aria-live="polite">${[base, ...designs].map(row).join("")}</ul>

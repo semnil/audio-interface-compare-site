@@ -141,7 +141,7 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
       if (!deviceFields.includes(field)) throw new Error("Unexpected device evidence for " + product.slug + " " + field);
       supported.add(record + "/" + field);
     }
-    if (record.startsWith("stage:")) {
+    if (record.startsWith("stage:") || (record.startsWith("io:") && paths.get(record.slice(3)).Role === "Aux Mic")) {
       for (const key of field === "*" ? columns : [field]) supported.add(record + "/" + key);
     }
     let ref = sources.findIndex(([, href]) => href === url) + 1;
@@ -172,11 +172,17 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
     if (target === "device" && !deviceFields.length) continue;
     if (!supported.has(target)) throw new Error("Missing evidence for " + product.slug + " " + target);
   }
-  for (const [target, columns] of targets) {
-    if (!target.startsWith("stage:")) continue;
-    for (const key of columns) {
+  function requireFields(target, fields) {
+    for (const key of fields) {
       if (!supported.has(target + "/" + key)) throw new Error("Missing evidence for " + product.slug + " " + target + " " + key);
     }
+  }
+  for (const id of stages.keys()) requireFields("stage:" + id, targets.get("stage:" + id));
+  for (const [id, path] of paths) {
+    if (path.Role !== "Aux Mic") continue;
+    const fields = ["Role", "Interface", "Sockets", "Socket Group", "Input Channels", "Routing"];
+    if (path["Shared With"]) fields.push("Shared With");
+    requireFields("io:" + id, fields);
   }
   const required = ["mix", "control"];
   for (const path of paths.values()) {
@@ -307,9 +313,11 @@ function estimateInputs(entry, sanitizeUrl) {
       checked: Number(e["Checked On"]),
     }));
   const counts = stageCounts(paths, entry.stages, slug, entry.assumptions.filter(circuit), routingEvidence);
+  const io = [...paths.values()];
+  if (io.some(p => p.Role === "Aux Mic") && counts.mic !== entry.product.micPre)
+    throw new Error("Fixed mic preamps disagree with catalog for " + slug);
   const dimensions = deviceDimensions(hardware, slug);
   const { sourceFields, ...refs } = citations(entry, dimensions.size, sanitizeUrl);
-  const io = [...paths.values()];
   const sum = (rows, key = "Sockets") => rows.reduce((total, row) => total + row[key], 0);
   const sockets = domain => sum(io.filter(p => p.Domain === domain));
   const analog = io.filter(p => p.Domain === "Analog");
