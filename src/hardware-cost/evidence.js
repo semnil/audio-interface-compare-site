@@ -99,6 +99,7 @@ function validatePaths(paths, slug) {
 
 const shellTerms = new Map([
   ["Metal", "金属"], ["Steel", "鋼"], ["Metal alloy", "合金"], ["Aluminum", "アルミニウム"],
+  ["Aluminum alloy + ABS", "アルミニウム合金と ABS 樹脂"],
   ["Aluminium", "アルミニウム"], ["Machined from a block", "削り出し"], ["Extruded", "押出加工"],
   ["Sheet metal", "板金"],
 ]);
