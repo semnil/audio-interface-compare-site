@@ -8,6 +8,8 @@ export function initHardwareCost(calculate, displayRows) {
   const slices = new Map(all("[data-slice]").map(node => [node.dataset.slice, node]));
   const components = all(".component");
   const designs = all(".design");
+  const cases = all("[data-case-cents]");
+  const omitted = all("[data-omit-dsp]");
   const quantities = components.map(node => node.dataset.alternatives?.split(",").map(Number));
   const { missing, reference, enclosureCents } = region.querySelector(".ledger").dataset;
   const trial = byId("trial");
@@ -45,6 +47,15 @@ export function initHardwareCost(calculate, displayRows) {
     for (const node of all(".scenario")) node.hidden = !scenario;
     for (const node of all(".base")) node.hidden = scenario;
     byId("total").textContent = rows.length ? money(total) : missing;
+    for (const node of omitted) node.textContent = money(total - Number(node.dataset.omitDsp));
+    if (scenario) for (const node of cases) {
+      // Replace the included shell, if any. Never add the same case twice.
+      const alternative = calculate(lines, true, Number(node.dataset.caseCents));
+      const share = (alternative.rows.find(r => r.key === "enclosure").tenths / 10).toFixed(1) + "%";
+      const delta = money(alternative.total - total);
+      node.textContent = ja ? `筐体の比率 ${share}・小計 ${money(alternative.total)}（+${delta}）`
+        : `Enclosure share ${share} · Subtotal ${money(alternative.total)} (+${delta})`;
+    }
     designs.forEach((node, index) => {
       let amount = total;
       if (index) {

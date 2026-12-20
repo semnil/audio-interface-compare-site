@@ -52,7 +52,7 @@
 
 高さだけが不明な場合は、同じ資料の同じ箇所で幅と奥行きの呼び名、単位、設置条件を確認し、C と E に記入する。D と T は空欄にする。底面積が分からない場合は C、D、E、T をすべて空欄にし、確認できた1辺や食い違う値は調査記録に残す。これ以外の不完全な組み合わせではビルドを止める。
 
-どちらの場合も、確認した資料を `function:enclosure` / `*` で示し、不明な理由を日英で記す。筐体費の仮定3件は入れない。本体のほかの項目は、値ごとに列名を指定して出典を示す。信号経路と回路数は別に確認する。寸法が不明でも経路とその根拠は必要。
+どちらの場合も、確認した資料を `function:enclosure` / `*` で示し、不明な理由を日英で記す。`Case basis` を含む筐体費の仮定は入れない。本体のほかの項目は、値ごとに列名を指定して出典を示す。信号経路と回路数は別に確認する。寸法が不明でも経路とその根拠は必要。
 
 ## Hardware IO
 
@@ -159,12 +159,17 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 |---|---|---|---|
 |A|`Brand`|text|ブランド名|
 |B|`Model`|text|世代を含む機種名|
-|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / `Circuit:<design>:<id>`|
-|D|`Value`|数値または選択肢|順に正の整数、0以上の米ドル、0以上の米セント、Yes / No、回路数は正の整数|
+|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / `Circuit:<design>:<id>`|
+|D|`Value`|数値または選択肢|順に正の整数、0以上の米ドル、0以上の米セント、Yes / No、Sheet / Comparison、DSP 個数と回路数は正の整数|
 |E|`Reason EN`|text|理由を英語で記録。必須|
 |F|`Reason JA`|text|理由を日本語で記録。必須|
 
-外装費の `Lifetime Units`、`Tooling (USD)`、`Rate (cents/cm²)` は3行そろえて登録する。3行ともなければ外装費は未算入とする。1行か2行だけあれば、機種と不足項目を示してビルドを止める。`Separate DSP` は独立した項目で、`Yes` のときだけ比較用 DSP を算入する。電源・表示器に対応する単価がなければ、その項目は未算入にする。
+### 筐体費と専用 DSP
+
+- `Case Material` と `Case Process` は外装本体について資料が明記する範囲だけを記入し、`device` の該当列ごとに出典を示す。フレームやつまみだけの情報を転記しない。3辺と[面積条件](hardware-cost.ja.md)を確認する。`Case basis` の `Sheet` は金属（Metal、Steel、Metal alloy、Aluminum、Aluminium）かつ工法が板金（Sheet metal）または不明の場合。工法不明なら板金の仮定を理由に書く。`Comparison` は材質・工法が両方不明なときに限り、小計に入れない。条件外ならこの行を省く。
+- Hardware Parts の `Function` は `mix`。`Kind` は SHARC DSP、Audio DSP、Blackfin DSP、HDX DSP のいずれか。共用回路と区別する。同種の専用チップは1行にまとめる。確認した型番だけを `Part Number` に、確認した実装数だけを `Quantity` に記録する。比較用の型番は書かない。`part:<id>` に種類、型番、個数の各出典を付ける。同じ資料で全項目を確認した場合は `*` も使える。
+- チップを確認できても実数を確認できない場合、`Quantity` は空欄とし、確認した項目にだけ列名を指定して出典を付ける。承認された仮定の個数は `DSP count` に入れる。個数を仮定する理由を日英で示す。実数との併記、共用部品、複数の専用 DSP 行は受け付けない。個数も仮定もなければ未算入。
+- 従来の面積式を使うテストでは `Lifetime Units`、`Tooling (USD)`、`Rate (cents/cm²)` の3行をそろえる。部分入力や `Case basis` との併用は不可。従来の `Separate DSP` は Yes で1個を加える。専用 DSP の部品行や `DSP count` と併用しない。
 
 ### 回路数を仮定する場合
 

@@ -26,16 +26,36 @@ const references = {
   "ADA4075-2": [113, "official", "Dual op amp per line output", "ライン出力1本に2回路入りオペアンプ1個"],
   SSM6322: [297, "official", "Stereo headphone amp", "ステレオヘッドホンアンプ"],
   ADAU1452: [908, "official", "Audio DSP", "音声処理用 DSP"],
+  "ADSP-21489": [1000, "official", "SHARC DSP", "SHARC 系 DSP"],
 };
 
+// Rate scale is illustrative. The reference case series bounds the usable area.
+export const sheetMetal = { baseCents: 150, centsPerCm2: 0.85, minArea: 34.8, maxArea: 3300 };
+
+export function sheetComparison(d) {
+  const { shell } = areas(d.size);
+  const { baseCents, centsPerCm2, minArea, maxArea } = sheetMetal;
+  if (shell == null || shell < minArea || shell > maxArea)
+    throw new RangeError("Sheet comparison outside area range for " + d.slug);
+  return Math.round(baseCents + shell * centsPerCm2);
+}
+
+export function toolingCharge(toolingUSD, units) {
+  if (!Number.isSafeInteger(units) || units < 1 || !Number.isFinite(toolingUSD) || toolingUSD < 0)
+    throw new RangeError("Invalid tooling allocation");
+  const cents = Math.round(toolingUSD * 100 / units);
+  if (!Number.isSafeInteger(cents)) throw new RangeError("Invalid tooling amount");
+  return cents;
+}
+
 export function enclosureCost(d, rates = d.enclosure) {
+  if (rates === "Sheet") return sheetComparison(d);
   if (rates == null) return null;
   const { units, toolingUSD, centsPerCm2 } = rates;
-  if (!Number.isSafeInteger(units) || units < 1 || !Number.isFinite(toolingUSD) || toolingUSD < 0 ||
-      !Number.isFinite(centsPerCm2) || centsPerCm2 < 0) throw new RangeError("Invalid enclosure rates for " + d.slug);
+  if (!Number.isFinite(centsPerCm2) || centsPerCm2 < 0) throw new RangeError("Invalid enclosure rates for " + d.slug);
   const { shell } = areas(d.size);
   if (shell == null) throw new RangeError("Enclosure cost requires full dimensions for " + d.slug);
-  return Math.round(shell * centsPerCm2) + Math.round(toolingUSD * 100 / units);
+  return Math.round(shell * centsPerCm2) + toolingCharge(toolingUSD, units);
 }
 
 export function areas(size) {
@@ -68,7 +88,8 @@ export function items(d) {
   chip("conversion", codecCount(d), "AD1938");
   chip("output", d.lineDrivers, "ADA4075-2");
   chip("output", d.headphoneAmps, "SSM6322");
-  if (d.dsp) chip("mix", 1, "ADAU1452");
+  if (d.processor) chip("mix", d.processor.qty, d.processor.part);
+  else if (d.dsp) chip("mix", 1, "ADAU1452");
 
   // Round-number examples for exploring sensitivity only. All can be edited.
   add("input", d.inputSockets, 100, ["Analogue input & insert sockets", "入力と外部機器の送受信端子"]);

@@ -1,4 +1,4 @@
-import { areas, calculate, displayRows, enclosureCost, groups, items, referencePricesCheckedOn } from "./model.js";
+import { areas, calculate, displayRows, enclosureCost, groups, items, referencePricesCheckedOn, sheetComparison, sheetMetal, toolingCharge } from "./model.js";
 
 const usd = cents => "$" + (cents / 100).toFixed(2);
 const number = n => n.toLocaleString("en-US", { maximumFractionDigits: 12 });
@@ -58,7 +58,42 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
     </section>`;
   }
   function enclosureDetails() {
-    if (!d.enclosure) return "";
+    if (d.assumptions.caseBasis) {
+      const cents = sheetComparison(d);
+      const base = usd(sheetMetal.baseCents);
+      const rate = number(sheetMetal.centsPerCm2);
+      const area = number(shell);
+      const comparison = enclosureCents == null;
+      const title = comparison ? t("Sheet metal example only", "板金を仮定した場合の参考額")
+        : t("Enclosure assumptions set by this site", "このサイトで設定した筐体費の仮定");
+      const scope = comparison
+        ? t("Excluded from the chart and both subtotals.", "グラフにも、どちらの小計にも含めません。")
+        : t("Included only with trial rates.", "「仮単価を加える」でのみ小計に含めます。");
+      const budget = 10000;
+      const examples = [1000, 10000, 100000].map(units => {
+        const allocation = toolingCharge(budget, units);
+        const amount = cents + allocation;
+        const label = t(`${number(units)} units · ${usd(allocation)} for tooling`,
+          `${number(units)}台・金型などの負担額 ${usd(allocation)}`);
+        return `<li>${label}<br>${t("Enclosure", "筐体費")} ${usd(amount)}
+          <span class="scenario" hidden> · <span data-case-cents="${amount}"></span></span></li>`;
+      });
+      return `<div class="assumptions"><b>${title}</b>
+        <p>${reason("caseBasis")} ${scope}</p>
+        <p>${t(`Base ${base} + ${area} cm² × ${rate} US cents/cm² = ${usd(cents)} per unit.`,
+          `基本額 ${base} ＋ 表面積 ${area} cm² × ${rate} 米セント/cm² ＝ 1台あたり ${usd(cents)}。`)}</p>
+        <p>${t(`Tooling cost and production volume are unknown. The examples below split $${number(budget)} across the units sharing the tools. They do not change the chart.`,
+          `金型・治具の費用と生産台数は不明です。以下は総額を ${number(budget)} ドルと仮定し、同じ型を使う累計台数で割った例です。グラフには含めません。`)}</p>
+        <ul>${examples.join("")}</ul></div>`;
+    }
+    if (!d.enclosure) {
+      if (shell != null && (shell < sheetMetal.minArea || shell > sheetMetal.maxArea)) {
+        const range = number(sheetMetal.minArea) + "–" + number(sheetMetal.maxArea) + " cm²";
+        return `<p>${t(`The surface area of ${number(shell)} cm² falls outside the sheet metal comparison range (${range}).`,
+          `表面積 ${number(shell)} cm² は板金の比較式を使える範囲（${range}）外です。`)}</p>`;
+      }
+      return "";
+    }
     const { units, toolingUSD, centsPerCm2 } = d.enclosure;
     const row = (key, label, value) => `<li>${label} <b>${value}</b> · ${reason(key)}</li>`;
     const rows = [
@@ -96,6 +131,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   const observation = key => {
     if (key === "enclosure") return fact(sizeDescription()) +
       (face != null && d.facts.enclosure ? " " + fact(d.facts.enclosure) : "") +
+      (d.shellFacts ?? []).map(data => " " + fact(data)).join("") +
       (d.finish ? " " + fact(d.finish) : "");
     if (key === "wiring" && face == null) return fact(d.facts.enclosure);
     if (key === "wiring") return fact([d.dimensions, `The footprint is ${number(face)} cm². Board area and layer count are unknown.`,
@@ -107,6 +143,19 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
         " 正確な変換数は不明です。下限と上限のどちらで計算しても比較用チップの個数は同じです。") : "") +
       (d.clockPorts ? t(` Clock I/O uses ${d.clockPorts} BNC sockets.`, ` 同期信号の入出力に BNC 端子${d.clockPorts}個を使う。`) : "");
     const note = d.facts[key] ? fact(d.facts[key]) : "";
+    if (key === "mix" && d.processor) {
+      const { qty, citations } = d.processor;
+      const name = d.processor.name === "Audio DSP" ? t("Audio DSP", "音声処理用 DSP") : d.processor.name;
+      if (!d.assumptions.dspCount) return note + " " + fact([citations,
+        `The documented count for ${name} is ${qty}.`, `${name} の搭載数は${qty}個です。`]);
+      const cost = first.costs[lines.findIndex(line => line.group === "mix" && line.part)];
+      const delta = usd(cost);
+      return note + " " + fact([citations, `The exact ${name} count is unknown.`,
+        `${name} の正確な搭載数は不明です。`]) +
+        ` <span class="assumptions">${reason("dspCount")} ${t(
+          `<br>Subtotal excluding the DSP (−${delta})`,
+          `<br>専用 DSP を除く小計（−${delta}）`)} <b data-omit-dsp="${cost}">${usd(first.total - cost)}</b></span>`;
+    }
     if (key !== "mix" || !d.assumptions.dsp) return note;
     const message = d.dsp ? t("This site assumes a separate DSP.", "このサイトでは専用の DSP を1個使うと仮定します。")
       : t("This site assumes no separate DSP.", "このサイトでは専用の DSP を使わないと仮定します。");
@@ -159,7 +208,8 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
         <span class="percent">${value != null ? (tenths / 10).toFixed(1) + "%" : ""}</span>
         <strong class="amount">${value != null ? usd(value) : missing}</strong></summary>
       <div class="evidence"><p>${observation(k)}</p>${k === "enclosure" ? enclosureDetails() : ""}${charges}
-        <p class="unpriced"${value != null ? " hidden" : ""}>${missingSize ? excluded : trialOnly ? t("Only trial rates are available for this function.", "この項目は仮単価を使う試算でのみ金額を表示します。") :
+        <p class="unpriced"${value != null ? " hidden" : ""}>${k === "enclosure" && d.assumptions.caseBasis ? "" :
+          missingSize ? excluded : trialOnly ? t("Only trial rates are available for this function.", "この項目は仮単価を使う試算でのみ金額を表示します。") :
           t("No applicable rate or assumption. Excluded from both subtotals.", "適用できる単価や仮定がないため、どちらの小計にも含めません。")}</p>
       </div></details>`;
   }).join("");
@@ -173,6 +223,8 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   </div>
   <p class="notice">${t("This estimate is not a product specification. The chart estimates the share of each function using published specifications and reference parts. Actual costs and the split of the selling price are unknown. Bundled software is excluded.",
     "この試算は製品仕様ではありません。公開仕様と比較用部品の単価から、機能ごとの費用の割合を試算しました。実際の原価や販売価格の内訳は不明です。付属ソフトは除いています。")}${excluded ? " " + excluded : ""}
+    ${d.assumptions.dspCount ? t(`Both subtotals assume a dedicated DSP count of ${d.processor.qty}. See Processing & mixing for the difference.`,
+      `どちらの小計も専用 DSP を${d.processor.qty}個と仮定しています。差額は「音声処理・ミキシング」で確認できます。`) : ""}
     ${designs.length ? `<a href="#circuits-heading">${t("Both modes use assumed circuit counts. Compare designs", "どちらの集計でも回路数に仮定があります。別案との差額を見る")} ↓</a> ` : ""}<strong class="scenario" hidden>${t("We use trial rates for components with unknown prices. Open a row to see the evidence and edit any adjustable rates.",
       "金額が不明な部品には仮単価を使っています。各項目を開くと根拠を確認でき、一部の仮単価を変更できます。")}</strong></p>
   <div class="layout">

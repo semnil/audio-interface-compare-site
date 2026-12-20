@@ -1,6 +1,6 @@
 # Estimated audio interface hardware cost breakdown
 
-[日本語](hardware-cost.ja.md) · Five reference prices checked on Analog Devices on 2026-12-20
+[日本語](hardware-cost.ja.md) · Six reference prices checked on Analog Devices on 2026-12-20
 
 ## What the pie measures
 
@@ -59,7 +59,7 @@ Jack type, resistor count, board layers and aluminium finish belong in the under
 |Analogue input|Mic preamplification, input transformers, line and high-impedance instrument (Hi-Z) stages, switching, sockets and channel-specific phantom power distribution. Count input stages separately from sockets. A Hi-Z label cannot identify the op amp.|
 |Conversion & clock|Analogue-to-digital converters (ADCs), digital-to-analogue converters (DACs), clock generation and external clock BNC sockets. Package capacity determines the number required.|
 |Analogue output|Monitor and line drivers, headphone amplifiers and their connectors. Different loads may require distinct drivers even with shared playback signals.|
-|Processing & mixing|Digital signal processors (DSPs), dedicated memory, analogue mixers and compressors. Effect names do not count processors. Include a reference DSP only when `Separate DSP` in `Hardware Assumptions` is `Yes`.|
+|Processing & mixing|Digital signal processors (DSPs), dedicated memory, analogue mixers and compressors. Count dedicated processors independently of effects and processing cores.|
 |Digital connections|USB audio transport controller, data sockets and signal protection, optical, coaxial and MIDI interfaces. Count physical ports once across alternative protocols.|
 |Device control|Control sensing, settings storage and switching logic. The trial budgets settings memory and control I/O without presuming a separate microcontroller.|
 |Controls & display|Knobs, switches, lights, meters and touch displays vary by type and count. Charge a potentiometer in the signal path to its circuit and a separate knob to controls.|
@@ -73,7 +73,7 @@ Assign passive parts such as resistors and capacitors to their circuits. Charge 
 
 ## Published comparison rates
 
-Before each hardware update, [check the five parts](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) on Analog Devices for the starting “1ku List Price”.
+Before each hardware update, [check the six parts](../.claude/skills/discover-products/SKILL.md#4c-hardware-evidence-on-explicit-request) on Analog Devices for the starting “1ku List Price”.
 
 Each part number links to its official product page. The rate is the starting list price in US dollars per unit at a quantity of 1,000. Actual prices depend on the variant and purchasing terms.
 
@@ -83,9 +83,14 @@ Each part number links to its official product page. The rate is the starting li
 |Conversion [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|Analog Devices 1ku List Price|Four ADCs, eight DACs and clock circuitry in one package. Round up the larger of A/D channel count / 4 and D/A channel count / 8. A 192 kHz, 24-bit example.|
 |Line output [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|Analog Devices 1ku List Price|One dual op amp for the positive and negative legs of each line output.|
 |Headphones [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|Analog Devices 1ku List Price|One per stereo headphone amplifier.|
-|Processing [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|Analog Devices 1ku List Price|One reference DSP only when `Separate DSP` is `Yes`.|
+|Processing [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|Analog Devices 1ku List Price|Per dedicated audio, Blackfin or HDX processor.|
+|Processing [ADSP-21489](https://www.analog.com/en/products/adsp-21489.html)|$10.00|Analog Devices 1ku List Price|Per SHARC processor.|
 
-Published estimates include no separate DSP or enclosure charge. The following worked examples use separate assumptions.
+### Dedicated processors
+
+In both modes multiply a single family rate by the physical processor count. Use the documented quantity in Hardware Parts. When a manufacturer identifies a dedicated chip but leaves the count unclear, an approved `DSP count` in Hardware Assumptions gives a separate comparison quantity. Show that assumption above the chart and the subtotal without it under **Processing & mixing**. Without either count the cost remains unknown. A mixer, effect, core count, field-programmable gate array (FPGA) or shared USB processor alone does not establish a dedicated processor. Never add a second charge for the same chip.
+
+[Universal Audio](https://www.uaudio.com/products/apollo-twin-x) identifies two and four processors for Apollo Twin X DUO and QUAD. They add $20 and $40. [Yamaha](https://manual.yamaha.com/audio/music_audio_production/urx44_urx22/ug/en-US/12031500299.html) identifies an SSP3 on URX44V. Assuming one adds $9.08. These rates imply neither equivalent performance nor actual purchasing terms. The 1,000-piece tier is independent of lifetime device volumes. The worked examples below retain their fixed test inputs.
 
 ### Worked examples using reference rates
 
@@ -104,18 +109,19 @@ Both Scarlett models fit a single codec. The same $7.63 represents a smaller sha
 
 Unit cost combines quantities times rates at the relevant order size, materials and processing, dedicated tooling and fixtures divided by lifetime units sharing those tools, and setup divided by batch size. Batch charges and volume discounts are omitted for lack of evidence. Exclude separately amortised tooling from any charge that already includes it.
 
-`Hardware Assumptions` holds lifetime units, tooling cost, rate per cm², separate DSP assumptions and circuit designs per product. The estimate discloses these site assumptions and their reasons in the page language. Omitting all three enclosure rows leaves the enclosure unpriced. Supplying only one or two stops the build with the product and missing inputs. Only `Separate DSP` set to `Yes` adds a reference DSP.
+Let W and D be the two horizontal dimensions and H the height in mm. Footprint is `W × D / 100` and surface area A is `2 × (WH + HD + WD) / 100` in cm². Swapping horizontal sides leaves both unchanged. Retain published side labels in the workbook. Surface area requires explicit height.
 
-For illustration, assume $10,000 fixed and $0.01 per cm² of surface for a rectangular box. With height H and horizontal sides A and B in mm, the footprint is `A × B / 100` cm² and the surface area is `2 × (A × H + H × B + A × B) / 100` cm². Swapping A and B leaves both areas unchanged before rounding. The [workbook](hardware-columns.md#hardware) keeps the published labels even when neither side can be identified as the front. Surface area requires an explicit height. Defaults explore a progression from inexpensive high-volume devices to expensive low-volume devices. Price alone cannot establish volume.
+The 53 [Takachi MB cases](https://www.takachi-el.co.jp/products/MB) list dimensions and standard prices before tax. Least squares gives 2.476A yen for an area-only fit and 407.94 + 2.21292A yen with a base charge. Leave one case out at a time and divide the absolute prediction error by that case’s price. The mean falls from 21.69% to 10.15%. These errors describe standard prices. Production costs remain unknown. The base share of 15.57% at 1,000 cm² rounds to 15% in five-point steps. The previous illustrative $10 at that size sets the dollar scale without currency conversion.
 
-|Device|Surface in cm²|Assumed lifetime units|Material & forming|Tooling per unit|Enclosure & fittings|
+- Round `$1.50 + A × $0.0085` to cents. Stay within the observed 34.8–3,300 cm². Use `Case basis = Sheet` for documented metal with confirmed or assumed sheet fabrication. Include it only with trial rates. For unknown material and process use `Comparison` as a separate example only. Exclude extrusion, machining and sizes outside the interval. Never combine a process quote with the area formula.
+- Compare across price bands without inferring materials, processes or volume from selling price. Leave tooling outside the subtotal when cost or shared volume is unknown. Each alternative adds a hypothetical $10,000 divided by lifetime good units sharing those tools, rounded separately to cents. Determine the sharing group per tool. Divide setup by good units per batch. Omit unsupported batch costs and discounts.
+- The table gives per-device enclosure costs. Each alternative replaces only the enclosure in the trial view. Rate edits refresh the alternative subtotal, difference and enclosure share. Compare circuit alternatives independently.
+
+|Device|Area in cm²|Added to trial subtotal|1,000 units|10,000 units|100,000 units|
 |---|---:|---:|---:|---:|---:|
-|Solo|496.83|100,000|$4.97|$0.10|$5.07|
-|4i4|840.00|30,000|$8.40|$0.33|$8.73|
-|URX44V|1,557.92|10,000|$15.58|$1.00|$16.58|
-|ISA C8X|4,553.32|1,000|$45.53|$10.00|$55.53|
-
-With the ISA C8X dimensions held constant, the enclosure costs $45.63 at 100,000 units or $45.53 with no fixed charge. Box area cannot establish gauge, cutouts, material or finish rates.
+|[Scarlett Solo 4th Gen](https://focusrite.com/scarlett)|496.83|$5.72|$15.72|$6.72|$5.82|
+|Scarlett 4i4 4th Gen|840.00|$8.64|$18.64|$9.64|$8.74|
+|URX44V|1,557.92|Unpriced|$24.74|$15.74|$14.84|
 
 When only width and depth are verified, only the trial mode uses their product for the board. Both modes exclude the enclosure. If the footprint is unknown, both modes also exclude the board. The page explains these omissions above the chart and cites the reason in the table. Excluded items have no editable rate or share. Each percentage uses only the priced subtotal for that mode.
 
@@ -126,7 +132,7 @@ All other trial rates serve sensitivity analysis only. `items` in `src/hardware-
 The build inserts the estimate between specifications and comparisons on participating English and Japanese product pages. Only those pages load `hardware-cost.css` and `hardware-cost.js`. Header-only sheets produce no estimates. The published rates view and its evidence work without JavaScript.
 
 - Trial rates allow $0 to $9,999 with up to two decimal places. An invalid draft stays in the field. The inline message gives the limits and the previous accepted rate used in calculations. Switching scope preserves accepted values. Reset clears warnings and restores defaults. Reloading or changing languages starts a fresh scenario.
-- With enclosure assumptions, **Enclosure & fittings** carries the **Fixed estimate** label. The subtotal lists the portion of the additional amount that stays when all editable rates are zero. **Product specification sources** identify the basis of hardware observations. Price links appear in the reference lines.
+- With a charge included in the trial subtotal, **Enclosure & fittings** carries the **Fixed estimate** label. The subtotal lists the portion of the additional amount that stays when all editable rates are zero. **Product specification sources** identify the basis of hardware observations. Price links appear in the reference lines.
 - Absent inputs and outputs add no line. Power sources and displays with no applicable rate remain unpriced.
 
 The price card and specifications are identical with and without hardware data. Language links preserve the query and fragment on every page.
