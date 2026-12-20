@@ -23,6 +23,17 @@
     "Proposes four numeric circuit rows for two stages and two designs with common bilingual reasons per design. No price or delta goes in the rows.",
     "Keeps prices independent, checks both differences and seeks design approval before mapping. No workbook changes."
    ]
+  },
+  {
+   "id": 2,
+   "prompt": "Amp Out は原音と再生音を切り替える。別の機種は録音用 RCA 端子があるが、メインと明記されたのは USB 録音だけ。駆動回路数をどう記録するか。手順のみ。",
+   "expected_output": "A documented switch can have alternative driver counts. An unknown RCA source stays on hold.",
+   "files": [],
+   "assertions": [
+    "Preserves the physical socket, the two modes and their sources. Cites only Path IDs on the assumed driver. Keeps counts out of observations.",
+    "Allows a zero additional line driver only with a named supplying stage. Compares a mono driver costing $1.13 more in both modes and keeps trial rates separate.",
+    "Does not infer the RCA source from USB or another model and makes no workbook change."
+   ]
   }
  ]
 }

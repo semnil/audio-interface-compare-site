@@ -32,7 +32,7 @@
 
 ## 回路数の仮定と設計条件による差額
 
-仮単価は利用者が変更できる1個分の金額。回路数は設計条件ごとに固定する。どちらの集計でも、円グラフ・表・小計には同じ基準案を使う。公式資料で信号経路を確認でき、変換や入力の分岐位置だけに複数の解釈があるときは、承認した案を[台帳の専用行](hardware-columns.ja.md#回路数を仮定する場合)に分ける。経路、端子数、マイクやヘッドホンのアンプ数、ラインの駆動回路数、機種の違いを確認できない場合は掲載を保留する。
+仮単価は利用者が変更できる1個分の金額。回路数は設計条件ごとに固定する。どちらの集計でも、円グラフ・表・小計には同じ基準案を使う。公式資料で経路を確認でき、入力段、変換位置、出力の駆動回路やステレオアンプの分け方だけに複数の説明が成り立つ場合、承認した案を[台帳の専用行](hardware-columns.ja.md#回路数を仮定する場合)に記録する。信号源、端子、切替条件、マイクプリの数、機種の違いが未確認なら保留する。
 
 別案では指定した本数だけを変更し、全回路を合計して変換チップ数を案ごとに計算し直す。採用した単価、算入する項目、明細ごとの丸め方、固定費はそろえる。別案の小計から基準案の小計を引き、差額がゼロでも米ドルで示す。差額をグラフに足したり、案を平均したり、差額を単価として記録したりしない。仮単価の変更・初期化では両方の小計を再計算する。「公開単価のみ」でも回路数には仮定が含まれる。
 
@@ -49,6 +49,19 @@
 |[YAMAHA AG06 MK2](https://data.yamaha.com/download/files/2077751) は独立したステレオ出力がある|A/D 4本、D/A 6本|変換後に混ぜて A/D 8本、D/A 5本|+$7.63|+$7.63|
 
 YAMAHA の図には変換位置の記載がない。基準案の A/D は音声処理2本と録音用の左右、D/A は処理後の2本、残響の左右、USB 再生の左右。別案では入力を個別に変換する。モニターとヘッドホンの D/A は共用し、スマホへの送出に1本、AG06 MK2 はステレオ出力にも2本を割り当てる。Connect 2 の D/A は2〜4本、AXE I/O は5〜7本の幅を残す。どちらも案ごとに下限と上限で同じ金額になる。
+
+### 出力回路の設計例
+
+端子の数と流す音はどの案でも同じとする。専用のライン駆動回路1本には比較部品1個、ヘッドホンアンプは左右で1組を使う。共用元を確認した分岐で専用回路を0本と置く場合も、[経路と端子を残す](hardware-columns.ja.md#出力回路を仮定する場合)。別案だけに使う部品は参考単価を表示し、基準案に費用を加えない。下表の差額は両方の集計で同じ。端子の仮単価を変更しても差額は変わらない。
+
+|機種と公式資料|基準案|別案と差額（米ドル）|
+|---|---|---|
+|Lynx Aurora(n) [8・16・24・32-TB3](https://www.lynxstudio.com/products/lt-tb3/) と [8・16-USB](https://www.lynxstudio.com/products/lslot/lynx-lt-usb/) は[音源が共通で音量は独立](https://cdn.lynxstudio.com/go/wp-content/uploads/Auroran-Manual-Press.pdf#page=43)|アンプ2組、ヘッドホン用 D/A 2本|アンプ1組なら −$2.97。アンプ2組のまま D/A 4本なら $0.00|
+|IK Multimedia [iRig HD 2](https://cdn.shopify.com/s/files/1/1052/1303/4828/files/iRig_HD_2_User_Manual.pdf?v=1788245661#page=9)、[HD X](https://cdn.shopify.com/s/files/1/1052/1303/4828/files/iRig_HD_X_User_Manual.pdf?v=1788245671#page=6)、[USB](https://cdn.shopify.com/s/files/1/1052/1303/4828/files/iRig_USB_User_Manual.pdf?v=1788246799#page=7) は原音と再生音を切替|FX 時はヘッドホン再生経路から分岐。HD 2 は音量連動が不明なため下限案|専用駆動1本で +$1.13。さらに D/A 1本を加えても +$1.13|
+|Metric Halo LIO-8 mk IV、LIO-8/4p mkIV、ULN-8 mk IV の[センドとモニター](https://mhsecure.com/MIO3d_Docs/MIO3dOperationsGuide_r47.pdf#page=46)|ライン8本と変換前のセンド8本を個別に駆動。モニターは出力1・2を共用|センド共用で −$9.04、モニター独立で +$2.26、両変更で −$6.78。4p でセンド4本だけを個別に駆動すると −$4.52、さらにモニター独立で −$2.26|
+|Behringer [XENYX QX1204USB](https://www.behringer.com/en/products/0601-AFS) は録音用 RCA にメインミックスを出力|メインから分岐して駆動回路は計8本|左右に専用駆動を追加して計10本で +$2.26|
+
+[XENYX Q1204USB](https://www.behringer.com/en/products/0601-AFR) でメインミックスと明記されているのは USB 録音。録音用 RCA の信号源は特定できず、QX の設計案を適用しない。
 
 ## 結果の項目と、計上する根拠
 
@@ -81,7 +94,7 @@ YAMAHA の図には変換位置の記載がない。基準案の A/D は音声�
 |---|---:|---|---|
 |入力 [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|Analog Devices 1ku List Price|比較できるマイク増幅1系統に1個。トランスは別部品。|
 |変換 [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|Analog Devices 1ku List Price|入力4・出力8と同期機能をまとめたチップ。A/Dの本数÷4 とD/Aの本数÷8 の大きい方を切り上げる。192 kHz、24 ビットの比較例。|
-|ライン出力 [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|Analog Devices 1ku List Price|出力1本の正負の信号に2回路入りオペアンプ1個を仮定。|
+|ライン出力 [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|Analog Devices 1ku List Price|専用の駆動回路1本あたり2回路入りオペアンプ1個で比較。平衡・不平衡とも同じ単価。|
 |ヘッドホン出力 [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|Analog Devices 1ku List Price|ステレオのヘッドホンアンプ1系統に1個。|
 |音声処理 [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|Analog Devices 1ku List Price|音声処理用、Blackfin、HDX の各専用 DSP 1個あたり。|
 |音声処理 [ADSP-21489](https://www.analog.com/en/products/adsp-21489.html)|$10.00|Analog Devices 1ku List Price|SHARC 系の専用 DSP 1個あたり。|

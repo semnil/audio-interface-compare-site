@@ -256,3 +256,80 @@ test("possible sharing requires a varying converter and each design rechecks rem
   // The base masks an ADC range of 2–5, but it would change chip count in the shared design.
   assert.throws(() => fixture(uncertain, range("record", 5, play), "", ["*"], pair), /AD1938/);
 });
+
+test("a driver used only by the alternative stays aligned with its price in either direction", () => {
+  const paths = [
+    ...io.slice(0, 2),
+    ["phones", "Headphones", 1, null, 2, "Headphones"],
+    ["amp", "TS", 1, null, 1, "Line Out", "Possible", "phones"],
+  ];
+  const stages = [
+    ...rows.slice(0, 3), ["play", "dac", null, "phones,amp"],
+    ["amp", "lineDrivers", null, "amp"], rows[6],
+  ];
+  for (const base of [0, 1]) {
+    const counts = [assume("base:amp", base), assume("base:play", 2),
+      assume("other:amp", 1 - base), assume("other:play", 3)];
+    const d = fixture(paths, stages, "", [], counts);
+    assert.equal(d.outputSockets, 2);
+    assert.equal(d.lineDrivers, base);
+    assert.equal(d.headphoneAmps, 1);
+    assert.equal(d.circuits.alternatives[0].counts.lineDrivers, 1 - base);
+    const diff = base ? "−$1.13" : "+$1.13";
+    for (const lang of ["en", "ja"]) {
+      const html = renderEstimate(d, product, lang, { escapeHtml, sanitizeUrl });
+      assert.ok(html.includes('class="delta">' + diff + '</span>'));
+      assert.ok(html.includes('data-qty="' + base + '" data-alternatives="' + (1 - base) + '" data-cents="113"'));
+      assert.ok(html.includes('data-qty="1" data-cents="297"'));
+      assert.ok(html.includes('data-qty="2" data-cents="100" data-part="" data-group="output"'));
+      assert.ok(html.includes(lang === "ja" ? "ライン駆動回路 0本" : "Line drivers 0"));
+      assert.equal(html.includes(lang === "ja" ? "別案のみ" : "alternatives only"), !base);
+    }
+    for (const mode of [false, true]) {
+      const fixed = calculate(items(d), mode, null);
+      const ledger = calculate(items(d, { includeDriver: true }), mode, null);
+      assert.deepEqual(ledger.rows, fixed.rows);
+      assert.equal(ledger.total, fixed.total);
+    }
+    assert.throws(() => fixture(paths, stages, "", [], counts, "*"), /Invalid evidence/);
+  }
+});
+
+test("a shared mix may use separate stereo amps but independent mixes cannot share an amp", () => {
+  const second = ["second", "Headphones", 1, null, 2, "Headphones"];
+  const paths = [...io, [...second, "Parallel", "phones"]];
+  const stages = [...rows.slice(0, -1), ["hp", "headphoneAmps", null, "phones,second"]];
+  const counts = [assume("base:hp", 2), assume("shared:hp", 1)];
+  const d = fixture(paths, stages, "", [], counts);
+  assert.equal(d.headphoneAmps, 2);
+  assert.equal(d.circuits.alternatives[0].counts.headphoneAmps, 1);
+  for (const lang of ["en", "ja"]) {
+    const html = renderEstimate(d, product, lang, { escapeHtml, sanitizeUrl });
+    assert.ok(html.includes(lang === "ja" ? "ヘッドホンアンプ 2組" : "Stereo headphone amps 2"));
+    assert.ok(html.includes("−$2.97"));
+  }
+  assert.throws(() => fixture([...io, second], stages, "", [], counts), /Invalid output circuit/);
+  for (const n of [0, 3, 1.5, -1])
+    assert.throws(() => fixture(paths, stages, "", [], [counts[0], assume("other:hp", n)]), /Invalid/);
+});
+
+test("a zero extra driver needs a named and driven source in each complete design", () => {
+  const paths = [...io, ["send", "DB25", 1, null, 8, "Send", "Shared", "line"]];
+  const stages = [...rows.slice(0, 4), ["send", "lineDrivers", null, "send"],
+    ["monitor", "lineDrivers", null, "mirror"], rows[4], rows[6]];
+  const counts = [assume("base:send", 8), assume("base:monitor", 0),
+    assume("none:send", 0), assume("four:send", 4), assume("four:monitor", 2)];
+  const d = fixture(paths, stages, "", [], counts);
+  assert.deepEqual([d, ...d.circuits.alternatives.map(a => a.counts)].map(a => a.lineDrivers), [10, 2, 8]);
+  const reject = (s, c = counts) => assert.throws(() => fixture(paths, s, "", [], c),
+    /Invalid|incompatible|Conflicting zero/i);
+  reject(stages.filter(r => r[0] !== "main"));
+  reject(stages.map(r => r[0] === "front" ? ["front", "inputStages", 4, "mic"] : r));
+  reject(stages.map(r => r[0] === "send" ? ["send", "lineDrivers", null, "phones"] : r));
+  reject(stages.map(r => r[0] === "send" ? ["send", "lineDrivers", null] : r));
+  for (const n of [-1, 0.5, 9, "0", null]) reject(stages, [...counts, assume("bad:send", n)]);
+  const absent = ["absent", "lineDrivers", 0];
+  reject([absent, ...stages]);
+  reject([...stages, absent]);
+  reject([...stages, ["extra", "lineDrivers", 0, "mirror"]]);
+});

@@ -115,7 +115,7 @@ ISA C8X の LL1538 は2個。比較用のマイクプリアンプや変換チッ
 |C|`Stage ID`|text|機種内で一意の回路群名|
 |D|`Kind`|enum|mic / inputStages / adc / dac / lineDrivers / headphoneAmps|
 |E|`Quantity`|integer ≥ 0 / blank|チャンネル数。headphoneAmps はステレオの組数。幅を持たせる場合は下限。仮定する回路は空欄|
-|F|`Path IDs`|text|正の数量には経路名を重複なくカンマ区切りで記入。0なら空欄。仮定する回路にも必須|
+|F|`Path IDs`|text|正の数量には経路名を重複なくカンマ区切りで記入。非該当を確認した0なら空欄。仮定する回路は専用の駆動回路が0本の案でも必須|
 |G|`Maximum Quantity`|integer > Quantity|adc または dac の上限。数が確定していれば空欄|
 
 公式資料で変換数の下限と上限に根拠があり、[計算式](hardware-cost.ja.md)で比較用チップの個数が変わらないときだけ、両方の値を正の整数で残す。変換回路を共用する可能性がある場合は、`Routing` を `Possible` とし、`Shared With` に相手の経路名を記入する。上限のある変換回路、または下記の別案で本数が変わる変換回路の行に両方の経路名を記入する。端子やアナログ回路は別に数える。
@@ -160,7 +160,7 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 |A|`Brand`|text|ブランド名|
 |B|`Model`|text|世代を含む機種名|
 |C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / `Circuit:<design>:<id>`|
-|D|`Value`|数値または選択肢|順に正の整数、0以上の米ドル、0以上の米セント、Yes / No、Sheet / Comparison、DSP 個数と回路数は正の整数|
+|D|`Value`|数値または選択肢|順に正の整数、0以上の米ドル、0以上の米セント、Yes / No、Sheet / Comparison、DSP 個数は正の整数、回路数は下記の条件に従う|
 |E|`Reason EN`|text|理由を英語で記録。必須|
 |F|`Reason JA`|text|理由を日本語で記録。必須|
 
@@ -173,10 +173,16 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 
 ### 回路数を仮定する場合
 
-1. 公式資料で端子、信号経路、切替条件を確かめる。分岐や変換の位置に複数の説明が成り立つ場合に限り、承認済みの設計条件を使う。対象は `adc`、`dac`、`inputStages`。台帳の通常仕様、部品数、価格には移さない。
-2. Hardware Stages には `Kind` と `Path IDs` を残し、両方の数量欄を空欄にする。Hardware Evidence は `stage:<id>` の `Path IDs` のみを裏付ける。`*` と数量の根拠は使えない。経路の共用が不明なら `Possible` と相手を記録し、両方の経路名を同じ変換回路に結びつける。
-3. Hardware Assumptions に `Circuit:base:<id>` と `Circuit:<別案名>:<id>` を記録する。`<id>` は同じ機種の Stage ID。別案名は英小文字・数字・ハイフンで付ける。`Value` は正の整数。各回路に基準案と少なくとも1つの異なる本数が必要。例えば `Circuit:base:adc` に9、`Circuit:shared:adc` に8を入れる。
+1. 公式資料で端子、信号経路、切替条件を確かめる。分岐や変換の位置に複数の説明が成り立つ場合に限り、承認済みの設計条件を使う。対象は `adc`、`dac`、`inputStages`、`lineDrivers`、`headphoneAmps`。マイクプリの数、信号源、端子、機種の違いは仮定しない。台帳の通常仕様、部品数、価格には移さない。
+2. Hardware Stages には `Kind` と `Path IDs` を残し、両方の数量欄を空欄にする。Hardware Evidence は `stage:<id>` の `Path IDs` のみを裏付ける。`*` と数量の根拠は使えない。変換回路の共用が不明なら `Possible` と相手を記録し、両方の経路名を同じ変換回路に結びつける。
+3. Hardware Assumptions に `Circuit:base:<id>` と `Circuit:<別案名>:<id>` を記録する。`<id>` は同じ機種の Stage ID。別案名は英小文字・数字・ハイフンで付ける。`Value` は下記の追加のライン駆動回路を除き正の整数。各回路に基準案と少なくとも1つの異なる本数が必要。例えば `Circuit:base:adc` に9、`Circuit:shared:adc` に8を入れる。
 4. 別案には変える回路だけを書き、省いた回路は基準案を引き継ぐ。同じ案の行は日英それぞれ同じ理由にする。複数行の変更は同時に適用する。案ごとに全経路と変換数の幅を再検査する。仮単価は計算側で管理し、ここには金額も差額も記入しない。
+
+### 出力回路を仮定する場合
+
+- 切替位置ごとに各出力に届く信号を確認する。同じ音声を個別の音量で鳴らす場合は、ステレオの各端子を別経路とし、2つ目から1つ目を参照する。両方を同じ `headphoneAmps` 行に結び付ける。アンプは独立したミックスごとに最低1組、最大で出力のステレオ組数までとする。音量も共通の場合の規則と、メーカーが明記したアンプの個数を優先する。
+- `lineDrivers` の上限は対象経路の出力チャンネル数。確認済みの駆動回路は別の固定行にする。専用の駆動回路を省けるのは `Shared With` に共用元を記録した分岐だけ。経路に応じて `Shared`、`Parallel`、`Switched` を使う。`Possible` は変換回路の共用が不明で、変換回路の規則を満たす場合だけに使う。すべての案で共用元に入力段、ライン駆動回路、ヘッドホンアンプのいずれかが1つ以上必要。一部だけ共用するときは対象チャンネルも説明する。
+- 例えば iRig の Amp Out は、専用回路を置かない基準案でも端子と FX の経路を残す。共用元はヘッドホンの再生経路とし、`Circuit:base:amp-driver` に0、`Circuit:buffer:amp-driver` に1を入れる。仮定した0には経路の根拠が必要で、他の駆動回路と併記できる。非該当を確認した0は Hardware Stages に経路なしで1行だけ記録する。不明な値はどちらの0にも置き換えない。
 
 ## 試算への接続
 

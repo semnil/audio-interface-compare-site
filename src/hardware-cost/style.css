@@ -112,6 +112,7 @@
 .hardware-cost .design { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; padding: 12px; border-bottom: 1px solid var(--sep); }
 .hardware-cost .design:first-child { background: var(--thead-bg); }
 .hardware-cost .design > div:first-child > b { margin-inline-end: 8px; }
+.hardware-cost .stage-count { display: inline-block; }
 .hardware-cost .comparison { display: grid; align-content: start; gap: 4px; text-align: end; white-space: nowrap; }
 .hardware-cost .comparison > span { color: var(--text-secondary); }
 @media (max-width: 600px) {

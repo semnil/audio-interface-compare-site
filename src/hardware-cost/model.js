@@ -71,12 +71,13 @@ export function areas(size) {
   return { face, shell };
 }
 
-export function items(d) {
+export function items(d, { includeDriver = false } = {}) {
   const { face } = areas(d.size);
   const lines = [];
   function add(group, qty, cents, label, part, source) {
-    if (qty === 0) return;
-    if (!Object.hasOwn(groups, group) || !(Number.isFinite(qty) && qty > 0) ||
+    // Keep a reference line for a driver fitted only in another design.
+    if (qty === 0 && !(includeDriver && part === "ADA4075-2")) return;
+    if (!Object.hasOwn(groups, group) || !(Number.isFinite(qty) && qty >= 0) ||
         !(Number.isSafeInteger(cents) && cents > 0)) throw new Error("Invalid cost line in " + d.slug);
     lines.push({ group, qty, cents, label, part, source });
   }
@@ -133,6 +134,7 @@ export function calculate(lines, scenario, enclosureCents) {
   const amounts = {};
   const costs = lines.map(({ group, qty, cents, part }) => {
     if (!part && !scenario) return null;
+    if (qty === 0) return 0;
     const cost = Math.round(qty * cents);
     if (!Number.isSafeInteger(cost) || cost < 0) throw new RangeError("Invalid line amount");
     amounts[group] = (amounts[group] ?? 0) + cost;

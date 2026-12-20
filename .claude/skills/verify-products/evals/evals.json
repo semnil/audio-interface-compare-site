@@ -132,6 +132,17 @@
     "Rejects a source quantity or wildcard evidence on an assumed stage, missing path IDs, missing base, duplicates, invalid quantities and inconsistent reasons.",
     "Verifies shared edits, zero, invalid input, reset and both languages without changes to the catalog or the chart design."
    ]
+  },
+  {
+   "id": 11,
+   "prompt": "同じ音源で音量が別のヘッドホン2端子、センド8本とモニター2本、別案だけに専用駆動回路がある機種を検証する。拒否条件と金額の検査手順を示せ。",
+   "expected_output": "Check drive paths, stereo pairs and independent mixes separately from conversion and rate changes.",
+   "files": [],
+   "assertions": [
+    "Verifies the headphone source and independent levels. Compares two amps with one (−$2.97), rejects zero or merged independent mixes and preserves the common-level rule.",
+    "Verifies the parent in every design, rejects unresolved sources and checks the joint change of eight shared sends and two added monitor drivers (−$6.78).",
+    "Tests a zero-to-one extra driver and the reverse. Checks bilingual references, order, edits and reset without shifting other rates or changing sockets."
+   ]
   }
  ]
 }

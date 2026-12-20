@@ -17,11 +17,15 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
 
   const ja = lang === "ja";
   const t = (en, jp) => ja ? jp : en;
-  const lines = items(d);
+  const alternatives = d.circuits?.alternatives ?? [];
+  const varies = key => alternatives.some(({ counts }) => counts[key] !== d[key]);
+  const drivers = varies("lineDrivers"), amps = varies("headphoneAmps");
+  const options = { includeDriver: drivers };
+  const lines = items(d, options);
   const channels = (key, counts = d) => counts[key + "Max"] == null ? counts[key] : counts[key] + "–" + counts[key + "Max"];
-  const designs = d.circuits?.alternatives.map(({ counts, reasons }) => ({
-    counts, reasons, lines: items({ ...d, ...counts }),
-  })) ?? [];
+  const designs = alternatives.map(({ counts, reasons }) => ({
+    counts, reasons, lines: items({ ...d, ...counts }, options),
+  }));
   const heading = costHeading(lang);
   const enclosureCents = enclosureCost(d);
   const first = calculate(lines, false, enclosureCents);
@@ -34,13 +38,17 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   const reason = key => esc(t(...d.assumptions[key].reasons));
   function circuitDetails() {
     if (!designs.length) return "";
-    const inputs = designs.some(({ counts }) => counts.inputStages !== d.inputStages);
+    const inputs = varies("inputStages");
     function row({ counts, reasons, lines }, index) {
       const amount = calculate(lines, false, enclosureCents).total;
       const diff = amount - first.total;
       const delta = (diff < 0 ? "−" : diff > 0 ? "+" : "") + usd(Math.abs(diff));
       const label = index ? t("Alternative ", "別案") + index : t("Chart basis", "基準案");
-      const stages = inputs ? t(` · Input stages ${counts.inputStages}`, ` · 入力段 ${counts.inputStages}`) : "";
+      const stages = [
+        inputs && t(`Input stages ${counts.inputStages}`, `入力段 ${counts.inputStages}`),
+        drivers && t(`Line drivers ${counts.lineDrivers}`, `ライン駆動回路 ${counts.lineDrivers}本`),
+        amps && t(`Stereo headphone amps ${counts.headphoneAmps}`, `ヘッドホンアンプ ${counts.headphoneAmps}組`),
+      ].filter(Boolean).map(text => ` <span class="stage-count">· ${text}</span>`).join("");
       return `<li class="design">
         <div><b>${label}</b> <span>A/D ${channels("adc", counts)} · D/A ${channels("dac", counts)}${stages}</span>
           <p>${esc(t(...reasons))}</p></div>
@@ -172,15 +180,14 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   }
   function line(item, i) {
     const { part, qty, cents, label } = item;
-    const name = t(...label);
+    const name = t(...label) + (qty === 0 ? t(" (alternatives only)", "（別案のみ）") : "");
     const price = part ? `${t("Reference rate", "参考単価")} ${usd(cents)}` :
       `<label>${assumptions} <input aria-label="${esc(name + " " + assumptions)}" aria-describedby="rate-error-${i}" type="number" inputmode="decimal" min="0" max="9999" step="0.01" required value="${(cents/100).toFixed(2)}"></label>`;
     const reference = part ? `<span class="reference-source">
       ${link("https://www.analog.com/en/products/" + part.toLowerCase() + ".html", "Analog Devices " + part)}
       <span>${priceBasis(item)}</span>
       <span>${t("This part is for comparison only. Its use in this product is unverified.", "試算用の比較部品です。実機への搭載は確認していません。")}</span></span>` : "";
-    // Positive stage quantities keep the same lines in every design. Bind by
-    // component before the ledger groups and sorts the lines.
+    // Bind before grouping and sorting, including a zero-quantity driver.
     const quantities = designs.map(design => design.lines[i].qty);
     const variants = quantities.some(n => n !== qty) ? ` data-alternatives="${quantities.join(",")}"` : "";
     return `<div class="component" data-qty="${qty}"${variants} data-cents="${cents}" data-part="${part ? "reference" : ""}" data-group="${item.group}"${part ? "" : " hidden"}>

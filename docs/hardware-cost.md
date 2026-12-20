@@ -32,7 +32,7 @@ For example, two main outputs and one stereo headphone amplifier can use two D/A
 
 ## Circuit assumptions and cost differences
 
-A trial rate is the editable cost of one unit. A design fixes the number of units. Both price modes use the same base design for the chart, table and subtotal. Where the source documents the routes but leaves the conversion or input split open, use [separate design rows](hardware-columns.md#assumed-circuit-counts) only after approval. Missing paths, unverified sockets, uncertain amplifiers or drivers and unresolved product variants still block publication.
+A trial rate is the editable cost of one unit. A design fixes the number of units. Both price modes use the same base design for the chart, table and subtotal. Use [approved design rows](hardware-columns.md#assumed-circuit-counts) only for documented routes with uncertain input splits, conversion points, line drivers or stereo headphone amplifier arrangements. Hold estimates with unresolved signal sources, sockets, switch functions, mic preamp counts or model variants.
 
 Each alternative changes only the specified counts. Sum all stages again and apply the codec formula once per design. Use the same accepted rates, inclusions, rounding per line and fixed costs. Show the alternative subtotal minus the base subtotal in USD, including zero. Never add differences to the chart, average designs or store a difference as a price. Editing or resetting a trial rate recalculates both sides. Published prices alone still rely on assumed counts.
 
@@ -49,6 +49,19 @@ Each alternative changes only the specified counts. Sum all stages again and app
 |[Yamaha AG06 MK2](https://data.yamaha.com/download/files/2077751) includes a separate stereo output|4 A/D, 6 D/A|8 A/D, 5 D/A with digital mixing|+$7.63|+$7.63|
 
 The Yamaha diagrams omit conversion points. The base uses two processing channels and the stereo recording mix for A/D, then the processed pair, stereo reverb and USB return for D/A. The alternatives convert individual inputs, share monitor conversion with headphones and count the mono phone send. AG06 MK2 adds the stereo output pair. Connect 2 and AXE I/O retain D/A ranges of 2–4 and 5–7 respectively. Both endpoints cost the same within each design.
+
+### Output design examples
+
+Keep the sockets and signals fixed. Count one reference part per dedicated driven line channel and one per stereo headphone amplifier. A branch with zero extra drivers [keeps its path and socket](hardware-columns.md#output-circuit-designs). Show the rate for a driver used only in an alternative without charging the chart basis. The differences below apply in both modes and stay the same when socket rates change.
+
+|Products and official evidence|Chart basis|Alternatives and differences in USD|
+|---|---|---|
+|Lynx Aurora(n) [8, 16, 24 and 32-TB3](https://www.lynxstudio.com/products/lt-tb3/) and [8 and 16-USB](https://www.lynxstudio.com/products/lslot/lynx-lt-usb/) have [one source and independent levels](https://cdn.lynxstudio.com/go/wp-content/uploads/Auroran-Manual-Press.pdf#page=43)|Two stereo amplifiers sharing two headphone D/A channels|One amplifier −$2.97. Two amplifiers with four D/A channels $0.00|
+|IK Multimedia [iRig HD 2](https://cdn.shopify.com/s/files/1/1052/1303/4828/files/iRig_HD_2_User_Manual.pdf?v=1788245661#page=9), [HD X](https://cdn.shopify.com/s/files/1/1052/1303/4828/files/iRig_HD_X_User_Manual.pdf?v=1788245671#page=6) and [USB](https://cdn.shopify.com/s/files/1/1052/1303/4828/files/iRig_USB_User_Manual.pdf?v=1788246799#page=7) switch between dry input and playback|Branch from headphone playback in FX mode. A lower estimate on HD 2 where linked volume is undocumented|One dedicated driver +$1.13. Adding a mono D/A channel as well still gives +$1.13|
+|Metric Halo LIO-8 mk IV, LIO-8/4p mkIV and ULN-8 mk IV [sends and monitors](https://mhsecure.com/MIO3d_Docs/MIO3dOperationsGuide_r47.pdf#page=46)|Drive eight lines and eight pre-conversion sends separately. Monitors share outputs 1 and 2|Shared sends −$9.04, independent monitors +$2.26, both changes −$6.78. On 4p only, driving four sends separately gives −$4.52 or −$2.26 with independent monitors|
+|Behringer [XENYX QX1204USB](https://www.behringer.com/en/products/0601-AFS) sends the main mix to the RCA pair|Tap the main output, eight driven channels in all|Separate left and right RCA drivers bring the total to ten, +$2.26|
+
+The [XENYX Q1204USB](https://www.behringer.com/en/products/0601-AFR) identifies the main mix for USB recording. Its RCA source is unresolved. Do not carry over the QX design.
 
 ## Result categories and supporting evidence
 
@@ -81,7 +94,7 @@ Each part number links to its official product page. The rate is the starting li
 |---|---:|---|---|
 |Input [SSM2019](https://www.analog.com/en/products/ssm2019.html)|$3.32|Analog Devices 1ku List Price|One per comparable microphone preamp channel. A transformer is separate.|
 |Conversion [AD1938](https://www.analog.com/en/products/ad1938.html)|$7.63|Analog Devices 1ku List Price|Four ADCs, eight DACs and clock circuitry in one package. Round up the larger of A/D channel count / 4 and D/A channel count / 8. A 192 kHz, 24-bit example.|
-|Line output [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|Analog Devices 1ku List Price|One dual op amp for the positive and negative legs of each line output.|
+|Line output [ADA4075-2](https://www.analog.com/en/products/ada4075-2.html)|$1.13|Analog Devices 1ku List Price|One dual op amp per dedicated driver channel, using the same comparison rate for balanced and unbalanced outputs.|
 |Headphones [SSM6322](https://www.analog.com/en/products/ssm6322.html)|$2.97|Analog Devices 1ku List Price|One per stereo headphone amplifier.|
 |Processing [ADAU1452](https://www.analog.com/en/products/adau1452.html)|$9.08|Analog Devices 1ku List Price|Per dedicated audio, Blackfin or HDX processor.|
 |Processing [ADSP-21489](https://www.analog.com/en/products/adsp-21489.html)|$10.00|Analog Devices 1ku List Price|Per SHARC processor.|

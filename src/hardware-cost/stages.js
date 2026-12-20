@@ -40,9 +40,9 @@ export function stageCounts(paths, stages, slug, assumptions = []) {
     const [, design, id] = /^Circuit:([a-z0-9-]+):([a-z0-9-]+)$/.exec(row.Assumption) ?? [];
     const stage = stages.get(id);
     const reasons = [row["Reason EN"], row["Reason JA"]];
-    if (!stage || !["adc", "dac", "inputStages"].includes(stage.Kind) ||
+    if (!stage || !["adc", "dac", "inputStages", "lineDrivers", "headphoneAmps"].includes(stage.Kind) ||
         stage.Quantity != null || stage["Maximum Quantity"] != null ||
-        !Number.isSafeInteger(row.Value) || row.Value < 1 ||
+        !Number.isSafeInteger(row.Value) || row.Value < (stage.Kind === "lineDrivers" ? 0 : 1) ||
         reasons.some(r => typeof r !== "string" || !r.trim()))
       throw new Error("Invalid circuit assumption for " + slug + " " + row.Assumption);
     if (!designs.has(design)) designs.set(design, { values: new Map(), reasons });
@@ -77,6 +77,33 @@ export function stageCounts(paths, stages, slug, assumptions = []) {
   return { ...counts, circuits: { reasons: base.reasons, alternatives } };
 }
 
+// Only a documented branch can reuse a drive stage. Check the source in
+// this design, including overrides applied to other stages in the same design.
+function checkOutputDesign(paths, stages, kind, ids, qty, slug, id) {
+  const phones = kind === "headphoneAmps";
+  let capacity = 0, required = 0;
+  for (const path of ids) {
+    const p = paths.get(path);
+    const channels = p["Output Channels"] / (phones ? 2 : 1);
+    capacity += channels;
+    const parent = p["Shared With"];
+    const source = paths.get(parent);
+    const linked = ["Shared", "Parallel", "Switched", "Possible"].includes(p.Routing);
+    if (!linked || !source || parent === path) {
+      required += channels;
+    } else if (phones) {
+      if (source.Role !== "Headphones" || !ids.includes(parent)) required += channels;
+    } else {
+      const owner = [...stages.values()].some(row =>
+        row.Quantity > 0 && ["lineDrivers", "headphoneAmps", "inputStages"].includes(row.Kind) &&
+        row["Path IDs"]?.split(",").some(name => name.trim() === parent));
+      if (!owner) required += channels;
+    }
+  }
+  if (qty < required || qty > capacity)
+    throw new Error("Invalid output circuit count or missing source for " + slug + " " + id);
+}
+
 function countStages(paths, stages, slug, varied = new Set()) {
   const io = [...paths.values()];
   const possible = new Set([...paths].filter(([, p]) => p.Routing === "Possible").map(([id]) => id));
@@ -101,18 +128,21 @@ function countStages(paths, stages, slug, varied = new Set()) {
   }
 
   const counts = {};
+  const absent = new Set();
   for (const [id, row] of stages) {
     const { Kind: kind, Quantity: qty, "Path IDs": links } = row;
+    const fixedZero = qty === 0 && !varied.has(id);
     if (!validStageField("Kind", kind) || !validStageField("Quantity", qty) ||
-        (qty === 0 ? links != null : !validStageField("Path IDs", links)))
+        (fixedZero ? links != null : !validStageField("Path IDs", links)))
       throw new Error("Incomplete or invalid stage for " + slug + " " + id);
-    if (Object.hasOwn(counts, kind) && (!qty || !counts[kind]))
+    if (absent.has(kind) || (fixedZero && Object.hasOwn(counts, kind)))
       throw new Error("Conflicting zero stage for " + slug + " " + kind);
+    if (fixedZero) absent.add(kind);
     const max = row["Maximum Quantity"];
     if (max != null && (!["adc", "dac"].includes(kind) || !qty ||
         !validStageField("Maximum Quantity", max) || max <= qty))
       throw new Error("Invalid Maximum Quantity for " + slug + " " + id);
-    if (qty) {
+    if (!fixedZero) {
       const ids = links.split(",").map(s => s.trim());
       for (const path of ids) {
         if (!accepts(kind, paths.get(path)?.Role))
@@ -120,6 +150,8 @@ function countStages(paths, stages, slug, varied = new Set()) {
         if ((max != null || (varied.has(id) && ["adc", "dac"].includes(kind))) &&
             ids.includes(paths.get(path)["Shared With"])) possible.delete(path);
       }
+      if (varied.has(id) && ["lineDrivers", "headphoneAmps"].includes(kind))
+        checkOutputDesign(paths, stages, kind, ids, qty, slug, id);
     }
     const upper = kind + "Max";
     if (max != null || counts[upper] != null) {
