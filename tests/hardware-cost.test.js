@@ -41,6 +41,19 @@ function withCell(sheet, match, column, value, check) {
   }
 }
 
+test("hardware validation rules cover every populated cell in their columns", () => {
+  for (const sheet of actual.worksheets) {
+    if (!sheet.name.startsWith("Hardware")) continue;
+    sheet.getRow(1).eachCell((_, column) => {
+      const rule = sheet.getCell(2, column).dataValidation;
+      if (!rule) return;
+      sheet.getColumn(column).eachCell((cell, row) => {
+        if (row > 1) assert.deepEqual(cell.dataValidation, rule, sheet.name + "!" + cell.address);
+      });
+    });
+  }
+});
+
 test("workbook dropdowns match the supported analogue roles and circuit kinds", () => {
   for (const [sheet, column, expected] of [["Hardware IO", "M", roles], ["Hardware Stages", "D", stageKinds]]) {
     const rule = actual.getWorksheet(sheet).getCell(column + "2").dataValidation;
@@ -52,7 +65,7 @@ test("workbook dropdowns match the supported analogue roles and circuit kinds", 
   const assumptions = actual.getWorksheet("Hardware Assumptions");
   const validation = assumptions.getCell("C2").dataValidation;
   assert.equal(validation.type, "custom");
-  assert.deepEqual(validation, assumptions.getCell("C500").dataValidation);
+  assert.deepEqual(validation, assumptions.getCell("C5000").dataValidation);
   for (const name of ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)", "Separate DSP", "Case basis", "DSP count", "Headphone signals", "Circuit:"])
     assert.ok(validation.formulae[0].includes(name));
   const upper = actual.getWorksheet("Hardware Stages");
