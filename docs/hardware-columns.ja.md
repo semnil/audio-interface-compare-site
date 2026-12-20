@@ -115,7 +115,7 @@ ISA C8X の LL1538 は2個。比較用のマイクプリアンプや変換チッ
 |C|`Stage ID`|text|機種内で一意の回路群名|
 |D|`Kind`|enum|mic / inputStages / adc / dac / lineDrivers / headphoneAmps|
 |E|`Quantity`|integer ≥ 0 / blank|チャンネル数。headphoneAmps はステレオの組数。幅を持たせる場合は下限。仮定する回路は空欄|
-|F|`Path IDs`|text|正の数量には経路名を重複なくカンマ区切りで記入。非該当を確認した0なら空欄。仮定する回路は専用の駆動回路が0本の案でも必須|
+|F|`Path IDs`|text|正の数量には経路名を重複なくカンマ区切りで記入。非該当を確認した0なら空欄。仮定する回路はマイク増幅やライン駆動の追加が0本の案でも必須|
 |G|`Maximum Quantity`|integer > Quantity|adc または dac の上限。数が確定していれば空欄|
 
 公式資料で変換数の下限と上限に根拠があり、[計算式](hardware-cost.ja.md)で比較用チップの個数が変わらないときだけ、両方の値を正の整数で残す。変換回路を共用する可能性がある場合は、`Routing` を `Possible` とし、`Shared With` に相手の経路名を記入する。上限のある変換回路、または下記の別案で本数が変わる変換回路の行に両方の経路名を記入する。端子やアナログ回路は別に数える。
@@ -124,7 +124,7 @@ ISA C8X の LL1538 は2個。比較用のマイクプリアンプや変換チッ
 
 Analog の全行だけに Role を記入する。無線受信部からA/Dへの信号など、機器内部のアナログ経路を確認できるときは Internal In または Internal Out を使う。この2種類と共用元専用の `Mixer Out` は端子数を0、Socket Group を空欄にする。それ以外のアナログ経路は Socket Group が必須。同じ端子群の代表行だけに物理端子数を置き、ほかは0にする。電話なら Line In と Phone Send の2行に分ける。信号の共用は端子の共用と分けて Routing と Shared With に記録する。
 
-- 入力は Mic、Line In、Instrument、Aux In、Return、Other In、Internal In。マイク増幅の `mic` は Mic だけに使う。入力の各役割は `inputStages` と `adc` に対応する。
+- 入力は Mic、Aux Mic、Line In、Instrument、Aux In、Return、Other In、Internal In。マイク増幅の `mic` の確定数には `Mic` を使う。`Aux Mic` は[補助マイクの増幅費を比較する場合](#補助マイク)に限る。入力の各役割は `inputStages` と `adc` に対応する。
 - 出力は Line Out、Headphones、Phone Send、Click、Send、Other Out、Internal Out。各役割は `dac` に対応する。`headphoneAmps` は Headphones だけ。比較できる駆動回路がある場合だけ Line Out、Phone Send、Send に `lineDrivers` を使う。
 - 2個のヘッドホン端子が同じミックスを1つの音量調節で鳴らす場合は、ステレオアンプ1組と数える。これは本サイトの数え方。この数え方と、資料にアンプの数の記載がないこと、または数が未確認であることを `function:output` に書く。資料にアンプの数がある場合は、その数に従う。別々のミックスを流せる系統は、それぞれ1組とする。同じミックスでも音量を別々に調節する端子には、この数え方を当てない。
 - 外部への送りと戻りをまとめた経路は Insert とし、端子を入力側に計上する。切替出力は用途を分けて記録し、実際にある回路を1回ずつ数える。
@@ -173,10 +173,17 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 
 ### 回路数を仮定する場合
 
-1. 公式資料で端子、信号経路、切替条件を確かめる。分岐や変換の位置に複数の説明が成り立つ場合に限り、承認済みの設計条件を使う。対象は `adc`、`dac`、`inputStages`、`lineDrivers`、`headphoneAmps`。マイクプリの数、信号源、端子、機種の違いは仮定しない。台帳の通常仕様、部品数、価格には移さない。
+1. 公式資料で端子、信号経路、切替条件を確かめる。`adc`、`dac`、`inputStages`、`lineDrivers`、`headphoneAmps` の構成に複数の説明が成り立つ場合に、承認済みの設計条件を使う。`mic` は下記の補助マイクの追加分に限る。主入力のマイクプリアンプ数、信号源、端子、機種の違いは仮定しない。台帳の通常仕様、部品数、価格には移さない。
 2. Hardware Stages には `Kind` と `Path IDs` を残し、両方の数量欄を空欄にする。Hardware Evidence は `stage:<id>` の `Path IDs` のみを裏付ける。`*` と数量の根拠は使えない。変換回路の共用が不明なら `Possible` と相手を記録し、両方の経路名を同じ変換回路に結びつける。
-3. Hardware Assumptions に `Circuit:base:<id>` と `Circuit:<別案名>:<id>` を記録する。`<id>` は同じ機種の Stage ID。別案名は英小文字・数字・ハイフンで付ける。`Value` は下記の追加のライン駆動回路を除き正の整数。各回路に基準案と少なくとも1つの異なる本数が必要。例えば `Circuit:base:adc` に9、`Circuit:shared:adc` に8を入れる。
+3. Hardware Assumptions に `Circuit:base:<id>` と `Circuit:<別案名>:<id>` を記録する。`<id>` は同じ機種の Stage ID。別案名は英小文字・数字・ハイフンで付ける。`Value` は下記のマイク増幅とライン駆動の追加分を除き正の整数。各回路に基準案と少なくとも1つの異なる本数が必要。例えば `Circuit:base:adc` に9、`Circuit:shared:adc` に8を入れる。
 4. 別案には変える回路だけを書き、省いた回路は基準案を引き継ぐ。同じ案の行は日英それぞれ同じ理由にする。複数行の変更は同時に適用する。案ごとに全経路と変換数の幅を再検査する。仮単価は計算側で管理し、ここには金額も差額も記入しない。
+
+### 補助マイク
+
+- メーカー資料で主入力のマイクプリアンプ数と各補助マイクの信号を確かめる。主入力の `Mic` はすべて、本数を確定した `mic` の行に1回ずつ記録する。各行の本数は、その行に結び付けた入力のチャンネル数の合計とする。全行の合計は1以上とし、先頭シートの `Mic Preamps` と一致させる。主入力の本数や端子の用途が不明なら保留する。
+- ヘッドセット、外付けの通話用マイク、切替式の別マイクなど、外部からのモノラル入力ごとに `Aux Mic` の経路と端子群を分ける。1群につき物理端子は1個とし、兼用はヘッドホン出力に限る。`io:<id>` の根拠には行全体を示す `*` を使うか、`Role`、`Interface`、`Sockets`、`Socket Group`、`Input Channels`、`Routing` と、記入した場合の `Shared With` を個別に示す。独立した信号は `Independent` とする。`Switched` または `Exclusive` では、切替相手の主入力 `Mic` か内蔵マイク `Internal In` を `Shared With` に指定する。入力段を共用する場合も `inputStages` の行に経路を残す。
+- 専用の増幅回路があるか不明な場合は、`extra` などの別の `mic` 行に各補助経路を1回ずつ結び付ける。根拠は上記の経路名だけを記す。`Circuit:base:extra` は0とする。別案で加えられるのは、結び付けたモノラル経路1本につき SSM2019 1個分まで。共用の条件を日英で説明する。0は増幅費の追加がないという意味で、補助信号を残し、実機の回路の有無は断定しない。
+- 入力段や A/D の本数は、信号の流れに合う場合だけ別の行で変える。[Razer Audio Mixer](https://dl.razerzone.com/master-guides/RazerSynapse3/RAZERMIXERT2-00001318-en.pdf#page=21) は Mic Setup で背面と前面の入力を切り替える。[Chat](https://dl.razerzone.com/master-guides/RazerSynapse3/RAZERMIXERT2-00001318-en.pdf#page=17) はパソコンの再生チャンネルで、物理入力には数えない。
 
 ### 出力回路を仮定する場合
 

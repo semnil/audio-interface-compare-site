@@ -8,7 +8,7 @@ import { items, calculate } from "../src/hardware-cost/model.js";
 import { audit } from "../tools/hardware.js";
 import { _escapeHtml as escapeHtml, _sanitizeUrl as sanitizeUrl } from "../src/build.js";
 
-const product = { brand: "Example", model: "Mixer", slug: "example-mixer" };
+const product = { brand: "Example", model: "Mixer", slug: "example-mixer", micPre: 4 };
 const diagramDay = new Date(0).toISOString().slice(0, 10);
 const io = [
   ["mic", "Mini", 4, 4, null, "Mic"],
@@ -201,6 +201,69 @@ function assume(key, count) {
   const design = key.split(":")[0];
   return { Assumption: "Circuit:" + key, Value: count, "Reason EN": "<" + design + ">", "Reason JA": "設計 " + design };
 }
+
+test("auxiliary preamps vary independently of the four documented main preamps", () => {
+  const paths = [...io, ["headset", "TRRS", 0, 1, null, "Aux Mic", "Independent", null, "phones"]];
+  const stages = [...rows, ["input", "inputStages", 1, "headset"], ["extra", "mic", null, "headset"]];
+  const designs = [assume("base:extra", 0), assume("additional:extra", 1)];
+  const check = (p = paths, s = stages, c = designs, field) => fixture(p, s, "", [], c, field);
+  const d = check();
+  const other = { ...d, ...d.circuits.alternatives[0].counts };
+  assert.deepEqual([d.mic, other.mic, d.inputStages, other.inputStages], [4, 5, 13, 13]);
+  assert.equal(d.inputSockets, fixture().inputSockets);
+  for (const trial of [false, true])
+    assert.equal(calculate(items(other), trial).total - calculate(items(d), trial).total, 332);
+  for (const lang of ["ja", "en"]) {
+    const html = renderEstimate(d, product, lang, { escapeHtml, sanitizeUrl });
+    for (const n of [4, 5]) assert(html.includes(lang === "ja" ? "マイク増幅 " + n + "本相当" : "Mic preamp equivalents " + n));
+    assert.match(html, /data-qty="4" data-alternatives="5" data-cents="332"/);
+    assert.match(html, /class="delta">\+\$3\.32</);
+  }
+  for (const n of [-1, 2, 0.5, "1"])
+    assert.throws(() => check(paths, stages, [designs[0], assume("additional:extra", n)]), /circuit|auxiliary/);
+  assert.throws(() => check(paths, stages, [assume("base:extra", 1), assume("other:extra", 0)]), /Invalid circuit/);
+  for (const field of ["*", "Quantity"]) assert.throws(() => check(paths, stages, designs, field), /Invalid evidence/);
+  assert.throws(() => check(paths, [...rows, stages.at(-1)]), /auxiliary/);
+  assert.throws(() => check(paths, stages.slice(1)), /fixed microphone/);
+  assert.throws(() => check(paths, [...stages, ["duplicate", "mic", null, "headset"]]), /microphone path/);
+  assert.throws(() => check(paths, [...stages.slice(0, -1), ["extra", "mic", null, "mic"]]), /microphone path/);
+  assert.throws(() => check([...io, ["headset", "TRRS", 1, 2, null, "Aux Mic"]]), /auxiliary/);
+  assert.throws(() => check([...io, ["headset", "TRRS", 1, 1, null, "Aux Mic", "Switched", "line"]]), /auxiliary/);
+  assert.throws(() => check([...io, ["headset", "TRRS", 2, 1, null, "Aux Mic"]]), /microphone socket/);
+  assert.throws(() => check([...io, ["headset", "TRRS", 0, 1, null, "Aux Mic", "Independent", null, "mic"]]), /microphone socket/);
+  assert.throws(() => check(paths, [["mic", "mic", 3, "mic"], ...stages.slice(1)]), /fixed microphone count/);
+  assert.throws(() => check([["mic", "XLR", 3, 3, null, "Mic"], ...paths.slice(1)],
+    [["mic", "mic", 3, "mic"], ...stages.slice(1)]), /disagree with catalog/);
+});
+
+test("external talkback needs evidence for its switch to the built-in microphone", () => {
+  const paths = [...io, ["talk", "Talkback", 0, 1, null, "Internal In", "Independent", null, null],
+    ["external", "XLR", 1, 1, null, "Aux Mic", "Switched", "talk"]];
+  const stages = [...rows, ["selector", "inputStages", 1, "talk,external"], ["extra", "mic", null, "external"]];
+  const designs = [assume("base:extra", 0), assume("separate:extra", 1)];
+  const read = fields => fixture(paths, stages, "io:external", [], designs, "Path IDs",
+    fields.map(field => ["external", field]));
+  const fields = ["Role", "Interface", "Sockets", "Socket Group", "Input Channels", "Routing", "Shared With"];
+  assert.equal(read(fields).mic, 4);
+  for (const name of fields)
+    assert.throws(() => read(fields.filter(field => field !== name)), /Missing evidence.*io:external/);
+});
+
+test("two switched mic inputs can cross a converter boundary without changing the catalog preamps", () => {
+  const paths = [...io, ...["a", "b"].map(id => [id, "TS", 1, 1, null, "Aux Mic", "Switched", "mic"])];
+  const stages = rows.map(([id, kind, n, links]) =>
+    ["record", "front"].includes(id) ? [id, kind, null, links + ",a,b"] : [id, kind, n, links]);
+  stages.push(["extra", "mic", null, "a,b"]);
+  const designs = [assume("base:extra", 0), assume("base:front", 12), assume("base:record", 4),
+    assume("split:extra", 1), assume("split:front", 13), assume("split:record", 5),
+    assume("all:extra", 2), assume("all:front", 14), assume("all:record", 6)];
+  const d = fixture(paths, stages, "", [], designs);
+  for (const [i, { counts }] of d.circuits.alternatives.entries()) {
+    const differences = [false, true].map(trial =>
+      calculate(items({ ...d, ...counts }), trial).total - calculate(items(d), trial).total);
+    assert.deepEqual(differences, i ? [1427, 1727] : [1095, 1245]);
+  }
+});
 
 const designs = [
   assume("base:front", 12), assume("base:record", 4),

@@ -1,6 +1,6 @@
 // A path describes a signal. Multiple paths can use one socket or one circuit.
 export const stageKinds = ["mic", "inputStages", "adc", "dac", "lineDrivers", "headphoneAmps"];
-const inputRoles = ["Mic", "Line In", "Instrument", "Aux In", "Return", "Other In", "Internal In"];
+const inputRoles = ["Mic", "Aux Mic", "Line In", "Instrument", "Aux In", "Return", "Other In", "Internal In"];
 const outputRoles = ["Line Out", "Headphones", "Phone Send", "Click", "Send", "Other Out", "Internal Out"];
 export const roles = [...inputRoles, ...outputRoles, "Insert", "Mixer Out"];
 
@@ -35,15 +35,17 @@ export function codecCount({ adc, dac, adcMax = adc, dacMax = dac, slug }) {
 // Keep the simple-path calculation only for models without any stage metadata.
 export function stageCounts(paths, stages, slug, assumptions = [], evidence = []) {
   checkMixerSources(paths, stages, evidence, slug);
+  checkAuxiliaryMics(paths, stages, slug);
   if (!assumptions.length) return countStages(paths, stages, slug);
   const designs = new Map();
   for (const row of assumptions) {
     const [, design, id] = /^Circuit:([a-z0-9-]+):([a-z0-9-]+)$/.exec(row.Assumption) ?? [];
     const stage = stages.get(id);
     const reasons = [row["Reason EN"], row["Reason JA"]];
-    if (!stage || !["adc", "dac", "inputStages", "lineDrivers", "headphoneAmps"].includes(stage.Kind) ||
+    if (!stage || !stageKinds.includes(stage.Kind) ||
         stage.Quantity != null || stage["Maximum Quantity"] != null ||
-        !Number.isSafeInteger(row.Value) || row.Value < (stage.Kind === "lineDrivers" ? 0 : 1) ||
+        !Number.isSafeInteger(row.Value) || row.Value < (["lineDrivers", "mic"].includes(stage.Kind) ? 0 : 1) ||
+        (stage.Kind === "mic" && design === "base" && row.Value !== 0) ||
         reasons.some(r => typeof r !== "string" || !r.trim()))
       throw new Error("Invalid circuit assumption for " + slug + " " + row.Assumption);
     if (!designs.has(design)) designs.set(design, { values: new Map(), reasons });
@@ -76,6 +78,45 @@ export function stageCounts(paths, stages, slug, assumptions = [], evidence = []
   const counts = resolve(base.values);
   const alternatives = [...designs.values()].map(({ values, reasons }) => ({ counts: resolve(values), reasons }));
   return { ...counts, circuits: { reasons: base.reasons, alternatives } };
+}
+
+// Only the additional charge for a documented auxiliary signal can vary.
+// A zero here keeps its socket and input stage, and never removes a main preamp.
+function checkAuxiliaryMics(paths, stages, slug) {
+  const auxiliary = [...paths].filter(([, p]) => p.Role === "Aux Mic");
+  const microphones = [...stages.values()].filter(s => s.Kind === "mic");
+  if (!auxiliary.length && !microphones.some(s => s.Quantity == null)) return;
+  const links = stage => stage["Path IDs"]?.split(",").map(id => id.trim()) ?? [];
+  const fixed = new Set(), additional = new Set();
+  for (const stage of microphones) {
+    const assumed = stage.Quantity == null;
+    let channels = 0;
+    for (const id of links(stage)) {
+      const path = paths.get(id);
+      const covered = assumed ? additional : fixed;
+      if (path?.Role !== (assumed ? "Aux Mic" : "Mic") || covered.has(id))
+        throw new Error("Invalid circuit assumption for microphone path " + slug + " " + id);
+      covered.add(id);
+      channels += path["Input Channels"];
+    }
+    if (!assumed && (!channels || stage.Quantity !== channels))
+      throw new Error("Missing fixed microphone count for " + slug);
+  }
+  if (!fixed.size || [...paths].some(([id, p]) => p.Role === "Mic" && !fixed.has(id)))
+    throw new Error("Missing fixed microphone path for " + slug);
+  const inputs = new Set([...stages.values()].filter(s => s.Kind === "inputStages").flatMap(links));
+  for (const [id, path] of auxiliary) {
+    const group = [...paths.values()].filter(p => p["Socket Group"] === path["Socket Group"]);
+    if (group.some(p => p !== path && p.Role !== "Headphones") ||
+        group.reduce((n, p) => n + p.Sockets, 0) !== 1)
+      throw new Error("Invalid auxiliary microphone socket for " + slug + " " + id);
+    const parent = path["Shared With"];
+    const switched = ["Switched", "Exclusive"].includes(path.Routing) &&
+      (fixed.has(parent) || paths.get(parent)?.Role === "Internal In");
+    if (!additional.has(id) || path["Input Channels"] !== 1 || !inputs.has(id) ||
+        !(switched || (path.Routing === "Independent" && !parent)))
+      throw new Error("Invalid auxiliary microphone path for " + slug + " " + id);
+  }
 }
 
 // A reviewer traces each send on the manufacturer's block diagram. Require
@@ -169,10 +210,12 @@ function countStages(paths, stages, slug, varied = new Set()) {
       throw new Error("Invalid Maximum Quantity for " + slug + " " + id);
     if (!fixedZero) {
       const ids = links.split(",").map(s => s.trim());
+      const auxiliary = kind === "mic" && varied.has(id);
+      if (auxiliary && qty > ids.length) throw new Error("Excess auxiliary microphone count for " + slug);
       let mixerSend = false;
       for (const path of ids) {
         const signal = paths.get(path);
-        if (!accepts(kind, signal?.Role))
+        if (auxiliary ? signal?.Role !== "Aux Mic" : !accepts(kind, signal?.Role))
           throw new Error("Missing or incompatible stage path for " + slug + " " + id + " " + path);
         const parent = signal["Shared With"];
         if (kind === "lineDrivers" && paths.get(parent)?.Role === "Mixer Out") mixerSend = true;

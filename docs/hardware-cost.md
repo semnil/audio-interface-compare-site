@@ -32,12 +32,16 @@ For example, two main outputs and one stereo headphone amplifier can use two D/A
 
 ## Circuit assumptions and cost differences
 
-A trial rate is the editable cost of one unit. A design fixes the number of units. Both price modes use the same base design for the chart, table and subtotal. Use [approved design rows](hardware-columns.md#assumed-circuit-counts) only for documented routes with uncertain input splits, conversion points, line drivers or stereo headphone amplifier arrangements. Hold estimates with unresolved signal sources, sockets, switch functions, mic preamp counts or model variants.
+A trial rate is the editable cost of one unit. A design fixes the number of units. Both price modes use the same base design for the chart, table and subtotal. Use [approved design rows](hardware-columns.md#assumed-circuit-counts) only for documented routes with uncertain input splits, conversion points, line drivers, stereo headphone amplifier arrangements or separate amplification for [auxiliary microphones](hardware-columns.md#auxiliary-microphones). Hold estimates with unresolved signal sources, sockets, switch functions, main mic preamp counts or model variants.
+
+Keep the documented main preamp count in every design. The base includes the auxiliary signal with no separate preamp charge. Each additional mono preamp equivalent adds one SSM2019 at the reference rate in both modes. This compares costs without asserting which chip is fitted or how many inputs work simultaneously. Changes to analogue input stages affect only the trial subtotal. Recalculate the converter count from all A/D and D/A channels in each design.
 
 Each alternative changes only the specified counts. Sum all stages again and apply the codec formula once per design. Use the same accepted rates, inclusions, rounding per line and fixed costs. Show the alternative subtotal minus the base subtotal in USD, including zero. Never add differences to the chart, average designs or store a difference as a price. Editing or resetting a trial rate recalculates both sides. Published prices alone still rely on assumed counts.
 
 |Model and documented constraint|Chart basis|Alternative|Published prices only|Include trial rates at defaults|
 |---|---|---|---:|---:|
+|[Razer Audio Mixer](https://dl.razerzone.com/master-guides/RazerSynapse3/RAZERMIXERT2-00001318-en.pdf#page=21) selects the rear or front mic|1 preamp equivalent|2 with a shared input stage and converter|+$3.32|+$3.32|
+|[TOPPING Professional M62](https://download.topping.pro/downloads/M62-EN_V1.1.pdf#page=16) selects one of three sources for IN1|2 preamp equivalents, 4 input stages and 4 A/D|4 equivalents, 6 stages and 6 A/D with separate conversion|+$14.27|+$17.27|
 |[LEWITT Connect 2](https://www.lewitt-audio.com/blog/how-to-prevent-clipping) has a lower-gain safety path|2 input stages and 2 A/D|4 of each for separate protection|$0.00|+$3.00|
 |[IK Multimedia AXE I/O](https://cdn.shopify.com/s/files/1/1052/1303/4828/files/AXE-IO-User-Manual.pdf?v=1788193537) selects two of six input stages|2 A/D after selection|6 before selection|+$7.63|+$7.63|
 |[Antelope Audio Zen Tour Synergy Core](https://support.antelopeaudio.com/helpdesk/attachments/42076641922) routes talkback to monitors and headphones|9 A/D including talkback|8 with shared conversion|−$7.63|−$7.63|

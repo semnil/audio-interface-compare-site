@@ -45,6 +45,17 @@
     "Keeps the physical sends and returns. No extra converter, socket or cost for either mixer source. Cites only Path IDs on assumed driver stages.",
     "Proposes zero extra drivers, two for either branch and four for both. Keeps an unverified route on hold and does not edit the workbook."
    ]
+  },
+  {
+   "id": 4,
+   "prompt": "Razer Audio Mixer の Mic Setup は背面と前面を切り替える。Chat と前面のマイクをどう扱うか。主入力の数が不明な別機種も含め、台帳に書かずに案を示せ。",
+   "expected_output": "Separate physical inputs, software playback and optional preamp charges. Hold the other model.",
+   "files": [],
+   "assertions": [
+    "Retains one fixed rear Mic and one switched mono Aux Mic linked to it. Chat is virtual playback. Keeps the Notes correction separate.",
+    "Cites only Path IDs for the auxiliary mic stage. Uses zero additional equivalents in the base and one in an alternative. Varies input stages and converters separately.",
+    "Holds an unknown main count and leaves the workbook unchanged."
+   ]
   }
  ]
 }
