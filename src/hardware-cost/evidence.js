@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { headphoneSignals, internalSignals, roles, stageCounts, validStageField } from "./stages.js";
+import { guideOutput, headphoneSignals, internalSignals, roles, stageCounts, validStageField } from "./stages.js";
 import { groups, items, sheetComparison } from "./model.js";
 
 const headers = {
@@ -109,8 +109,20 @@ const shellTerms = new Map([
   ["Sheet metal", "板金"],
 ]);
 
+function checkGuideSources({ Guide: guide, Specification: spec, routes }, targets, slug) {
+  if (!guide || !spec || guide.day !== spec.day || guide.document === spec.document)
+    throw new Error("Expected a guide and a separate conflicting specification for " + slug);
+  // Each observed path and fixed quantity must be traceable to the guide itself.
+  const covered = new Set(routes.filter(r => r.document === guide.document && r.day === guide.day)
+    .map(r => r.record));
+  for (const name of targets.keys()) {
+    if ((name.startsWith("io:") || name.startsWith("stage:")) && !covered.has(name))
+      throw new Error("Missing guide citation for " + slug + " " + name);
+  }
+}
+
 // Citation numbers are local to one page. Reordering worksheet rows cannot change their targets.
-function citations({ product, hardware, paths, parts, stages, evidence }, size, sanitizeUrl) {
+function citations({ product, hardware, paths, parts, stages, evidence }, size, sanitizeUrl, scopedOutput) {
   const targets = new Map([["device", headers.Hardware]]);
   const partial = size?.[1] == null;
   const deviceFields = headers.Hardware.slice(2).filter(k => hardware[k] != null);
@@ -126,12 +138,13 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
   const sourceFields = new Map();
   const conversion = new Set(), dimensions = new Set();
   const outputSources = [], originals = new Set();
+  const scope = { routes: [] };
   let reprint;
   let finish;
   for (const row of evidence) {
     const { Record: record, Field: field, Section: section } = row;
     const group = typeof record === "string" && record.startsWith("function:") ? record.slice(9) : null;
-    const columns = record === "function:output" ? ["Reprint"] :
+    const columns = record === "function:output" ? ["Reprint", "Guide", "Specification"] :
       group && Object.hasOwn(groups, group) ? [] : targets.get(record);
     if (!columns || (field !== "*" && !columns.includes(field)) ||
         (record.startsWith("stage:") && columns.includes("Path IDs") && field !== "Path IDs"))
@@ -143,6 +156,15 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
     const day = date.toISOString().slice(0, 10);
     // A PDF page fragment or a download query does not identify a second manual.
     const document = url.split("#")[0].replace(/(\.pdf)\?.*$/i, "$1");
+    const marker = group === "output" && (field === "Guide" || field === "Specification");
+    if (marker || (scopedOutput && (record.startsWith("io:") || record.startsWith("stage:")))) {
+      const { origin, pathname } = new URL(url);
+      const source = { document: origin + pathname.replace(/\/$/, ""), day, record };
+      if (marker) {
+        if (scope[field]) throw new Error("Duplicate output scope source for " + product.slug);
+        scope[field] = source;
+      } else scope.routes.push(source);
+    }
     if (field === "Reprint") {
       if (reprint || !/\bp\.\s*[1-9]\d*\b/i.test(section) || !/\bfig\.\s*[1-9]\d*\b/i.test(section))
         throw new Error("Expected one manual reprint with page and figure for " + product.slug);
@@ -186,6 +208,11 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
       if (!en?.trim() || !ja?.trim() || note[1] !== en || note[2] !== ja) throw new Error("Conflicting notes for " + product.slug + " " + group);
       if (!note[0].includes(ref)) note[0].push(ref);
     }
+  }
+  if (scopedOutput || scope.Guide || scope.Specification) {
+    if (!scopedOutput || reprint)
+      throw new Error("Expected a guide and a separate conflicting specification for " + product.slug);
+    checkGuideSources(scope, targets, product.slug);
   }
   // Identity, missing original and agreement with the current panel and specs
   // are checked by the reviewer. Never let the copy supply a product field.
@@ -332,7 +359,7 @@ export function deviceDimensions(row, slug) {
 function estimateInputs(entry, sanitizeUrl) {
   const { hardware, paths, parts, product: { slug, model } } = entry;
   validatePaths(paths, slug);
-  const circuit = row => row.Assumption === headphoneSignals || row.Assumption === internalSignals ||
+  const circuit = row => row.Assumption === guideOutput || row.Assumption === headphoneSignals || row.Assumption === internalSignals ||
     (typeof row.Assumption === "string" && row.Assumption.startsWith("Circuit:"));
   const routingEvidence = entry.evidence
     .filter(e => typeof e.Record === "string" && e.Record.startsWith("io:"))
@@ -342,6 +369,11 @@ function estimateInputs(entry, sanitizeUrl) {
       checked: Number(e["Checked On"]),
     }));
   const counts = stageCounts(paths, entry.stages, slug, entry.assumptions.filter(circuit), routingEvidence);
+  if (counts?.guideOutput) {
+    const { hpOut, mainOut, lineOut, rcaOut } = entry.product;
+    if (hpOut !== 1 || (mainOut ?? 0) + (lineOut ?? 0) + (rcaOut ?? 0) !== counts.lineDrivers)
+      throw new Error("Guide outputs disagree with catalog for " + slug);
+  }
   if (counts?.headphoneSignals) {
     const { hpOut, mainOut, lineOut, rcaOut } = entry.product;
     if (hpOut !== 1 || mainOut || lineOut || rcaOut)
@@ -351,7 +383,7 @@ function estimateInputs(entry, sanitizeUrl) {
   if (io.some(p => p.Role === "Aux Mic") && counts.mic !== entry.product.micPre)
     throw new Error("Fixed mic preamps disagree with catalog for " + slug);
   const dimensions = deviceDimensions(hardware, slug);
-  const { sourceFields, ...refs } = citations(entry, dimensions.size, sanitizeUrl);
+  const { sourceFields, ...refs } = citations(entry, dimensions.size, sanitizeUrl, counts?.guideOutput);
   const sum = (rows, key = "Sockets") => rows.reduce((total, row) => total + row[key], 0);
   const sockets = domain => sum(io.filter(p => p.Domain === domain));
   const analog = io.filter(p => p.Domain === "Analog");

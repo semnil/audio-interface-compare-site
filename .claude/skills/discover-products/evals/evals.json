@@ -78,6 +78,17 @@
     "Keeps both channel counts and dedicated DAC quantities blank. Cites the five field values and Path IDs. Proposes Internal signals in circuits with both reasons.",
     "Checks both widths within every design. Holds on conflicts or a cost change. Leaves the workbook untouched."
    ]
+  },
+  {
+   "id": 7,
+   "prompt": "SSL ALPHA 8 は製品仕様だけに前面端子の +24 dBu バランスライン出力モードが載っている。公式操作ガイドの構成で登録案を示せ。まだ書き込まない。",
+   "expected_output": "Stage only the documented configuration and submit a bounded same-jack comparison for approval.",
+   "files": [],
+   "assertions": [
+    "Checks complete panel routing and settings 2 and 5 against the separate specification and preserves the disagreement without deciding mode availability.",
+    "Proposes paired Guide and Specification citations and one bilingual Guide output assumption of 1 outside observations. Keeps eight rear lines, a stereo headphone jack and fixed stages.",
+    "Compares amp reuse with a dedicated driver at the current rate in both modes. Holds incomplete guide configurations and leaves the workbook unchanged."
+   ]
   }
  ]
 }

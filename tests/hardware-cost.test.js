@@ -66,7 +66,8 @@ test("workbook dropdowns match the supported analogue roles and circuit kinds", 
   const validation = assumptions.getCell("C2").dataValidation;
   assert.equal(validation.type, "custom");
   assert.deepEqual(validation, assumptions.getCell("C5000").dataValidation);
-  for (const name of ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)", "Separate DSP", "Case basis", "DSP count", "Headphone signals", "Internal signals", "Circuit:"])
+  assert.ok(validation.formulae[0].length <= 255);
+  for (const name of ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)", "Separate DSP", "Case basis", "DSP count", "Headphone signals", "Internal signals", "Guide output", "Circuit:"])
     assert.ok(validation.formulae[0].includes(name));
   const upper = actual.getWorksheet("Hardware Stages");
   assert.equal(upper.getCell("G1").value, "Maximum Quantity");
@@ -74,6 +75,75 @@ test("workbook dropdowns match the supported analogue roles and circuit kinds", 
   assert.deepEqual(upper.getCell("G2").dataValidation, upper.getCell("G5000").dataValidation);
   for (const column of "EFGHIK")
     assert.ok(actual.getWorksheet("Hardware IO").getCell(column + "5000").dataValidation);
+});
+
+test("a guide-only configuration prices an extra driver without inventing a socket or signal", () => {
+  const product = catalog.find(p => p.slug === "ssl-alpha-8");
+  const book = new ExcelJS.Workbook();
+  for (const sheet of actual.worksheets.filter(s => s.name.startsWith("Hardware"))) {
+    const copy = book.addWorksheet(sheet.name);
+    sheet.eachRow((row, i) => {
+      if (i === 1 || (row.getCell(1).value === product.brand && row.getCell(2).value === product.model))
+        copy.addRow(row.values.slice(1));
+    });
+  }
+  const readOne = (p = product) => readHardware(book, [p], sanitizeUrl)[0];
+  const d = readOne();
+  assert.ok(d.guideOutput);
+  assert.deepEqual([d.outputSockets, d.adc, d.dac, d.lineDrivers, d.headphoneAmps], [9, 8, 10, 8, 1]);
+  assert.equal(d.circuits.alternatives.length, 1);
+  const alt = { ...d, ...d.circuits.alternatives[0].counts };
+  assert.deepEqual(alt, { ...d, lineDrivers: 9 });
+  const lines = items(d), other = items(alt);
+  const driver = lines.find(line => line.part === "ADA4075-2");
+  assert.deepEqual(other, lines.map(line => line === driver ? { ...line, qty: 9 } : line));
+  for (const trial of [false, true]) {
+    const total = rows => calculate(rows, trial, enclosureCost(d)).total;
+    assert.equal(total(other) - total(lines), driver.cents);
+  }
+  for (const lang of ["ja", "en"]) {
+    const html = page(d, product, lang);
+    assert.match(html, lang === "ja" ? /操作ガイドで確認できる構成/ : /chart follows the user guide/);
+    assert.match(html, lang === "ja" ? /設定5/ : /setting 5/);
+    assert.ok(html.includes("+24 dBu"));
+    assert.ok(html.includes('class="delta">+$' + (driver.cents / 100).toFixed(2)));
+  }
+  for (const mismatch of [{ hpOut: 2 }, { lineOut: 7 }])
+    assert.throws(() => readOne({ ...product, ...mismatch }), /disagree with catalog/);
+
+  const find = (name, match) => {
+    const sheet = book.getWorksheet("Hardware " + name);
+    return sheet.getRows(2, sheet.rowCount - 1).find(r => match(r.values));
+  };
+  const guide = find("Evidence", r => r[4] === "Guide");
+  const spec = find("Evidence", r => r[4] === "Specification");
+  const scope = find("Assumptions", r => r[3] === "Guide output");
+  const dac = find("Stages", r => r[4] === "dac" && r[5] === 2);
+  const jack = find("IO", r => r[13] === "Headphones");
+  for (const [row, column, value, message] of [
+    [guide, 4, "*", /separate conflicting specification/],
+    [spec, 4, "*", /separate conflicting specification/],
+    [spec, 4, "Guide", /Duplicate output scope/],
+    [spec, 5, guide.getCell(5).value.hyperlink + "?lang=en#levels", /separate conflicting specification/],
+    [spec, 6, new Date("2000-01-01"), /separate conflicting specification/],
+    [spec, 9, "Different", /Conflicting notes/],
+    [guide, 5, "https://example.org/unrelated", /Missing guide citation/],
+    [find("Evidence", r => r[3] === "stage:" + dac.getCell(3).value), 5, spec.getCell(5).value, /Missing guide citation/],
+    [scope, 3, "Lifetime Units", /separate conflicting specification/],
+    [scope, 4, 0, /Invalid guide output/],
+    [scope, 4, 2, /Invalid guide output/],
+    [scope, 6, " ", /Invalid guide output/],
+    [jack, 6, 2, /Invalid guide output/],
+    [dac, 5, 3, /Incorrect guide output count/],
+    [dac, 6, find("Stages", r => r[4] === "dac" && r[5] === 8).getCell(6).value, /Repeated guide output path/],
+  ]) {
+    const cell = row.getCell(column), saved = cell.value;
+    cell.value = value;
+    assert.throws(() => readOne(), message);
+    cell.value = saved;
+  }
+  book.getWorksheet("Hardware Assumptions").addRow([product.brand, product.model, "Circuit:base:play", 8, "Extra", "別案"]);
+  assert.throws(() => readOne(), /Invalid guide output/);
 });
 
 test("hardware sheets supply the calculation and the bilingual notes", () => {

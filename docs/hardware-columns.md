@@ -140,7 +140,7 @@ One row per source and target. Examples of `Record` are `device`, `io:hp1` and `
 |A|`Brand`|text|Catalog brand|
 |B|`Model`|text|Catalog model|
 |C|`Record`|text|device, io:Path ID, part:Part ID, stage:Stage ID or function:key|
-|D|`Field`|text|Column label, * for the row, or Reprint under the exception below|
+|D|`Field`|text|Column label, * for the row, or Reprint, Guide or Specification under the exceptions below|
 |E|`Source URL`|URL|Full link to the official source or the identified manual reprint below|
 |F|`Checked On`|date|Source check date in year-month-day order|
 |G|`Section`|text|Heading as printed in the source. Include the page number for PDFs.|
@@ -149,7 +149,7 @@ One row per source and target. Examples of `Record` are `device`, `io:hp1` and `
 
 Use `Record` = `device` with `Field` = `*` for a full set or a verified width/depth pair. Omit that citation when all dimension cells are empty. Name the field for other device observations. The heading in `Section` locates the evidence independently of the link label shown on the product page. For example, the Mackie dimensions appear under `p. 8 — Physical Properties (Product)`. Never generate a heading from a path ID or a column label. Merge rows only when the full evidence key matches. Keep distinct headings when a socket and its routing are documented separately.
 
-Use field `Case Finish` for a documented finish. A record such as `function:input` supplies the bilingual explanation shown under a function. Use `*` for the field and repeat the same explanation for each supporting URL. The build numbers the sources separately on each product page.
+Use field `Case Finish` for a documented finish. A record such as `function:input` supplies the bilingual explanation shown under a function. Normally use `*` for the field and repeat the same explanation for each supporting URL. The build numbers the sources separately on each product page.
 
 ### Earlier manual reprints
 
@@ -165,8 +165,8 @@ Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys
 |---|---|---|---|
 |A|`Brand`|text|Catalog brand|
 |B|`Model`|text|Catalog model|
-|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / Internal signals / `Circuit:<design>:<id>`|
-|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, Yes / No, Sheet / Comparison, a positive integer processor count, Mono or stereo for either signal assumption, or a circuit count as defined below|
+|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / Internal signals / Guide output / `Circuit:<design>:<id>`|
+|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, Yes / No, Sheet / Comparison, a positive integer processor count, Mono or stereo for either signal assumption, 1 for Guide output, or a circuit count as defined below|
 |E|`Reason EN`|text|Required reason in English|
 |F|`Reason JA`|text|Required reason in Japanese|
 
@@ -176,6 +176,13 @@ Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys
 - On Hardware Parts use `Function` = `mix` and `Kind` = SHARC DSP, Audio DSP, Blackfin DSP or HDX DSP. Keep shared processors distinct. Group identical dedicated chips on one row. Enter only documented identifiers in `Part Number` and documented physical counts in `Quantity`. Keep comparison parts out of these rows. Cite Kind, Part Number and Quantity where present on `part:<id>`. A single source establishing all fields may use `*`.
 - If a dedicated chip is identified without a count, leave Quantity blank and cite only documented fields by name. Put an approved comparison quantity in `DSP count` with its bilingual reason. Reject simultaneous actual and assumed counts, shared parts and multiple dedicated rows. Without either count leave the charge out.
 - The legacy area test uses `Lifetime Units`, `Tooling (USD)` and `Rate (cents/cm²)` together. Partial inputs or a second basis in `Case basis` fail. Legacy `Separate DSP` adds one unit for Yes and cannot accompany dedicated parts or `DSP count`.
+
+### Guide output
+
+1. The official user guide must establish the complete configuration being priced, including the available headphone settings and signal selection. The only disputed function may be an extra balanced line mode on the same headphone jack in a separate official specification. Preserve both claims. Obtain approval for the [limited estimate](hardware-cost.md#ssl-alpha-8). Hold if the discrepancy affects the documented configuration or if another source, switch, count or variant is unresolved.
+2. In Hardware Evidence add exactly one `function:output` row each for `Field=Guide` and `Field=Specification`. Use distinct documents checked on the same date. Record the exact setting and specification headings. Repeat the same bilingual note on every output citation. Explain the difference and leave availability open. A reviewer must check the documents. Cite that day's guide at least once for each path and each fixed stage. The build checks these links, the pair, dates and notes.
+3. Use fixed Hardware Stages. Count one independent stereo headphone jack, two D/A channels and one headphone amplifier. All other analogue outputs must be independent line sockets with one D/A channel and one driver each. Cover each path once per applicable stage kind. Match the first sheet's headphone and combined main, line and RCA output counts. Do not add a socket, path or part for the disputed mode.
+4. Add one `Guide output` assumption with numeric `Value=1`. Give both reasons for the chart basis and explain the unchanged cost if the amp is reused. The value adds one driver only in the alternative. Use the same comparison rate in both modes. Do not combine with converter ranges, signal or other circuit assumptions, or a reprinted manual.
 
 ### Unconfirmed headphone signals
 

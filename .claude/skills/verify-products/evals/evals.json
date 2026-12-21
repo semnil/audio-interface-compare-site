@@ -187,6 +187,17 @@
     "Requires one independent internal return and one blank DAC stage. Compares three versus four D/A channels within each input design and rejects eight versus nine at three A/D channels even in an alternative.",
     "Checks the left side of the spread and reports printed page 38 at PDF position 20."
    ]
+  },
+  {
+   "id": 16,
+   "prompt": "SSL ALPHA 8 の操作ガイドに限定した試算を検証せよ。仕様表がガイドと同じURLの別の見出しの場合や、別案で出力端子や D/A が増える場合も判定せよ。",
+   "expected_output": "Verify independent documents, fixed guide routing, scope disclosure and a one-driver change only.",
+   "files": [],
+   "assertions": [
+    "Requires one same-day Guide and Specification pair with matching bilingual notes. Rejects missing, duplicate, orphaned or same-document markers and unconfirmed routing in the guide.",
+    "Checks eight A/D, ten D/A, nine output sockets, one stereo amp and eight versus nine line drivers. Rejects any extra socket or signal, mixed assumptions and reprint evidence.",
+    "Confirms the mode remains unverified and the same-jack delta stays zero for reuse or one ADA4075-2 for dedicated drive in both languages and modes through edits and reset."
+   ]
   }
  ]
 }

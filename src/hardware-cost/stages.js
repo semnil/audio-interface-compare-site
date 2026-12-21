@@ -32,10 +32,51 @@ export function codecCount({ adc, dac, adcMax = adc, dacMax = dac, slug }) {
   return chips;
 }
 
-// One independent listening jack can cost the same for mono and stereo.
-// Keep the unobserved width out of the paths and derive both charges here.
 export const headphoneSignals = "Headphone signals";
 export const internalSignals = "Internal signals";
+export const guideOutput = "Guide output";
+
+// Price one hypothetical driver on the existing listening jack. The guide
+// configuration alone supplies the paths, converter counts and socket totals.
+function guideDesign(paths, stages, slug, assumptions) {
+  const [row] = assumptions;
+  const reasons = [row["Reason EN"], row["Reason JA"]];
+  const phones = [...paths].filter(([, p]) => p.Role === "Headphones");
+  const [id, jack] = phones[0] ?? [];
+  const outputs = [...paths].filter(([, p]) => p.Domain === "Analog" && p["Output Channels"] > 0);
+  const counts = countStages(paths, stages, slug, new Set());
+  if (assumptions.length !== 1 || row.Value !== 1 || reasons.some(r => typeof r !== "string" || !r.trim()) ||
+      phones.length !== 1 || jack.Sockets !== 1 || jack["Output Channels"] !== 2 ||
+      [...paths.values()].some(p => p["Shared With"] === id || (p !== jack && p["Socket Group"] === jack["Socket Group"])) ||
+      outputs.length < 2 || outputs.some(([, p]) => p.Routing !== "Independent" || p["Shared With"] ||
+        p["Input Channels"] != null || (p !== jack && (p.Role !== "Line Out" || p.Sockets !== p["Output Channels"]))) ||
+      counts.adcMax != null || counts.dacMax != null)
+    throw new Error("Invalid guide output configuration for " + slug);
+  // A matching sum alone could hide an omitted path or an extra converter.
+  for (const kind of ["dac", "lineDrivers", "headphoneAmps"]) {
+    const remaining = new Map(outputs.filter(([, p]) => accepts(kind, p.Role)));
+    for (const stage of stages.values()) {
+      if (stage.Kind !== kind || !stage.Quantity) continue;
+      let expected = 0;
+      for (const key of stage["Path IDs"].split(",").map(s => s.trim())) {
+        const path = remaining.get(key);
+        if (!path) throw new Error("Repeated guide output path for " + slug + " " + kind);
+        remaining.delete(key);
+        expected += kind === "headphoneAmps" ? 1 : path["Output Channels"];
+      }
+      if (stage.Quantity !== expected) throw new Error("Incorrect guide output count for " + slug + " " + kind);
+    }
+    if (remaining.size) throw new Error("Missing guide output path for " + slug + " " + kind);
+  }
+  const alternative = {
+    counts: { ...counts, lineDrivers: counts.lineDrivers + row.Value },
+    reasons: [
+      "If the unconfirmed mode needs a separate balanced line driver, add one driver for the same jack. The socket and converter counts stay the same.",
+      "未確認のモードに専用のバランス出力回路が必要な場合、同じ端子に駆動回路を1本加えます。端子数と変換する信号の本数は変わりません。",
+    ],
+  };
+  return { ...counts, guideOutput: true, circuits: { reasons, alternatives: [alternative] } };
+}
 
 // A single socketless effects return can vary only its own D/A demand.
 // Resolve its bounds before pricing each circuit design, without filling in the path.
@@ -103,6 +144,8 @@ function headphoneRange(paths, stages, slug, assumptions, evidence) {
 export function stageCounts(paths, stages, slug, assumptions = [], evidence = []) {
   checkMixerSources(paths, stages, evidence, slug);
   checkAuxiliaryMics(paths, stages, slug);
+  if (assumptions.some(a => a.Assumption === guideOutput))
+    return guideDesign(paths, stages, slug, assumptions);
   if (assumptions.some(a => a.Assumption === headphoneSignals))
     return headphoneRange(paths, stages, slug, assumptions, evidence);
   const returns = assumptions.filter(a => a.Assumption === internalSignals);
