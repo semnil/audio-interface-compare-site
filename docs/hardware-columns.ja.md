@@ -140,7 +140,7 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 |A|`Brand`|text|台帳と同じ表記|
 |B|`Model`|text|台帳と同じ表記|
 |C|`Record`|text|device / io:経路名 / part:部品群名 / stage:回路群名 / function:機能名|
-|D|`Field`|text|対象の列名。行全体は *。下記の転載の例外には Reprint|
+|D|`Field`|text|対象の列名。行全体は *。下記の例外には Reprint、Guide、Specification のいずれか|
 |E|`Source URL`|URL|公式資料か下記の旧版説明書の転載。完全な URL を保存|
 |F|`Checked On`|date|資料を確認した日。年、月、日の順|
 |G|`Section`|text|資料にある見出しを原文で記録。PDF はページ番号も記録。|
@@ -149,7 +149,7 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 
 本体寸法3辺または高さを除く幅と奥行きの根拠は `Record` を `device`、`Field` を `*` にする。寸法がすべて空欄ならこの行は作らない。本体のほかの項目は `Field` に列名を指定する。`Section` には製品ページのリンク名と分けて、資料内の掲載位置を記録する。たとえば Mackie の寸法は `p. 8 — Physical Properties (Product)` に載っている。経路名や列名から見出しを作らない。重複判定に使う項目がすべて同じ行だけをまとめる。端子の仕様と信号経路が別の箇所にある場合は両方残す。
 
-表面処理の資料は `Field` を `Case Finish` にする。`function:input` のように機能を指定した行は、製品ページで各項目を開いたときの説明に使う。`Field` は `*` とし、複数の資料を使う場合は同じ日英の説明を各行に入れる。資料番号は製品ごとに振る。
+表面処理の資料は `Field` を `Case Finish` にする。`function:input` のように機能を指定した行は、製品ページで各項目を開いたときの説明に使う。通常は `Field` を `*` とし、複数の資料を使う場合は同じ日英の説明を各行に入れる。資料番号は製品ごとに振る。
 
 ### 旧版説明書の転載
 
@@ -165,8 +165,8 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 |---|---|---|---|
 |A|`Brand`|text|ブランド名|
 |B|`Model`|text|世代を含む機種名|
-|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / Internal signals / `Circuit:<design>:<id>`|
-|D|`Value`|数値または選択肢|順に正の整数、0以上の米ドル、0以上の米セント、Yes / No、Sheet / Comparison、DSP 個数は正の整数、信号数の仮定2種はいずれも Mono or stereo、回路数は下記の条件に従う|
+|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / Internal signals / Guide output / `Circuit:<design>:<id>`|
+|D|`Value`|数値または選択肢|順に正の整数、0以上の米ドル、0以上の米セント、Yes / No、Sheet / Comparison、DSP 個数は正の整数、信号数の仮定2種はいずれも Mono or stereo、Guide output は1、回路数は下記の条件に従う|
 |E|`Reason EN`|text|理由を英語で記録。必須|
 |F|`Reason JA`|text|理由を日本語で記録。必須|
 
@@ -176,6 +176,13 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 - Hardware Parts の `Function` は `mix`。`Kind` は SHARC DSP、Audio DSP、Blackfin DSP、HDX DSP のいずれか。共用回路と区別する。同種の専用チップは1行にまとめる。確認した型番だけを `Part Number` に、確認した実装数だけを `Quantity` に記録する。比較用の型番は書かない。`part:<id>` に種類、型番、個数の各出典を付ける。同じ資料で全項目を確認した場合は `*` も使える。
 - チップを確認できても実数を確認できない場合、`Quantity` は空欄とし、確認した項目にだけ列名を指定して出典を付ける。承認された仮定の個数は `DSP count` に入れる。個数を仮定する理由を日英で示す。実数との併記、共用部品、複数の専用 DSP 行は受け付けない。個数も仮定もなければ未算入。
 - 従来の面積式を使うテストでは `Lifetime Units`、`Tooling (USD)`、`Rate (cents/cm²)` の3行をそろえる。部分入力や `Case basis` との併用は不可。従来の `Separate DSP` は Yes で1個を加える。専用 DSP の部品行や `DSP count` と併用しない。
+
+### 操作ガイドに限定する出力
+
+1. 公式操作ガイドだけで、ヘッドホンの設定や試聴する音の選び方を含め、試算する構成全体を確認する。相違を認めるのは、別の公式仕様表に同じヘッドホン端子のバランスライン出力モードが追加で載っている場合に限る。両方の記述を残し、[構成を限定した試算](hardware-cost.ja.md#ssl-alpha-8)の承認を得る。相違が基準案に影響する場合や、ほかに信号源、切替、本数、機種の違いが未確認の場合は保留する。
+2. Hardware Evidence の `function:output` に `Field=Guide` と `Field=Specification` を1行ずつ記録する。同じ日に確認した別々の資料を使い、該当する設定と仕様の正確な見出しを記す。出力の各行に同じ日英の説明を入れ、資料の違いと追加モードが使えるか未確認であることを示す。各経路と各回路の固定本数に、その日に確認したガイドを少なくとも1か所ずつ引用する。ビルドで引用先、2行の組、日付、説明を検査し、検証者が原文を照合する。
+3. Hardware Stages の本数は固定する。独立したステレオヘッドホン端子1口に D/A 2本とアンプ1組を数える。ほかのアナログ出力はすべて独立したライン端子で、1口につき D/A と駆動回路を各1本とする。各経路を該当する回路の種類ごとに1回ずつ数える。先頭シートのヘッドホン数と、メイン・ライン・RCA 出力の合計に合わせる。未確認のモード用に端子や経路、搭載部品を足さない。
+4. `Guide output` の仮定を1行作り、`Value` は数値の1とする。基準案の理由とアンプを共用できる場合に同額となることを日英で記す。1は別案だけに加える駆動回路の本数。どちらの集計でも同じ比較単価を使う。変換数の幅、信号数やほかの回路数の仮定、旧版説明書の転載とは併用しない。
 
 ### ヘッドホンの信号数が未確認の場合
 

@@ -47,7 +47,7 @@ Six mic preamps, one codec, six line drivers and one headphone amplifier cost $3
 
 ## Circuit assumptions and cost differences
 
-A trial rate is the editable cost of one unit. A design fixes the number of units. Both price modes use the same base design for the chart, table and subtotal. Use [approved design rows](hardware-columns.md#assumed-circuit-counts) only for documented routes with uncertain input splits, conversion points, line drivers, stereo headphone amplifier arrangements or separate amplification for [auxiliary microphones](hardware-columns.md#auxiliary-microphones). Hold estimates with unresolved signal sources, sockets, switch functions, main mic preamp counts or model variants.
+A trial rate is the editable cost of one unit. A design fixes the number of units. Both price modes use the same base design for the chart, table and subtotal. Use [approved design rows](hardware-columns.md#assumed-circuit-counts) only for documented routes with uncertain input splits, conversion points, line drivers, stereo headphone amplifier arrangements or separate amplification for [auxiliary microphones](hardware-columns.md#auxiliary-microphones). Hold estimates with unresolved signal sources, sockets, switch functions, main mic preamp counts or model variants within the configuration being priced.
 
 Keep the documented main preamp count in every design. The base includes the auxiliary signal with no separate preamp charge. Each additional mono preamp equivalent adds one SSM2019 at the reference rate in both modes. This compares costs without asserting which chip is fitted or how many inputs work simultaneously. Changes to analogue input stages affect only the trial subtotal. Recalculate the converter count from all A/D and D/A channels in each design.
 
@@ -68,6 +68,14 @@ Each alternative changes only the specified counts. Sum all stages again and app
 |[Yamaha AG06 MK2](https://data.yamaha.com/download/files/2077751) includes a separate stereo output|4 A/D, 6 D/A|8 A/D, 5 D/A with digital mixing|+$7.63|+$7.63|
 
 The Yamaha diagrams omit conversion points. The base uses two processing channels and the stereo recording mix for A/D, then the processed pair, stereo reverb and USB return for D/A. The alternatives convert individual inputs, share monitor conversion with headphones and count the mono phone send. AG06 MK2 adds the stereo output pair. Connect 2 and AXE I/O retain D/A ranges of 2–4 and 5–7 respectively. Both endpoints cost the same within each design.
+
+### SSL ALPHA 8
+
+Limit the estimate to the [configuration in the official user guide](https://support.solidstatelogic.com/hc/en-gb/articles/24677088231709-SSL-ALPHA-8-User-Guide). The front and rear panel tutorials and setting 2 establish eight line inputs, eight line outputs and one independently selectable stereo headphone jack. Setting 5 lists Standard, High Impedance and High Sensitivity. The headphone specifications give +18, +10 and 0 dBu. The [product page under Headphone Output](https://www.solidstatelogic.com/products/alpha8) also lists a +24 dBu balanced line mode on that jack. The guide gives no selection procedure. Its availability remains unconfirmed.
+
+Apply the [guide output rule](hardware-columns.md#guide-output) only to this type of disagreement. At the 2026-12-21 rates, eight A/D and ten D/A channels require two AD1938 equivalents. Add eight ADA4075-2 equivalents for the rear outputs and one SSM6322 equivalent for headphones. The subtotals are $27.27 with published rates and $136.65 with the initial trial rates. Enclosure and dedicated processor costs are excluded.
+
+If the additional mode exists and reuses the headphone amplifier, the difference is $0.00. A dedicated balanced driver on the same jack would add one ADA4075-2 equivalent (+$1.13), giving $28.40 and $137.78. Both designs retain the headphone amplifier, nine analogue output sockets and the same converter count. This comparison does not establish the installed circuit.
 
 ### Output design examples
 
