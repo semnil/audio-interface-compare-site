@@ -101,8 +101,10 @@ export function items(d, { includeDriver = false } = {}) {
     ["Line and headphone sockets", "ラインとヘッドホンの端子"]);
   if (d.usb) add("digital", 1, 600, ["USB audio controller", "USB 音声の転送を担う制御回路"]);
   add("digital", d.usb, 100, ["Data port and signal protection", "通信用端子と信号線の保護回路"]);
-  if (d.extraDigital) add("digital", d.extraDigital, 150, ["Other data ports and interface circuits", "その他のデジタル端子と接続回路"]);
+  const portCents = 150;
+  if (d.extraDigital) add("digital", d.extraDigital, portCents, ["Other data ports and interface circuits", "その他のデジタル端子と接続回路"]);
   add("control", 1, 150, ["Settings memory and control I/O", "設定の保存と操作信号の入出力"]);
+  if (d.pedalSockets) add("control", d.pedalSockets, portCents, ["Footswitch or pedal jacks", "フットスイッチ・ペダル端子"]);
   const panel = {
     rings: [500, "Knobs, buttons and light rings", "つまみ・ボタン・光のリング"],
     meters: [1500, "Knobs, switches and meter panel", "つまみ・スイッチ・メーター部"],

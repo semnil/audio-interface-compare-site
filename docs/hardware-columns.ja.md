@@ -33,18 +33,22 @@
 |F|`Case Material`|text|本体の材質。パネルだけの材質と区別|
 |G|`Case Finish`|text|表面処理。例は Anodised|
 |H|`Case Process`|text|確認した加工法。材質だけから決めない|
-|I|`Power Source`|enum|USB / USB or DC / DC / AC / Battery / Other|
+|I|`Power Source`|enum|USB / USB or DC / FireWire or DC / DC / AC / Battery / Other|
 |J|`Adapter Included`|enum|AC アダプターの同梱。Yes / No|
 |K|`DC Input (V)`|decimal > 0|本体側の直流入力の定格電圧|
 |L|`DC Input (A)`|decimal > 0|同じ給電条件の定格電流|
 |M|`Device Power (W)`|decimal > 0|機器が必要とする電力。条件は資料欄へ|
 |N|`Adapter Power (W)`|decimal > 0|同梱アダプターの定格出力|
-|O|`Display Type`|enum|Light rings / Light rings and meter / Meters / Touchscreen / LCD / OLED / TFT / None / Other|
+|O|`Display Type`|enum|Light rings / Light rings and meter / Light rings and separate meter / Meters / Touchscreen / LCD / OLED / TFT / None / Other|
 |P|`Screen Size (in)`|decimal > 0|画面の対角寸法。インチ単位|
 |Q|`Encoders`|integer ≥ 0|回転エンコーダー数|
 |R|`Knobs`|integer ≥ 0|エンコーダー以外のつまみ数|
 |S|`Buttons`|integer ≥ 0|押しボタンの数|
 |T|`Length (mm)`|decimal > 0|正面がどちらの辺か不明で、資料に長さとある場合の値|
+
+電源の区分は給電方法で決める。FireWire 給電と外部直流電源を使い分ける機種は `FireWire or DC` とし、電源の同梱は J 列で別に確認する。USB 接続時に直流電源が必要なら、その条件を `function:power` に記す。
+
+リングとは別のメーターを図や説明で確認できた場合だけ `Light rings and separate meter` を使う。リングがメーターを兼ねる場合や、両者が別か分からない場合は `Light rings and meter` を使う。表示箇所と役割を `function:panel` に記す。
 
 3辺がそろう場合は D に高さを記入し、底面の2辺を記入する。幅と奥行きなら C と E を使い、T は空欄にする。高さが明記され、残る2辺が「長さと幅」または「長さと奥行き」なら、T と C または T と E を使う。使わない欄は空欄にする。資料にある呼び名を保ち、長さの二重記入や、最短の辺を高さとする推測はしない。
 
@@ -80,6 +84,8 @@
 |K|`Mic Gain (dB)`|decimal ≥ 0|同じ仕様の入力群のゲイン幅|
 |L|`Socket Group`|text|同じ物理端子群を示す機種内の識別子|
 |M|`Role`|enum|アナログ経路の役割。選択肢は Hardware Stages を参照|
+
+操作用のフットスイッチやペダルの端子は `Domain=Digital`、`Interface=Footswitch` または `Interface=Foot pedal` とする。物理端子数を `Sockets` に記す。費目は本体制御とし、音声を通すボリュームペダルの送受信端子はアナログ経路に残す。
 
 ## Hardware Parts
 
