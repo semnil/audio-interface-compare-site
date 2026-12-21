@@ -1,6 +1,6 @@
 # Estimated audio interface hardware cost breakdown
 
-[日本語](hardware-cost.ja.md) · Six reference prices checked on Analog Devices on 2026-12-21
+[日本語](hardware-cost.ja.md) · Six reference prices checked on Analog Devices on 2026-12-22
 
 ## What the pie measures
 
@@ -88,7 +88,7 @@ A return on the P2 adds one input stage and one A/D channel per signal. All thre
 
 Limit the estimate to the [configuration in the official user guide](https://support.solidstatelogic.com/hc/en-gb/articles/24677088231709-SSL-ALPHA-8-User-Guide). The front and rear panel tutorials and setting 2 establish eight line inputs, eight line outputs and one independently selectable stereo headphone jack. Setting 5 lists Standard, High Impedance and High Sensitivity. The headphone specifications give +18, +10 and 0 dBu. The [product page under Headphone Output](https://www.solidstatelogic.com/products/alpha8) also lists a +24 dBu balanced line mode on that jack. The guide gives no selection procedure. Its availability remains unconfirmed.
 
-Apply the [guide output rule](hardware-columns.md#guide-output) only to this type of disagreement. At the 2026-12-21 rates, eight A/D and ten D/A channels require two AD1938 equivalents. Add eight ADA4075-2 equivalents for the rear outputs and one SSM6322 equivalent for headphones. The subtotals are $27.27 with published rates and $136.65 with the initial trial rates. Enclosure and dedicated processor costs are excluded.
+Apply the [guide output rule](hardware-columns.md#guide-output) only to this type of disagreement. At the 2026-12-22 rates, eight A/D and ten D/A channels require two AD1938 equivalents. Add eight ADA4075-2 equivalents for the rear outputs and one SSM6322 equivalent for headphones. The subtotals are $27.27 with published rates and $136.65 with the initial trial rates. Enclosure and dedicated processor costs are excluded.
 
 If the additional mode exists and reuses the headphone amplifier, the difference is $0.00. A dedicated balanced driver on the same jack would add one ADA4075-2 equivalent (+$1.13), giving $28.40 and $137.78. Both designs retain the headphone amplifier, nine analogue output sockets and the same converter count. This comparison does not establish the installed circuit.
 
