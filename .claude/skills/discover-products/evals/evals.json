@@ -89,6 +89,17 @@
     "Proposes paired Guide and Specification citations and one bilingual Guide output assumption of 1 outside observations. Keeps eight rear lines, a stereo headphone jack and fixed stages.",
     "Compares amp reuse with a dedicated driver at the current rate in both modes. Holds incomplete guide configurations and leaves the workbook unchanged."
    ]
+  },
+  {
+   "id": 8,
+   "prompt": "Maono P2 と Maonocaster E2 Gen2 のスマホ出力で、戻りやスピーカーの音が未確認の場合の登録案を示せ。P1 のカメラの共用条件も使えるか。書き込みはしない。",
+   "expected_output": "Stage the two approved TRRS layouts without inventing signal observations or reusing P1 routing.",
+   "files": [],
+   "assertions": [
+    "Verifies the analogue phone destination and exact variant, distinguishes OTG, and keeps both channels, routing and parent blank for uncertain paths with five field-specific citations.",
+    "Separates the bilingual TRRS value of 1 and all four base totals from observations. Proposes three P2 designs with separate camera drive and four E2 Gen2 designs with stereo AUX and no assumed phone return.",
+    "Requires common headphone mix and level, charges the physical sockets once and holds other unconfirmed layouts. Leaves the workbook untouched."
+   ]
   }
  ]
 }

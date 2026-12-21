@@ -58,7 +58,7 @@ In either case cite the reviewed source under `function:enclosure` / `*` and exp
 
 Sockets and signal sharing
 
-One row per group of sockets with identical conditions or per recording medium. The key is `Brand`, `Model` and `Path ID`. Count a multifunction jack once in the primary row. References must resolve within the model. Reject self references, cycles and missing targets. Every path requires `Routing`. A recorded `Headphones` output count must be even. Only [the single-jack comparison](#unconfirmed-headphone-signals) allows that headphone count to be unknown. For a socketless effects return see [unconfirmed internal signals](#unconfirmed-internal-signals).
+One row per group of sockets with identical conditions or per recording medium. The key is `Brand`, `Model` and `Path ID`. Count a multifunction jack once in the primary row. References must resolve within the model. Reject self references, cycles and missing targets. Every path requires `Routing` except the explicitly unconfirmed paths in the [TRRS layouts](#trrs). A recorded `Headphones` output count must be even. Only [the single-jack comparison](#unconfirmed-headphone-signals) allows that headphone count to be unknown. For a socketless effects return see [unconfirmed internal signals](#unconfirmed-internal-signals).
 
 - `Independent` denotes separate signals. `Shared` reuses a signal. `Parallel` exposes the same output on different sockets. `Switched` selects a function on a path. `Exclusive` identifies mutually exclusive paths. The last four require `Shared With`. For multiple modes represented by a single row, describe the switch in the evidence.
 - Without [Hardware Stages](#hardware-stages) rows, every two output channels of `Headphones` rows add a headphone amp, apart from `Exclusive` rows. Record both jacks of one amp in a single row.
@@ -122,7 +122,7 @@ Use positive bounds only when the documented signal paths limit the conversion c
 
 Use all six kinds. Enter a single sourced zero only for a confirmed absence. Keep unknowns in staging except for the explicit circuit assumptions below. Record each circuit group once even if several paths use it. Use distinct IDs for separate driver stages fed by one DAC. For verified quantities, record the source under `stage:<id>` with `Field` set to `*` or `Quantity`. For a range, cite the two bounds together with `*` or separately with `Quantity` and `Maximum Quantity`. A source for one value must establish the circuit, count and applicable routes. Never infer converter channels from USB track counts.
 
-Assign a Role to each Analog row only. Internal In and Internal Out describe documented analogue signals inside the device, such as the output of a wireless receiver before A/D. These roles and the source-only `Mixer Out` role require zero sockets and a blank Socket Group. All other analogue rows require a Socket Group. Give one row in each socket group the physical count, and every other row zero. For instance, a telephone jack uses one Line In row and one Phone Send row. A shared socket group does not imply a shared signal. Use Routing and Shared With independently.
+Assign a Role to each Analog row only. Internal In and Internal Out describe documented analogue signals inside the device, such as the output of a wireless receiver before A/D. These roles and the source-only `Mixer Out` role require zero sockets and a blank Socket Group. All other analogue rows require a Socket Group. Give one row in each socket group the physical count, and every other row zero. For instance, a confirmed two-way telephone jack uses one Line In row and one Phone Send row. A shared socket group does not imply a shared signal. Use Routing and Shared With independently.
 
 - Inputs use Mic, Aux Mic, Line In, Instrument, Aux In, Return, Other In or Internal In. Use `Mic` for fixed `mic` counts. Reserve `Aux Mic` for the [additional preamp comparison](#auxiliary-microphones). Use input roles for `inputStages` and `adc`.
 - Outputs use Line Out, Headphones, Phone Send, Click, Send, Other Out or Internal Out. Use output roles for `dac`. Only Headphones supports `headphoneAmps`. Line Out, Phone Send and Send may use `lineDrivers` where a comparable driver exists.
@@ -165,8 +165,8 @@ Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys
 |---|---|---|---|
 |A|`Brand`|text|Catalog brand|
 |B|`Model`|text|Catalog model|
-|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / Internal signals / Guide output / `Circuit:<design>:<id>`|
-|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, Yes / No, Sheet / Comparison, a positive integer processor count, Mono or stereo for either signal assumption, 1 for Guide output, or a circuit count as defined below|
+|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / Internal signals / Guide output / TRRS / `Circuit:<design>:<id>`|
+|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, Yes / No, Sheet / Comparison, a positive integer processor count, Mono or stereo for either signal assumption, 1 for Guide output or TRRS, or a circuit count as defined below|
 |E|`Reason EN`|text|Required reason in English|
 |F|`Reason JA`|text|Required reason in Japanese|
 
@@ -176,6 +176,20 @@ Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys
 - On Hardware Parts use `Function` = `mix` and `Kind` = SHARC DSP, Audio DSP, Blackfin DSP or HDX DSP. Keep shared processors distinct. Group identical dedicated chips on one row. Enter only documented identifiers in `Part Number` and documented physical counts in `Quantity`. Keep comparison parts out of these rows. Cite Kind, Part Number and Quantity where present on `part:<id>`. A single source establishing all fields may use `*`.
 - If a dedicated chip is identified without a count, leave Quantity blank and cite only documented fields by name. Put an approved comparison quantity in `DSP count` with its bilingual reason. Reject simultaneous actual and assumed counts, shared parts and multiple dedicated rows. Without either count leave the charge out.
 - The legacy area test uses `Lifetime Units`, `Tooling (USD)` and `Rate (cents/cm²)` together. Partial inputs or a second basis in `Case basis` fail. Legacy `Separate DSP` adds one unit for Yes and cannot accompany dedicated parts or `DSP count`.
+
+### TRRS
+
+Use [the phone comparison](hardware-cost.md#trrs) only with approval of the exact model, layout and alternatives. Both layouts require documented combo mic inputs, one stereo monitor mix with two headphone jacks under a common level control and analogue output to a phone. Count each physical socket once and reconcile the totals with the catalog. Keep alternate combo modes on `Exclusive` rows with zero sockets and the mic parent.
+
+1. In Hardware IO record one `Phone Send` group with `Interface=3.5 mm TRRS`. In the speaker layout also record one `Line Out` and one `Aux In`, each a single `3.5 mm TRS` socket. For these uncertain paths cite `Role`, `Interface`, `Domain=Analog`, `Sockets` and `Socket Group` individually. Leave both channel counts, `Routing` and `Shared With` blank. Do not add a hypothetical return, internal analogue receiver path or extra connector.
+2. Use one stage per kind. Fix `mic` to the main preamps and `headphoneAmps` to one. Link `inputStages` and `adc` to all documented analogue inputs, `lineDrivers` to all non-headphone outputs and `dac` to all analogue outputs. For these four totals leave both quantities blank and cite only `Path IDs`. Keep unknowns in the bilingual notes.
+3. In Hardware Assumptions enter one `TRRS` row, numeric `Value=1` per phone jack and a bilingual warning above the chart. Use `Circuit:base:<id>` for all four totals. Override only changes. Match input stages to A/D and D/A to line drivers plus two monitor signals. Charge one driver per non-headphone signal. Never combine these rows with other signal or guide exceptions.
+4. Include each permitted combination once, using the first as the chart basis. The site fills widths only in calculation copies. Never write them back as observations.
+
+|Layout|Additional evidence|Totals for input stages, A/D, D/A, line drivers|
+|---|---|---|
+|One phone jack and a stereo camera|Independent main L/R pair and a separate `3.5 mm TRS` camera jack. Cite camera `Output Channels=2`. Leave its routing and parent blank.|For two main inputs use (2,2,7,5), (3,3,7,5), (4,4,7,5) for no, mono and stereo return on the existing phone jack.|
+|Two phone jacks and one speaker jack|One-way Bluetooth audio input, `Interface=Bluetooth`, `Domain=Digital`, independent, zero sockets and blank channels. No phone returns in this comparison.|With two main inputs and assumed stereo AUX use (4,4,6,4), (4,4,5,3), (6,6,6,4), (6,6,5,3). Cross stereo or mono speaker with zero or two extra conversions after reception.|
 
 ### Guide output
 
@@ -202,9 +216,9 @@ Allow exactly one independent internal effect return when the route is known and
 
 ### Assumed circuit counts
 
-1. Verify sockets, signals and switching conditions in official sources. Use an approved design where the arrangement of `adc`, `dac`, `inputStages`, `lineDrivers` or `headphoneAmps` is unclear. For `mic` only the additional cost of auxiliary inputs qualifies under the conditions below. Never assume the main preamp count, signal source, socket or variant. Keep these choices out of catalog specifications, installed parts and rates.
+1. Verify sockets, signals and switching conditions in official sources. Use an approved design where the arrangement of `adc`, `dac`, `inputStages`, `lineDrivers` or `headphoneAmps` is unclear. For `mic` only the additional cost of auxiliary inputs qualifies under the conditions below. Always verify the main preamp count, socket and variant. Verify the signal source except where [TRRS](#trrs) explicitly leaves it open. Keep these choices out of catalog specifications, installed parts and rates.
 2. In Hardware Stages retain `Kind` and `Path IDs` and leave both quantity cells blank. Hardware Evidence must cite only `Path IDs` on `stage:<id>`. Wildcards and quantity citations are invalid here. For possible converter sharing, record `Possible` with its parent and link both paths to the same varying converter stage.
-3. Enter `Circuit:base:<id>` and `Circuit:<design>:<id>` in Hardware Assumptions. Use a Stage ID from the same product and a design name containing lowercase letters, digits or hyphens. Each assumed stage requires a base `Value` and at least one different count. Counts are positive integers except for additional microphone preamps and line drivers as described below. For example, enter 9 for `Circuit:base:adc` and 8 for `Circuit:shared:adc`.
+3. Enter `Circuit:base:<id>` and `Circuit:<design>:<id>` in Hardware Assumptions. Use a Stage ID from the same product and a design name containing lowercase letters, digits or hyphens. Each assumed stage requires a base `Value` and at least one different count, except for the constant output totals in the TRRS camera layout. Counts are positive integers except for additional microphone preamps and line drivers as described below. For example, enter 9 for `Circuit:base:adc` and 8 for `Circuit:shared:adc`.
 4. Enter only changed stages for each alternative. Inherit other counts from the base. Use identical bilingual reasons within a design. Apply its changes together and validate all paths and any converter ranges again for each design. Trial rates belong to the calculator. Store no rates, totals or differences on these rows.
 
 ### Auxiliary microphones

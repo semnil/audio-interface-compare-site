@@ -58,7 +58,7 @@
 
 端子と信号の共用
 
-1行は同じ条件の端子群または録音媒体。`Brand`、`Model`、`Path ID` の組が一意になる。同じ端子で複数の機能を切り替える場合は代表の行だけに端子数を置く。共用相手は同じ機種に限り、自分自身、循環、存在しない経路への参照を認めない。 全経路に `Routing` が必要。`Headphones` に記入する出力チャンネル数は偶数にする。ヘッドホンの本数が未確認なら[端子1口の条件](#ヘッドホンの信号数が未確認の場合)を満たす場合に限り空欄にできる。端子のない内蔵エフェクトの戻りには[内部の信号数の条件](#内部の信号数が未確認の場合)を使う。
+1行は同じ条件の端子群または録音媒体。`Brand`、`Model`、`Path ID` の組が一意になる。同じ端子で複数の機能を切り替える場合は代表の行だけに端子数を置く。共用相手は同じ機種に限り、自分自身、循環、存在しない経路への参照を認めない。[TRRS の構成](#trrs)で未確認とする経路を除き、全経路に `Routing` が必要。`Headphones` に記入する出力チャンネル数は偶数にする。ヘッドホンの本数が未確認なら[端子1口の条件](#ヘッドホンの信号数が未確認の場合)を満たす場合に限り空欄にできる。端子のない内蔵エフェクトの戻りには[内部の信号数の条件](#内部の信号数が未確認の場合)を使う。
 
 - `Independent` は独立、`Shared` は同じ信号を使用、`Parallel` は同じ信号を別端子に並列出力、`Switched` は同じ経路を切替、`Exclusive` は排他利用。後ろの4種類は `Shared With` を必須にする。1行にまとめた兼用端子の切替条件は根拠欄に記録する。
 - [Hardware Stages](#hardware-stages) の行がない機種では、`Headphones` の出力2チャンネルごとにヘッドホンアンプを1組足す。`Exclusive` の行は足さない。同じアンプの端子2個は1行にまとめる。
@@ -122,7 +122,7 @@ ISA C8X の LL1538 は2個。比較用のマイクプリアンプや変換チッ
 
 6種類をすべて記録する。非該当を確認できた種類だけ根拠付きで0を1行に記録する。下記の回路数の仮定を除き、不明な場合は調査中として残す。複数の経路が共用する回路は1回だけ数える。同じD/A変換回路から別の駆動回路につながるときは、駆動回路ごとに別の識別子を付ける。数量を確認した回路の根拠は `stage:<id>`、`Field` は `*` または `Quantity` とし、回路・数量・該当経路を確かめる。範囲を示すときは `*` で両端をまとめて裏付けるか、`Quantity` と `Maximum Quantity` にそれぞれ根拠を付ける。USBの録音数から変換数を推定しない。
 
-Analog の全行だけに Role を記入する。無線受信部からA/Dへの信号など、機器内部のアナログ経路を確認できるときは Internal In または Internal Out を使う。この2種類と共用元専用の `Mixer Out` は端子数を0、Socket Group を空欄にする。それ以外のアナログ経路は Socket Group が必須。同じ端子群の代表行だけに物理端子数を置き、ほかは0にする。電話なら Line In と Phone Send の2行に分ける。信号の共用は端子の共用と分けて Routing と Shared With に記録する。
+Analog の全行だけに Role を記入する。無線受信部からA/Dへの信号など、機器内部のアナログ経路を確認できるときは Internal In または Internal Out を使う。この2種類と共用元専用の `Mixer Out` は端子数を0、Socket Group を空欄にする。それ以外のアナログ経路は Socket Group が必須。同じ端子群の代表行だけに物理端子数を置き、ほかは0にする。電話との双方向の接続を確認できたら Line In と Phone Send の2行に分ける。信号の共用は端子の共用と分けて Routing と Shared With に記録する。
 
 - 入力は Mic、Aux Mic、Line In、Instrument、Aux In、Return、Other In、Internal In。マイク増幅の `mic` の確定数には `Mic` を使う。`Aux Mic` は[補助マイクの増幅費を比較する場合](#補助マイク)に限る。入力の各役割は `inputStages` と `adc` に対応する。
 - 出力は Line Out、Headphones、Phone Send、Click、Send、Other Out、Internal Out。各役割は `dac` に対応する。`headphoneAmps` は Headphones だけ。比較できる駆動回路がある場合だけ Line Out、Phone Send、Send に `lineDrivers` を使う。
@@ -165,8 +165,8 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 |---|---|---|---|
 |A|`Brand`|text|ブランド名|
 |B|`Model`|text|世代を含む機種名|
-|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / Internal signals / Guide output / `Circuit:<design>:<id>`|
-|D|`Value`|数値または選択肢|順に正の整数、0以上の米ドル、0以上の米セント、Yes / No、Sheet / Comparison、DSP 個数は正の整数、信号数の仮定2種はいずれも Mono or stereo、Guide output は1、回路数は下記の条件に従う|
+|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / Internal signals / Guide output / TRRS / `Circuit:<design>:<id>`|
+|D|`Value`|数値または選択肢|順に正の整数、0以上の米ドル、0以上の米セント、Yes / No、Sheet / Comparison、DSP 個数は正の整数、信号数の仮定2種はいずれも Mono or stereo、Guide output と TRRS は1、回路数は下記の条件に従う|
 |E|`Reason EN`|text|理由を英語で記録。必須|
 |F|`Reason JA`|text|理由を日本語で記録。必須|
 
@@ -176,6 +176,20 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 - Hardware Parts の `Function` は `mix`。`Kind` は SHARC DSP、Audio DSP、Blackfin DSP、HDX DSP のいずれか。共用回路と区別する。同種の専用チップは1行にまとめる。確認した型番だけを `Part Number` に、確認した実装数だけを `Quantity` に記録する。比較用の型番は書かない。`part:<id>` に種類、型番、個数の各出典を付ける。同じ資料で全項目を確認した場合は `*` も使える。
 - チップを確認できても実数を確認できない場合、`Quantity` は空欄とし、確認した項目にだけ列名を指定して出典を付ける。承認された仮定の個数は `DSP count` に入れる。個数を仮定する理由を日英で示す。実数との併記、共用部品、複数の専用 DSP 行は受け付けない。個数も仮定もなければ未算入。
 - 従来の面積式を使うテストでは `Lifetime Units`、`Tooling (USD)`、`Rate (cents/cm²)` の3行をそろえる。部分入力や `Case basis` との併用は不可。従来の `Separate DSP` は Yes で1個を加える。専用 DSP の部品行や `DSP count` と併用しない。
+
+### TRRS
+
+[スマホへの送出の比較](hardware-cost.ja.md#trrs)は対象機種、構成、別案について承認を受けた場合に限る。どちらの構成でも、コンボ端子のマイク入力、音と音量調整が共通のステレオヘッドホン端子2口、スマホへのアナログ出力を確認する。物理端子は各1回数えて通常仕様と照合する。コンボ端子の別の用途はマイク入力を共用元とする `Exclusive` の行で端子数を0とする。
+
+1. Hardware IO に `Phone Send` を1行、`Interface=3.5 mm TRRS` で記録する。スピーカー構成では `Line Out` と `Aux In` も `3.5 mm TRS` 各1口で登録する。これらの未確認の経路では `Role`、`Interface`、`Domain=Analog`、`Sockets`、`Socket Group` に個別に根拠を付ける。入出力の本数、`Routing`、`Shared With` は空欄。仮定した戻り、受信後の内部アナログ経路、追加の端子は作らない。
+2. Hardware Stages は種類ごとに1行。`mic` は主入力の増幅回路数、`headphoneAmps` は1に固定する。`inputStages` と `adc` は確認した全アナログ入力、`lineDrivers` はヘッドホン以外の全アナログ出力、`dac` は全アナログ出力に結び付ける。この4種類は数量の両列を空欄にし、`Path IDs` だけに根拠を付ける。未確認の点を日英で記す。
+3. Hardware Assumptions に `TRRS` を1行置く。`Value` はスマホ端子1口あたりの本数を表す数値の1。グラフの前に示す注意書きを日英で入れる。4種類すべての合計を `Circuit:base:<id>` に記録し、別案は変更分だけを指定する。入力段は A/D と同数。ヘッドホン以外の出力信号1本につき駆動回路1本を計上し、D/A はその合計にモニター2本を足す。ほかの信号数や操作ガイドの例外とは併用しない。
+4. 次の各組み合わせを1回ずつ比較し、先頭をグラフの基準案にする。仮定した本数は計算用のコピーにだけ入れ、確認済みの値として書き戻さない。
+
+|構成|追加で確認する点|入力段、A/D、D/A、ライン駆動の順の合計|
+|---|---|---|
+|スマホ1口とステレオのカメラ出力|独立したメイン左右と、別のカメラ用 `3.5 mm TRS` 1口。カメラは `Output Channels=2` の根拠を付け、経路の関係と共用元は空欄。|主入力2本の場合、同じスマホ端子での戻りなし、モノラル、ステレオの順に (2,2,7,5)、(3,3,7,5)、(4,4,7,5)。|
+|スマホ2口とスピーカー1口|Bluetooth は音声の受信専用。`Interface=Bluetooth`、`Domain=Digital`、独立、端子数0、本数は空欄。スマホからの戻りは比較に含めない。|主入力2本、AUX を左右と仮定して (4,4,6,4)、(4,4,5,3)、(6,6,6,4)、(6,6,5,3)。スピーカーのステレオとモノラルに、受信後の追加変換0本と2本を組み合わせる。|
 
 ### 操作ガイドに限定する出力
 
@@ -202,9 +216,9 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 
 ### 回路数を仮定する場合
 
-1. 公式資料で端子、信号経路、切替条件を確かめる。`adc`、`dac`、`inputStages`、`lineDrivers`、`headphoneAmps` の構成に複数の説明が成り立つ場合に、承認済みの設計条件を使う。`mic` は下記の補助マイクの追加分に限る。主入力のマイクプリアンプ数、信号源、端子、機種の違いは仮定しない。台帳の通常仕様、部品数、価格には移さない。
+1. 公式資料で端子、信号経路、切替条件を確かめる。`adc`、`dac`、`inputStages`、`lineDrivers`、`headphoneAmps` の構成に複数の説明が成り立つ場合に、承認済みの設計条件を使う。`mic` は下記の補助マイクの追加分に限る。主入力のマイクプリアンプ数、端子、機種の違いは仮定しない。信号源は [TRRS](#trrs) で明記した例外を除いて確認する。台帳の通常仕様、部品数、価格には移さない。
 2. Hardware Stages には `Kind` と `Path IDs` を残し、両方の数量欄を空欄にする。Hardware Evidence は `stage:<id>` の `Path IDs` のみを裏付ける。`*` と数量の根拠は使えない。変換回路の共用が不明なら `Possible` と相手を記録し、両方の経路名を同じ変換回路に結びつける。
-3. Hardware Assumptions に `Circuit:base:<id>` と `Circuit:<別案名>:<id>` を記録する。`<id>` は同じ機種の Stage ID。別案名は英小文字・数字・ハイフンで付ける。`Value` は下記のマイク増幅とライン駆動の追加分を除き正の整数。各回路に基準案と少なくとも1つの異なる本数が必要。例えば `Circuit:base:adc` に9、`Circuit:shared:adc` に8を入れる。
+3. Hardware Assumptions に `Circuit:base:<id>` と `Circuit:<別案名>:<id>` を記録する。`<id>` は同じ機種の Stage ID。別案名は英小文字・数字・ハイフンで付ける。`Value` は下記のマイク増幅とライン駆動の追加分を除き正の整数。TRRS のカメラ構成で変わらない出力側の合計を除き、各回路に基準案と少なくとも1つの異なる本数が必要。例えば `Circuit:base:adc` に9、`Circuit:shared:adc` に8を入れる。
 4. 別案には変える回路だけを書き、省いた回路は基準案を引き継ぐ。同じ案の行は日英それぞれ同じ理由にする。複数行の変更は同時に適用する。案ごとに全経路と変換数の幅を再検査する。仮単価は計算側で管理し、ここには金額も差額も記入しない。
 
 ### 補助マイク

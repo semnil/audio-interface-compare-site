@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { phoneSend } from "./phone.js";
 import { guideOutput, headphoneSignals, internalSignals, roles, stageCounts, validStageField } from "./stages.js";
 import { groups, items, sheetComparison } from "./model.js";
 
@@ -78,14 +79,16 @@ function records(wb, name) {
   return rows;
 }
 
-function hasOutput(path) {
-  return path["Output Channels"] > 0 || path.Role === "Headphones" || path.Role === "Internal Out";
+function hasOutput(path, phone = false) {
+  return path["Output Channels"] > 0 || path.Role === "Headphones" || path.Role === "Internal Out" ||
+    (phone && (path.Role === "Phone Send" || path.Role === "Line Out"));
 }
 
-function validatePaths(paths, slug) {
+function validatePaths(paths, slug, phone) {
   for (const [id, path] of paths) {
+    const conditional = phone && ["Phone Send", "Line Out", "Aux In"].includes(path.Role) && path.Routing == null;
     const linked = ["Shared", "Parallel", "Switched", "Exclusive", "Possible"].includes(path.Routing);
-    if (linked !== !!path["Shared With"] || (!linked && path.Routing !== "Independent"))
+    if (linked !== !!path["Shared With"] || (!linked && !conditional && path.Routing !== "Independent"))
       throw new Error("Invalid routing for " + slug + " " + id);
     const seen = new Set([id]);
     let next = path["Shared With"];
@@ -95,7 +98,7 @@ function validatePaths(paths, slug) {
       next = paths.get(next)["Shared With"];
     }
     if (path.Sockets == null) throw new Error("Invalid Sockets for " + slug + " " + id);
-    if (!path.Interface || !path.Domain || (path.Domain === "Analog" && !path["Input Channels"] && !hasOutput(path)))
+    if (!path.Interface || !path.Domain || (path.Domain === "Analog" && !conditional && !path["Input Channels"] && !hasOutput(path)))
       throw new Error("Incomplete signal path for " + slug + " " + id);
     if (path.Interface === "Headphones" && path["Output Channels"] % 2 !== 0)
       throw new Error("Expected stereo headphone pairs for " + slug + " " + id);
@@ -103,7 +106,7 @@ function validatePaths(paths, slug) {
 }
 
 const shellTerms = new Map([
-  ["Metal", "金属"], ["Steel", "鋼"], ["Metal alloy", "合金"], ["Aluminum", "アルミニウム"],
+  ["Reinforced composite", "補強複合材"], ["Metal", "金属"], ["Steel", "鋼"], ["Metal alloy", "合金"], ["Aluminum", "アルミニウム"],
   ["Aluminum alloy + ABS", "アルミニウム合金と ABS 樹脂"],
   ["Aluminium", "アルミニウム"], ["Machined from a block", "削り出し"], ["Extruded", "押出加工"],
   ["Sheet metal", "板金"],
@@ -122,7 +125,8 @@ function checkGuideSources({ Guide: guide, Specification: spec, routes }, target
 }
 
 // Citation numbers are local to one page. Reordering worksheet rows cannot change their targets.
-function citations({ product, hardware, paths, parts, stages, evidence }, size, sanitizeUrl, scopedOutput) {
+function citations({ product, hardware, paths, parts, stages, evidence }, size, sanitizeUrl, counts) {
+  const scopedOutput = counts?.guideOutput;
   const targets = new Map([["device", headers.Hardware]]);
   const partial = size?.[1] == null;
   const deviceFields = headers.Hardware.slice(2).filter(k => hardware[k] != null);
@@ -241,8 +245,8 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
   }
   const required = ["mix", "control"];
   for (const path of paths.values()) {
-    if (path.Domain === "Analog" && path["Input Channels"]) required.push("input");
-    if (path.Domain === "Analog" && !path["Input Channels"] && hasOutput(path)) required.push("output");
+    if (path.Domain === "Analog" && (path["Input Channels"] || path.Role === "Aux In")) required.push("input");
+    if (path.Domain === "Analog" && !path["Input Channels"] && hasOutput(path, counts?.phoneComparison)) required.push("output");
     if (["USB", "Digital"].includes(path.Domain) && path.Sockets) required.push("digital");
     if (path.Domain === "Media") required.push("record");
     if (path.Domain === "Video") required.push("video");
@@ -358,8 +362,9 @@ export function deviceDimensions(row, slug) {
 
 function estimateInputs(entry, sanitizeUrl) {
   const { hardware, paths, parts, product: { slug, model } } = entry;
-  validatePaths(paths, slug);
-  const circuit = row => row.Assumption === guideOutput || row.Assumption === headphoneSignals || row.Assumption === internalSignals ||
+  const phone = entry.assumptions.some(row => row.Assumption === phoneSend);
+  validatePaths(paths, slug, phone);
+  const circuit = row => [phoneSend, guideOutput, headphoneSignals, internalSignals].includes(row.Assumption) ||
     (typeof row.Assumption === "string" && row.Assumption.startsWith("Circuit:"));
   const routingEvidence = entry.evidence
     .filter(e => typeof e.Record === "string" && e.Record.startsWith("io:"))
@@ -383,13 +388,23 @@ function estimateInputs(entry, sanitizeUrl) {
   if (io.some(p => p.Role === "Aux Mic") && counts.mic !== entry.product.micPre)
     throw new Error("Fixed mic preamps disagree with catalog for " + slug);
   const dimensions = deviceDimensions(hardware, slug);
-  const { sourceFields, ...refs } = citations(entry, dimensions.size, sanitizeUrl, counts?.guideOutput);
+  const { sourceFields, ...refs } = citations(entry, dimensions.size, sanitizeUrl, counts);
   const sum = (rows, key = "Sockets") => rows.reduce((total, row) => total + row[key], 0);
   const sockets = domain => sum(io.filter(p => p.Domain === domain));
   const analog = io.filter(p => p.Domain === "Analog");
-  const inputs = analog.filter(p => p["Input Channels"] > 0);
+  const inputs = analog.filter(p => p["Input Channels"] > 0 || (phone && p.Role === "Aux In"));
   // Insert send/return sockets are already counted on the input side.
-  const outputs = analog.filter(p => !p["Input Channels"] && hasOutput(p));
+  const outputs = analog.filter(p => !p["Input Channels"] && hasOutput(p, phone));
+  if (counts?.phoneComparison) {
+    const { hpOut, mainOut, lineOut, micPre, comboIn, lineIn, rcaIn, rcaOut, hiZ } = entry.product;
+    const mains = sum(outputs.filter(p => p.Role === "Line Out" && p.Routing === "Independent"));
+    if (rcaIn || rcaOut || mains !== (mainOut ?? 0) || micPre !== counts.mic || comboIn !== counts.mic ||
+        sum(inputs.filter(p => p.Role === "Instrument"), "Input Channels") !== (hiZ ?? 0) ||
+        sum(inputs) !== comboIn + (lineIn ?? 0) ||
+        sum(outputs.filter(p => p.Role === "Headphones")) !== hpOut ||
+        sum(outputs) !== hpOut + (mainOut ?? 0) + (lineOut ?? 0))
+      throw new Error("TRRS configuration disagrees with catalog for " + slug);
+  }
   function simpleCounts() {
     const capture = inputs.filter(p => !p["Shared With"]);
     const phones = outputs.filter(p => p.Interface === "Headphones" && p.Routing !== "Exclusive");

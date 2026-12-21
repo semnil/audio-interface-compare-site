@@ -198,6 +198,17 @@
     "Checks eight A/D, ten D/A, nine output sockets, one stereo amp and eight versus nine line drivers. Rejects any extra socket or signal, mixed assumptions and reprint evidence.",
     "Confirms the mode remains unverified and the same-jack delta stays zero for reuse or one ADA4075-2 for dedicated drive in both languages and modes through edits and reset."
    ]
+  },
+  {
+   "id": 17,
+   "prompt": "Maono P2 と XLR 入力2口の E2 Gen2 で TRRS の仮定と差額を検証せよ。スマホからの戻りを確定値にした場合、スピーカーを共用した場合、両方を変える案が欠けた場合も判定せよ。",
+   "expected_output": "Audit all seven designs, their evidence and the effect of changing rates without modifying the workbook.",
+   "files": [],
+   "assertions": [
+    "Rejects invented returns, missing field citations, source-free driver sharing, repeated or missing combinations and extra sockets. Checks both languages and the exact two-XLR version.",
+    "Checks one P2 comparison chip and zero published differences. Mono and stereo returns add one and two input rates without changing output totals.",
+    "Checks four E2 designs with a driver saved for mono and a second chip plus two input stages for analogue Bluetooth reception. Recalculates the combined difference after edits and reset."
+   ]
   }
  ]
 }

@@ -67,7 +67,7 @@ test("workbook dropdowns match the supported analogue roles and circuit kinds", 
   assert.equal(validation.type, "custom");
   assert.deepEqual(validation, assumptions.getCell("C5000").dataValidation);
   assert.ok(validation.formulae[0].length <= 255);
-  for (const name of ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)", "Separate DSP", "Case basis", "DSP count", "Headphone signals", "Internal signals", "Guide output", "Circuit:"])
+  for (const name of ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)", "Separate DSP", "Case basis", "DSP count", "Headphone signals", "Internal signals", "Guide output", "TRRS", "Circuit:"])
     assert.ok(validation.formulae[0].includes(name));
   const upper = actual.getWorksheet("Hardware Stages");
   assert.equal(upper.getCell("G1").value, "Maximum Quantity");
@@ -77,8 +77,8 @@ test("workbook dropdowns match the supported analogue roles and circuit kinds", 
     assert.ok(actual.getWorksheet("Hardware IO").getCell(column + "5000").dataValidation);
 });
 
-test("a guide-only configuration prices an extra driver without inventing a socket or signal", () => {
-  const product = catalog.find(p => p.slug === "ssl-alpha-8");
+function singleProduct(slug) {
+  const product = catalog.find(p => p.slug === slug);
   const book = new ExcelJS.Workbook();
   for (const sheet of actual.worksheets.filter(s => s.name.startsWith("Hardware"))) {
     const copy = book.addWorksheet(sheet.name);
@@ -88,6 +88,11 @@ test("a guide-only configuration prices an extra driver without inventing a sock
     });
   }
   const readOne = (p = product) => readHardware(book, [p], sanitizeUrl)[0];
+  return { book, product, readOne };
+}
+
+test("a guide-only configuration prices an extra driver without inventing a socket or signal", () => {
+  const { book, product, readOne } = singleProduct("ssl-alpha-8");
   const d = readOne();
   assert.ok(d.guideOutput);
   assert.deepEqual([d.outputSockets, d.adc, d.dac, d.lineDrivers, d.headphoneAmps], [9, 8, 10, 8, 1]);
@@ -682,6 +687,11 @@ test("only products with evidence include the estimate, on both existing detail 
         assert.ok(output.includes('data-qty="' + line.qty + '" data-cents="' + line.cents + '" data-part="reference" data-group="mix"'), p.slug);
       }
       assert.equal(output.includes('id="circuits-heading"'), !!device?.circuits, p.slug);
+      if (device?.phoneComparison) {
+        const notice = output.split('class="notice">')[1].split("</p>")[0];
+        assert.ok(notice.includes(escapeHtml(device.phoneComparison[prefix ? 1 : 0])));
+        assert.ok(notice.includes("source.android.com/docs/core/interaction/accessories/headset/plug-headset-spec"));
+      }
       if (device?.guideOutput) {
         const notice = output.split('class="notice">')[1].split("</p>")[0];
         assert.match(notice, /\[\d+\]<\/a>(?:\s|&ensp;)+<a href="#circuits-heading">/, p.slug);
@@ -961,4 +971,98 @@ test("an earlier manual can only supplement two current output sources and is la
     { duplicate: true }, { reuse: "#page=14" }, { reuse: "?download=1" },
     { panel: "https://copies.example.org/other" }, { section: "p. 0 — Fig. 2" }, { section: "p. 9 — Fig. 0" },
   ]) assert.throws(() => readCopy(options), /evidence target|manual reprint/);
+});
+
+test("phone comparisons keep unknown channels blank and charge each physical connector once", () => {
+  for (const [slug, sockets, expected] of [
+    ["maono-p1", [2, 4], [[2, 2, 2, 2, 1], [2, 2, 2, 4, 1]]],
+    ["maono-p2", [2, 6], [[2, 2, 7, 5, 2], [3, 3, 7, 5, 2], [4, 4, 7, 5, 2]]],
+    ["maono-maonocaster-e2", [3, 5], [[4, 4, 6, 4, 2], [4, 4, 5, 3, 2], [6, 6, 6, 4, 2], [6, 6, 5, 3, 2]]],
+    ["roland-go-mixer-pro-x", [7, 1], [[11, 2, 2, 1, 1], [11, 11, 3, 1, 1], [11, 2, 2, 1, 2], [11, 11, 3, 1, 2]]],
+  ]) {
+    const { book, readOne, product } = singleProduct(slug);
+    const device = readOne();
+    const scoped = slug === "maono-p2" || slug === "maono-maonocaster-e2";
+    assert.equal(!!device.phoneComparison, scoped);
+    assert.deepEqual([device.inputSockets, device.outputSockets], sockets);
+    if (scoped) {
+      for (const mismatch of [{ micPre: 1 }, { hpOut: 1 }, { comboIn: 1 }, { lineOut: 0 }, { hiZ: 0 },
+        { mainOut: 1, lineOut: product.lineOut + (product.mainOut ?? 0) - 1 }, { rcaIn: 1 }, { rcaOut: 1 }])
+        assert.throws(() => readOne({ ...product, ...mismatch }), /catalog/);
+      book.getWorksheet("Hardware IO").eachRow(row => {
+        if (row.getCell(13).value === "Phone Send")
+          for (const n of [7, 8, 9, 10]) assert.equal(row.getCell(n).value, null);
+      });
+    }
+    const designs = [device, ...device.circuits.alternatives.map(a => ({ ...device, ...a.counts }))];
+    assert.deepEqual(designs.map(d => [d.inputStages, d.adc, d.dac, d.lineDrivers, d.mic]), expected);
+    for (const [i, d] of designs.entries()) {
+      assert.equal(d.headphoneAmps, 1);
+      const [inputs, adc, dac, drivers, mic] = expected[i];
+      const lines = items(d);
+      assert.equal(lines.find(l => l.part === "AD1938").qty, Math.ceil(Math.max(adc / 4, dac / 8)));
+      for (const price of [0, 225, 150]) {
+        const total = rows => calculate(rows.map(l => l.group === "input" && !l.part && l.cents === 150
+          ? { ...l, cents: price } : l), true, null).total;
+        const cost = (part, n) => n * lines.find(l => l.part === part).cents;
+        const chips = (a, b) => Math.ceil(Math.max(a / 4, b / 8));
+        const change = price * (inputs - device.inputStages) + cost("ADA4075-2", drivers - device.lineDrivers) +
+          cost("SSM2019", mic - device.mic) + cost("AD1938", chips(adc, dac) - chips(device.adc, device.dac));
+        assert.equal(total(lines) - total(items(device)), change);
+      }
+    }
+  }
+});
+
+test("the TRRS exception rejects invented widths, sharing and incomplete or inconsistent designs", () => {
+  for (const slug of ["maono-p2", "maono-maonocaster-e2"]) {
+    const { book, readOne } = singleProduct(slug);
+    const row = (name, predicate) => {
+      const sheet = book.getWorksheet("Hardware " + name);
+      return sheet.getRows(2, sheet.rowCount - 1).find(r => predicate(r.values));
+    };
+    const assumption = key => row("Assumptions", v => v[3] === key);
+    const phone = row("IO", v => v[13] === "Phone Send");
+    const id = phone.getCell(3).value;
+    const marker = assumption("TRRS");
+    const invalid = [
+      [marker, 4, 2], [marker, 5, " "], [marker, 6, null],
+      [phone, 4, "Headphones"], [phone, 6, 0], [phone, 7, 1], [phone, 8, 1], [phone, 9, "Independent"],
+      [row("IO", v => v[13] === "Mic"), 4, "XLR"],
+      [row("IO", v => v[13] === "Headphones"), 4, "Combo"],
+      [row("Evidence", v => v[3] === "io:" + id && v[4] === "Role"), 4, "*"],
+      [row("Stages", v => v[4] === "adc"), 5, 2],
+      [row("Stages", v => v[4] === "dac"), 6, id],
+      [row("Stages", v => v[4] === "dac"), 7, 8],
+      [assumption("Circuit:base:drivers"), 4, 0], [assumption("Circuit:base:dac"), 4, 9],
+    ];
+    if (slug === "maono-p2") {
+      invalid.push([assumption("Circuit:mono:in"), 4, 4], [assumption("Circuit:stereo:adc"), 4, 5],
+        [row("Evidence", v => v[3] === "io:camera" && v[4] === "Output Channels"), 4, "*"],
+        [row("IO", v => v[3] === "camera"), 9, "Independent"]);
+    } else {
+      invalid.push([row("IO", v => v[4] === "Bluetooth"), 6, 1],
+        [row("Evidence", v => v[3] === "io:music" && v[4] === "Domain"), 4, "*"],
+        [row("IO", v => v[13] === "Aux In"), 7, 2],
+        [row("IO", v => v[13] === "Line Out"), 8, 2],
+        [assumption("Circuit:mono:drivers"), 4, 2], [assumption("Circuit:wireless:adc"), 4, 5]);
+    }
+    for (const [r, column, replacement] of invalid) {
+      const cell = r.getCell(column), saved = cell.value;
+      cell.value = replacement;
+      assert.throws(() => readOne(), /TRRS|circuit|signal path|routing/);
+      cell.value = saved;
+    }
+    assert.ok(readOne().phoneComparison);
+    const duplicated = ["in", "adc"].map(k => assumption("Circuit:" + (slug === "maono-p2" ? "stereo:" : "both:") + k).getCell(4));
+    const original = duplicated.map(c => c.value);
+    for (const cell of duplicated) cell.value = slug === "maono-p2" ? 3 : 4;
+    assert.throws(() => readOne(), /repeated design|unchanged circuit/);
+    duplicated.forEach((c,i) => { c.value = original[i]; });
+    const sheet = book.getWorksheet("Hardware Assumptions");
+    const drop = slug === "maono-p2" ? "stereo" : "both";
+    for (let i = sheet.rowCount; i > 1; i--)
+      if (sheet.getRow(i).getCell(3).value.startsWith("Circuit:" + drop + ":")) sheet.getRow(i).values = [];
+    assert.throws(() => readOne(), /missing alternative/);
+  }
 });
