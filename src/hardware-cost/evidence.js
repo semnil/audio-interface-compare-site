@@ -108,7 +108,7 @@ function validatePaths(paths, slug, phone) {
 const shellTerms = new Map([
   ["Reinforced composite", "補強複合材"], ["Metal", "金属"], ["Steel", "鋼"], ["Metal alloy", "合金"], ["Aluminum", "アルミニウム"],
   ["Aluminum alloy + ABS", "アルミニウム合金と ABS 樹脂"],
-  ["Aluminium", "アルミニウム"], ["Machined from a block", "削り出し"], ["Extruded", "押出加工"],
+  ["Aluminium", "アルミニウム"], ["Machined", "機械加工"], ["Machined from a block", "削り出し"], ["Extruded", "押出加工"],
   ["Sheet metal", "板金"],
 ]);
 
