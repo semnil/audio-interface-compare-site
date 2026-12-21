@@ -339,6 +339,20 @@ test("an aluminium alloy and ABS enclosure is labelled in both languages without
   assert.match(page(device, { slug: device.slug }, "ja"), /アルミニウム合金と ABS 樹脂/);
 });
 
+test("machining alone establishes neither billet construction nor a sheet metal comparison", () => {
+  const shell = { material: "Aluminum", process: "Machined" };
+  const device = studyDevice(shell);
+  assert.equal(enclosureCost(device), null);
+  for (const basis of ["Comparison", "Sheet"])
+    assert.throws(() => studyDevice({ ...shell, basis }), /Unsupported sheet metal basis/);
+  const en = page(device, { slug: device.slug }, "en");
+  const ja = page(device, { slug: device.slug }, "ja");
+  assert.match(en, /Manufacturing process — Machined\./);
+  assert.match(ja, /筐体の工法は機械加工です。/);
+  assert.doesNotMatch(en, /Machined from a block|data-case-cents/);
+  assert.doesNotMatch(ja, /Machined|削り出し|data-case-cents/);
+});
+
 test("sheet manufacturing assumptions have bounded scope and independent tooling examples", () => {
   const sheet = studyDevice({ basis: "Sheet", material: "Aluminum" });
   const example = studyDevice({ basis: "Comparison" });
