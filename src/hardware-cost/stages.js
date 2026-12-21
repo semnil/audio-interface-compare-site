@@ -1,3 +1,5 @@
+import { phoneComparison, phoneSend } from "./phone.js";
+
 // A path describes a signal. Multiple paths can use one socket or one circuit.
 export const stageKinds = ["mic", "inputStages", "adc", "dac", "lineDrivers", "headphoneAmps"];
 const inputRoles = ["Mic", "Aux Mic", "Line In", "Instrument", "Aux In", "Return", "Other In", "Internal In"];
@@ -144,6 +146,13 @@ function headphoneRange(paths, stages, slug, assumptions, evidence) {
 export function stageCounts(paths, stages, slug, assumptions = [], evidence = []) {
   checkMixerSources(paths, stages, evidence, slug);
   checkAuxiliaryMics(paths, stages, slug);
+  const phone = assumptions.filter(a => a.Assumption === phoneSend);
+  if (phone.length) {
+    const comparison = phoneComparison(paths, stages, slug, phone, evidence);
+    const designs = assumptions.filter(a => a.Assumption !== phoneSend);
+    if (!designs.length) throw new Error("Missing TRRS designs for " + slug);
+    return comparison.finish(countDesigns(paths, stages, slug, designs, undefined, comparison));
+  }
   if (assumptions.some(a => a.Assumption === guideOutput))
     return guideDesign(paths, stages, slug, assumptions);
   if (assumptions.some(a => a.Assumption === headphoneSignals))
@@ -157,7 +166,7 @@ export function stageCounts(paths, stages, slug, assumptions = [], evidence = []
   return countDesigns(paths, stages, slug, assumptions);
 }
 
-function countDesigns(paths, stages, slug, assumptions, unknownReturn) {
+function countDesigns(paths, stages, slug, assumptions, unknownReturn, phone) {
   if (!assumptions.length) return countStages(paths, stages, slug, new Set(), unknownReturn);
   const designs = new Map();
   for (const row of assumptions) {
@@ -187,15 +196,17 @@ function countDesigns(paths, stages, slug, assumptions, unknownReturn) {
       varied.add(id);
     }
   }
-  if (varied.size !== base.values.size)
+  if (!phone && varied.size !== base.values.size)
     throw new Error("Missing circuit alternative for " + slug);
+  const assumed = new Set(base.values.keys());
   // Re-run all routing and capacity checks for each complete design, including
   // exact stages and any independent, cost-invariant converter ranges.
   function resolve(values) {
     const resolved = new Map(stages);
     for (const [id, qty] of base.values)
       resolved.set(id, { ...stages.get(id), Quantity: values.get(id) ?? qty });
-    return countStages(paths, resolved, slug, varied, unknownReturn);
+    const routes = phone ? phone.resolve(resolved, values === base.values) : paths;
+    return countStages(routes, resolved, slug, assumed, unknownReturn);
   }
   const counts = resolve(base.values);
   const alternatives = [...designs.values()].map(({ values, reasons }) => ({ counts: resolve(values), reasons }));
@@ -292,7 +303,7 @@ function checkOutputDesign(paths, stages, kind, ids, qty, slug, id) {
     throw new Error("Invalid output circuit count or missing source for " + slug + " " + id);
 }
 
-function countStages(paths, stages, slug, varied, unknownOutput) {
+function countStages(paths, stages, slug, assumed, unknownOutput) {
   const io = [...paths.values()];
   const possible = new Set([...paths].filter(([, p]) => p.Routing === "Possible").map(([id]) => id));
   if (!possible.size && !stages.size && !io.some(p => p.Role != null || p["Socket Group"] != null)) return null;
@@ -320,7 +331,7 @@ function countStages(paths, stages, slug, varied, unknownOutput) {
   const absent = new Set();
   for (const [id, row] of stages) {
     const { Kind: kind, Quantity: qty, "Path IDs": links } = row;
-    const fixedZero = qty === 0 && !varied.has(id);
+    const fixedZero = qty === 0 && !assumed.has(id);
     if (!validStageField("Kind", kind) || !validStageField("Quantity", qty) ||
         (fixedZero ? links != null : !validStageField("Path IDs", links)))
       throw new Error("Incomplete or invalid stage for " + slug + " " + id);
@@ -333,7 +344,7 @@ function countStages(paths, stages, slug, varied, unknownOutput) {
       throw new Error("Invalid Maximum Quantity for " + slug + " " + id);
     if (!fixedZero) {
       const ids = links.split(",").map(s => s.trim());
-      const auxiliary = kind === "mic" && varied.has(id);
+      const auxiliary = kind === "mic" && assumed.has(id);
       if (auxiliary && qty > ids.length) throw new Error("Excess auxiliary microphone count for " + slug);
       let mixerSend = false;
       for (const path of ids) {
@@ -342,10 +353,10 @@ function countStages(paths, stages, slug, varied, unknownOutput) {
           throw new Error("Missing or incompatible stage path for " + slug + " " + id + " " + path);
         const parent = signal["Shared With"];
         if (kind === "lineDrivers" && paths.get(parent)?.Role === "Mixer Out") mixerSend = true;
-        if ((max != null || (varied.has(id) && ["adc", "dac"].includes(kind))) &&
+        if ((max != null || (assumed.has(id) && ["adc", "dac"].includes(kind))) &&
             ids.includes(parent)) possible.delete(path);
       }
-      if (mixerSend || (varied.has(id) && ["lineDrivers", "headphoneAmps"].includes(kind)))
+      if (mixerSend || (assumed.has(id) && ["lineDrivers", "headphoneAmps"].includes(kind)))
         checkOutputDesign(paths, stages, kind, ids, qty, slug, id);
     }
     const upper = kind + "Max";

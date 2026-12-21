@@ -32,7 +32,7 @@ For example, two main outputs and one stereo headphone amplifier can use two D/A
 
 ## Signal count and circuit count
 
-When the signal count is unknown, list an estimate only if the verified route bounds all possibilities and **every cost line is identical** in all of them. Compare component identities, quantities, rates and groups before rounding. This preserves both subtotals and every share, including after any trial rate edit. A matching total at the initial rates alone is insufficient.
+Outside the [TRRS comparison](#trrs), when the signal count is unknown, list an estimate only if the verified route bounds all possibilities and **every cost line is identical** in all of them. Compare component identities, quantities, rates and groups before rounding. This preserves both subtotals and every share, including after any trial rate edit. A matching total at the initial rates alone is insufficient.
 
 - [Shure MVX2U Gen 2](https://pubs.shure.com/view/guide/MVX2U-Gen2/en-US.pdf#page=4) has a single monitor jack. Pages 4 and 15 do not establish independent left and right playback. Under the [single-jack rule](hardware-columns.md#unconfirmed-headphone-signals), one or two D/A channels use one AD1938 and one SSM6322 equivalent. Including one SSM2019 brings both published-price subtotals to $13.92. Show the uncertainty and the $0.00 difference in both modes.
 - [Yamaha ZG01](https://www.yamaha.com/ja/news_release/2022/22042001/) has a stereo phone connection. The [block diagram](https://data.yamaha.com/files/download/other_assets/3/1549773/zg01_en_ug_b0.pdf#page=41) shows one selected microphone path and a separate return to the phone. The position of any summing is unknown. Compare 2 input stages and 2 A/D channels, 3 and 2, then 3 and 3. Monitor switching allows 3–5 D/A channels including the return. Each design fits one AD1938. The last two add one input stage, $0.00 with published rates or $1.50 at the initial trial rate. This is a choice of circuit design on known connections.
@@ -47,7 +47,7 @@ Six mic preamps, one codec, six line drivers and one headphone amplifier cost $3
 
 ## Circuit assumptions and cost differences
 
-A trial rate is the editable cost of one unit. A design fixes the number of units. Both price modes use the same base design for the chart, table and subtotal. Use [approved design rows](hardware-columns.md#assumed-circuit-counts) only for documented routes with uncertain input splits, conversion points, line drivers, stereo headphone amplifier arrangements or separate amplification for [auxiliary microphones](hardware-columns.md#auxiliary-microphones). Hold estimates with unresolved signal sources, sockets, switch functions, main mic preamp counts or model variants within the configuration being priced.
+A trial rate is the editable cost of one unit. A design fixes the number of units. Both price modes use the same base design for the chart, table and subtotal. Use [approved design rows](hardware-columns.md#assumed-circuit-counts) only for documented routes with uncertain input splits, conversion points, line drivers, stereo headphone amplifier arrangements or separate amplification for [auxiliary microphones](hardware-columns.md#auxiliary-microphones). Except for the specific unknowns in the [TRRS comparison](#trrs), hold estimates with unresolved signal sources, sockets, switch functions, main mic preamp counts or model variants within the configuration being priced.
 
 Keep the documented main preamp count in every design. The base includes the auxiliary signal with no separate preamp charge. Each additional mono preamp equivalent adds one SSM2019 at the reference rate in both modes. This compares costs without asserting which chip is fitted or how many inputs work simultaneously. Changes to analogue input stages affect only the trial subtotal. Recalculate the converter count from all A/D and D/A channels in each design.
 
@@ -68,6 +68,21 @@ Each alternative changes only the specified counts. Sum all stages again and app
 |[Yamaha AG06 MK2](https://data.yamaha.com/download/files/2077751) includes a separate stereo output|4 A/D, 6 D/A|8 A/D, 5 D/A with digital mixing|+$7.63|+$7.63|
 
 The Yamaha diagrams omit conversion points. The base uses two processing channels and the stereo recording mix for A/D, then the processed pair, stereo reverb and USB return for D/A. The alternatives convert individual inputs, share monitor conversion with headphones and count the mono phone send. AG06 MK2 adds the stereo output pair. Connect 2 and AXE I/O retain D/A ranges of 2–4 and 5–7 respectively. Both endpoints cost the same within each design.
+
+### TRRS
+
+A TRRS plug has four contacts. The [CTIA phone headset standard](https://source.android.com/docs/core/interaction/accessories/headset/plug-headset-spec) assigns one of them to the microphone. For a documented analogue send to a smartphone, budget one signal per jack **as a design assumption**. The standard cannot establish the product's wiring, return path or mix. Use only the [two approved layouts](hardware-columns.md#trrs). Show the uncertainty above the chart. Charge each output separately when its source is unknown. Keep any unverified return out of the chart and out of the observed paths.
+
+The two middle rows below use this exception. The other two use documented routes. Amounts in USD show published rates first and then include trial rates at their defaults. Each difference is relative to the chart for that product.
+
+|Model and evidence|Chart basis|Subtotal|Alternative and difference|
+|---|---|---:|---|
+|[Maono P1 camera setup](https://faq.maono.com/docs/Recording-to-a-Video-Camera) and [manual p. 4](https://faq.maono.com/docs/P1-User-Manual)|Direct monitoring, same mix and common level. Share the stereo monitor drive with the camera.|16.18 / 42.68|Two separate camera drivers +2.26 / +2.26|
+|[Maono P2 manual pp. 4–6](https://faq.maono.com/docs/P2-User-Manual-English-More-Languages) and [FAQ Q19](https://faq.maono.com/docs/P2-FAQ)|Count the main pair, stereo camera and LIVE separately. Leave the possible return on LIVE out. USB OTG does not establish an analogue return.|22.89 / 51.39|Mono return +0.00 / +1.50, stereo +0.00 / +3.00|
+|[Maonocaster E2 Gen2 manual pp. 2, 5–6](https://update.maono.com/User%20Manual/E2%20Gen2%20User%20mannul_20241216.pdf#page=6) and [Bluetooth FAQ](https://faq.maono.com/docs/Maonocaster-E2-Gen2-FAQs)|Two XLR version only. Assume stereo AUX and speaker, two phone sends, no phone returns and no extra A/D after Bluetooth reception. Sing Along distinguishes the monitoring and stream mixes. The speaker feed is unknown.|21.76 / 69.95|Mono speaker −1.13 / −1.13, stereo A/D after reception +7.63 / +10.63, both +6.50 / +9.50|
+|[Roland GO:MIXER PRO-X manual pp. 5, 22–23](https://static.roland.com/assets/media/pdf/GOMIXER_PRO-X_jpn01_W.pdf#page=22)|Documented mono phone send. Mix 11 inputs before stereo conversion, allow stereo playback and include the headset signal without a separate preamp charge.|15.05 / 54.27|Individual conversion (11 A/D, 3 D/A) +15.26 / +15.26, extra headset preamp +3.32 / +3.32, both +18.58 / +18.58|
+
+A return on the P2 adds one input stage and one A/D channel per signal. All three designs fit one AD1938. On the E2 Gen2 the extra pair raises A/D from four to six, requiring a second comparison chip. Receiver, battery, housing and dedicated DSP costs remain unpriced for this model. No alternative adds a physical jack.
 
 ### SSL ALPHA 8
 
