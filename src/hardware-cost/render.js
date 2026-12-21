@@ -236,7 +236,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
     "この試算は製品仕様ではありません。公開仕様と比較用部品の単価から、機能ごとの費用の割合を試算しました。実際の原価や販売価格の内訳は不明です。付属ソフトは除いています。")}${excluded ? " " + excluded : ""}
     ${d.guideOutput ? fact([d.facts.output[0],
       "The chart follows the user guide. The product specifications also list a balanced line mode for the headphone jack. Its availability is unconfirmed.",
-      "グラフは操作ガイドで確認できる構成に限っています。製品仕様にあるヘッドホン端子のバランスライン出力モードは、利用できるか未確認です。"]) : ""}
+      "グラフは操作ガイドで確認できる構成に限っています。製品仕様にあるヘッドホン端子のバランスライン出力モードは、利用できるか未確認です。"]) + "&ensp;" : ""}
     ${d.headphoneSignals ? t("The headphone output may be mono or stereo. The difference is $0.00 in both modes.",
       "ヘッドホン出力がモノラルかステレオかは未確認です。どちらの集計でも差額は $0.00 です。") : ""}
     ${d.internalSignals ? t("The internal effect return may be mono or stereo. In every design, the difference between mono and stereo is $0.00 in both modes.",

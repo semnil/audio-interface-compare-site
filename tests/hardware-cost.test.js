@@ -682,6 +682,10 @@ test("only products with evidence include the estimate, on both existing detail 
         assert.ok(output.includes('data-qty="' + line.qty + '" data-cents="' + line.cents + '" data-part="reference" data-group="mix"'), p.slug);
       }
       assert.equal(output.includes('id="circuits-heading"'), !!device?.circuits, p.slug);
+      if (device?.guideOutput) {
+        const notice = output.split('class="notice">')[1].split("</p>")[0];
+        assert.match(notice, /\[\d+\]<\/a>(?:\s|&ensp;)+<a href="#circuits-heading">/, p.slug);
+      }
       const reasons = device?.headphoneSignals ?? device?.internalSignals;
       if (reasons) {
         assert.ok(output.includes(prefix ? "モノラルかステレオかは未確認" : "may be mono or stereo"));
