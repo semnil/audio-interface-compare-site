@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { headphoneSignals, roles, stageCounts, validStageField } from "./stages.js";
+import { headphoneSignals, internalSignals, roles, stageCounts, validStageField } from "./stages.js";
 import { groups, items, sheetComparison } from "./model.js";
 
 const headers = {
@@ -79,7 +79,7 @@ function records(wb, name) {
 }
 
 function hasOutput(path) {
-  return path["Output Channels"] > 0 || path.Role === "Headphones";
+  return path["Output Channels"] > 0 || path.Role === "Headphones" || path.Role === "Internal Out";
 }
 
 function validatePaths(paths, slug) {
@@ -125,11 +125,14 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
   const sources = [], facts = {}, dates = new Set(), seen = new Set(), supported = new Set();
   const sourceFields = new Map();
   const conversion = new Set(), dimensions = new Set();
+  const outputSources = [], originals = new Set();
+  let reprint;
   let finish;
   for (const row of evidence) {
     const { Record: record, Field: field, Section: section } = row;
     const group = typeof record === "string" && record.startsWith("function:") ? record.slice(9) : null;
-    const columns = group && Object.hasOwn(groups, group) ? [] : targets.get(record);
+    const columns = record === "function:output" ? ["Reprint"] :
+      group && Object.hasOwn(groups, group) ? [] : targets.get(record);
     if (!columns || (field !== "*" && !columns.includes(field)) ||
         (record.startsWith("stage:") && columns.includes("Path IDs") && field !== "Path IDs"))
       throw new Error("Invalid evidence target for " + product.slug + " " + record + " " + field);
@@ -138,6 +141,16 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
     const date = row["Checked On"];
     if (!url || !(date instanceof Date) || !Number.isFinite(date.getTime()) || typeof section !== "string" || !section.trim()) throw new Error("Invalid source or date for " + product.slug);
     const day = date.toISOString().slice(0, 10);
+    // A PDF page fragment or a download query does not identify a second manual.
+    const document = url.split("#")[0].replace(/(\.pdf)\?.*$/i, "$1");
+    if (field === "Reprint") {
+      if (reprint || !/\bp\.\s*[1-9]\d*\b/i.test(section) || !/\bfig\.\s*[1-9]\d*\b/i.test(section))
+        throw new Error("Expected one manual reprint with page and figure for " + product.slug);
+      reprint = { document, day };
+    } else {
+      originals.add(document);
+      if (group === "output") outputSources.push({ document, day });
+    }
     const key = JSON.stringify([record, field, url, day, section]);
     if (seen.has(key)) throw new Error("Duplicate evidence for " + product.slug + " " + record);
     seen.add(key);
@@ -151,7 +164,7 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
       for (const key of field === "*" ? columns : [field]) supported.add(record + "/" + key);
     }
     let ref = sources.findIndex(([, href]) => href === url) + 1;
-    if (!ref) ref = sources.push([link.text || url, url]);
+    if (!ref) ref = sources.push(field === "Reprint" ? [link.text || url, url, true] : [link.text || url, url]);
     if (record.startsWith("part:") || (record === "device" && field.startsWith("Case "))) {
       const id = record + "/" + field;
       if (!sourceFields.has(id)) sourceFields.set(id, new Set());
@@ -173,6 +186,15 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
       if (!en?.trim() || !ja?.trim() || note[1] !== en || note[2] !== ja) throw new Error("Conflicting notes for " + product.slug + " " + group);
       if (!note[0].includes(ref)) note[0].push(ref);
     }
+  }
+  // Identity, missing original and agreement with the current panel and specs
+  // are checked by the reviewer. Never let the copy supply a product field.
+  if (reprint) {
+    const host = new URL(reprint.document).hostname;
+    const current = outputSources.filter(s => s.day === reprint.day && new URL(s.document).hostname !== host)
+      .map(s => s.document);
+    if (originals.has(reprint.document) || new Set(current).size < 2)
+      throw new Error("Missing separate current sources for manual reprint for " + product.slug);
   }
   for (const target of targets.keys()) {
     if (target === "device" && !deviceFields.length) continue;
@@ -310,7 +332,7 @@ export function deviceDimensions(row, slug) {
 function estimateInputs(entry, sanitizeUrl) {
   const { hardware, paths, parts, product: { slug, model } } = entry;
   validatePaths(paths, slug);
-  const circuit = row => row.Assumption === headphoneSignals ||
+  const circuit = row => row.Assumption === headphoneSignals || row.Assumption === internalSignals ||
     (typeof row.Assumption === "string" && row.Assumption.startsWith("Circuit:"));
   const routingEvidence = entry.evidence
     .filter(e => typeof e.Record === "string" && e.Record.startsWith("io:"))
@@ -388,11 +410,14 @@ function estimateInputs(entry, sanitizeUrl) {
     transformers: sum(transformers, "Quantity"),
   };
   // Identical charge lines guarantee identical totals and shares at any editable rate.
-  if (device.headphoneSignals) {
-    const mono = items({ ...device, dacMax: undefined });
-    const stereo = items({ ...device, dac: 2, dacMax: undefined });
-    if (!isDeepStrictEqual(mono, stereo) || !isDeepStrictEqual(mono, items(device)))
-      throw new Error("Headphone signal count changes costs for " + slug);
+  if (device.headphoneSignals || device.internalSignals) {
+    for (const design of [device, ...(device.circuits?.alternatives ?? []).map(a => ({ ...device, ...a.counts }))]) {
+      const low = items({ ...design, adcMax: undefined, dacMax: undefined });
+      const high = items({ ...design, adc: design.adcMax ?? design.adc, dac: design.dacMax,
+        adcMax: undefined, dacMax: undefined });
+      if (!isDeepStrictEqual(low, high) || !isDeepStrictEqual(low, items(design)))
+        throw new Error("Signal count changes costs for " + slug);
+    }
   }
   return device;
 }
