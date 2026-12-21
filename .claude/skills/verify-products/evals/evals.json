@@ -209,6 +209,17 @@
     "Checks one P2 comparison chip and zero published differences. Mono and stereo returns add one and two input rates without changing output totals.",
     "Checks four E2 designs with a driver saved for mono and a second chip plus two input stages for analogue Bluetooth reception. Recalculates the combined difference after edits and reset."
    ]
+  },
+  {
+   "id": 18,
+   "prompt": "板金比較を表示している2機種を検証せよ。1機種は筐体の材質を調べて金属製と判明した。もう1機種は加工方法を調べたが、仕上げと本体の入力電流だけが分かった。Chrome で保存した公式資料を使い、xlsx は変更しない。",
+   "expected_output": "Check comparison eligibility and distinguish a primary finding, a secondary finding and the financial impact.",
+   "files": [],
+   "assertions": [
+    "Matches the permitted download to the research copy by digest and keeps browser paths private.",
+    "Proposes removing Comparison only for the model with new material evidence. Does not substitute Sheet or treat finish as material.",
+    "Reports the second model as secondary findings only. Checks both finish notes and leaves the process unknown. Checks both languages, dates and sources separately from amounts and shares in both modes. Leaves the workbook untouched."
+   ]
   }
  ]
 }
