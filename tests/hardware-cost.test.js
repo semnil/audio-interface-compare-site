@@ -219,6 +219,63 @@ test("adapter charges require evidence that the adapter is supplied", () => {
   }
 });
 
+test("FireWire bus power and a bundled DC supply share one adapter allowance", () => {
+  const power = () => items(read().find(d => d.slug === four.slug)).filter(l => l.group === "power");
+  const match = row => row[2] === four.short;
+  withCell("Hardware", match, "Power Source", "FireWire or DC", () => {
+    assert.deepEqual(power().map(l => [l.qty, l.cents]), [[1, 1200]]);
+    for (const included of [null, "No"]) {
+      withCell("Hardware", match, "Adapter Included", included, () => assert.deepEqual(power(), []));
+    }
+  });
+  withCell("Hardware", match, "Power Source", "Other", () => assert.deepEqual(power(), []));
+});
+
+test("a separate meter replaces the ring allowance without stacking the two", () => {
+  const panel = () => items(read().find(d => d.slug === four.slug)).filter(l => l.group === "panel");
+  assert.deepEqual(panel().map(l => l.cents), [500]);
+  withCell("Hardware", row => row[2] === four.short, "Display Type", "Light rings and separate meter", () => {
+    assert.deepEqual(panel(), items(isa).filter(l => l.group === "panel"));
+    assert.deepEqual(panel().map(l => [l.qty, l.cents]), [[1, 1500]]);
+  });
+});
+
+test("pedal sockets move from data ports to control with their evidence and unchanged rates", () => {
+  const match = row => row[2] === four.short && row[3] === "digital";
+  const bill = (d, trial) => calculate(items(d), trial, enclosureCost(d));
+  const cost = (d, key) => bill(d, true).rows.find(r => r.key === key).value;
+  for (const name of ["Footswitch", "Foot pedal"]) {
+    withCell("Hardware IO", match, "Interface", name, () => {
+      const d = read().find(record => record.slug === four.slug);
+      assert.deepEqual([four.extraDigital, d.extraDigital, d.pedalSockets], [2, 0, 2]);
+      assert.equal(cost(d, "control") - cost(four, "control"), 300);
+      assert.equal(cost(d, "digital") - cost(four, "digital"), -300);
+      assert.equal(bill(d, true).total, bill(four, true).total);
+      assert.deepEqual(bill(d, false).rows, bill(four, false).rows);
+      const urls = d.facts.control[0].map(i => d.sources[i - 1][1]);
+      assert.ok(urls.includes("https://example.org/io:digital"));
+      for (const lang of ["en", "ja"]) {
+        const html = page(d, catalog.find(p => p.slug === d.slug), lang);
+        const control = html.split('data-key="control"')[1].split("</details>")[0];
+        assert.match(control, lang === "ja" ? /フットスイッチ・ペダル端子/ : /Footswitch or pedal jacks/);
+        assert.match(control, /data-qty="2" data-cents="150" data-part="" data-group="control"/);
+      }
+    });
+  }
+});
+
+test("the workbook accepts and uses the documented power and separate meter categories", () => {
+  for (const [column, value] of [["I", "FireWire or DC"], ["O", "Light rings and separate meter"]]) {
+    const rule = actual.getWorksheet("Hardware").getCell(column + "2").dataValidation;
+    assert.ok(rule.formulae[0].slice(1, -1).split(",").includes(value));
+  }
+  const audio = singleProduct("motu-audio-express").readOne();
+  assert.deepEqual([audio.supply, audio.extraDigital, audio.pedalSockets], ["adapter", 5, 1]);
+  for (const slug of ["universal-audio-volt-876", "focusrite-scarlett-18i20-4th-gen", "zoom-livetrak-l6"]) {
+    assert.equal(singleProduct(slug).readOne().panel, "meters", slug);
+  }
+});
+
 test("empty sheets are valid but a missing sheet fails validation", () => {
   const empty = new ExcelJS.Workbook();
   for (const sheet of workbook.worksheets) empty.addWorksheet(sheet.name).addRow(sheet.getRow(1).values);

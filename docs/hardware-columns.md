@@ -33,18 +33,22 @@ One row per model. Compute surface area and footprint from dimensions. Use volta
 |F|`Case Material`|text|Enclosure material, distinct from panel material|
 |G|`Case Finish`|text|Surface treatment such as Anodised|
 |H|`Case Process`|text|Fabrication method when documented|
-|I|`Power Source`|enum|USB / USB or DC / DC / AC / Battery / Other|
+|I|`Power Source`|enum|USB / USB or DC / FireWire or DC / DC / AC / Battery / Other|
 |J|`Adapter Included`|enum|Included AC adapter. Yes / No|
 |K|`DC Input (V)`|decimal > 0|Rated DC input voltage at the device|
 |L|`DC Input (A)`|decimal > 0|Rated input current for the same supply|
 |M|`Device Power (W)`|decimal > 0|Device power requirement with conditions in evidence|
 |N|`Adapter Power (W)`|decimal > 0|Rated power of the supplied adapter|
-|O|`Display Type`|enum|Light rings / Light rings and meter / Meters / Touchscreen / LCD / OLED / TFT / None / Other|
+|O|`Display Type`|enum|Light rings / Light rings and meter / Light rings and separate meter / Meters / Touchscreen / LCD / OLED / TFT / None / Other|
 |P|`Screen Size (in)`|decimal > 0|Screen diagonal in inches|
 |Q|`Encoders`|integer ≥ 0|Rotary encoder count|
 |R|`Knobs`|integer ≥ 0|Other knobs, excluding encoders|
 |S|`Buttons`|integer ≥ 0|Push button count|
 |T|`Length (mm)`|decimal > 0|Published enclosure length when the front edge is unclear|
+
+Use `FireWire or DC` for a choice of FireWire bus power and an external DC supply. Verify inclusion separately in column J. Record any requirement for DC power during USB operation under `function:power`.
+
+Use `Light rings and separate meter` only when a diagram or description identifies a meter apart from the rings. Keep `Light rings and meter` when a ring is itself the meter or the distinction is unclear. Describe the indicators and their roles under `function:panel`.
 
 For a full set, record height in D and exactly two horizontal sides. For width and depth, use C and E and leave T empty. When the manufacturer identifies height and labels the other two sides length and width or length and depth, use T with C or E and leave the unused cell empty. Preserve the published labels. Never enter length twice or infer height from the shortest side.
 
@@ -80,6 +84,8 @@ One row per group of sockets with identical conditions or per recording medium. 
 |K|`Mic Gain (dB)`|decimal ≥ 0|Gain span of this mic group|
 |L|`Socket Group`|text|Physical socket group ID within the model|
 |M|`Role`|enum|Analogue path function, listed under Hardware Stages|
+
+Use `Domain=Digital` with `Interface=Footswitch` or `Interface=Foot pedal` for dedicated control jacks. Enter physical counts in `Sockets`. They belong to Device control. Keep audio sends and returns for volume pedals in analogue paths.
 
 ## Hardware Parts
 

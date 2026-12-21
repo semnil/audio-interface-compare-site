@@ -28,7 +28,11 @@ const headers = {
   "Hardware Stages": ["Brand", "Model", "Stage ID", "Kind", "Quantity", "Path IDs", "Maximum Quantity"],
 };
 
-export const displayTypes = ["Light rings", "Light rings and meter", "Meters", "Touchscreen", "LCD", "OLED", "TFT", "None", "Other"];
+export const displayTypes = ["Light rings", "Light rings and meter", "Light rings and separate meter", "Meters", "Touchscreen", "LCD", "OLED", "TFT", "None", "Other"];
+
+function isPedal(path) {
+  return path.Domain === "Digital" && ["Footswitch", "Foot pedal"].includes(path.Interface);
+}
 
 export function validValue(name, value, sheet) {
   if (sheet === "Hardware Stages" && ["Kind", "Quantity", "Path IDs", "Maximum Quantity"].includes(name))
@@ -40,7 +44,7 @@ export function validValue(name, value, sheet) {
     Function: Object.keys(groups),
     Domain: ["Analog", "USB", "Digital", "Media", "Video", "Power", "Clock"],
     Routing: ["Independent", "Shared", "Parallel", "Switched", "Exclusive", "Possible"],
-    "Power Source": ["USB", "USB or DC", "DC", "AC", "Battery", "Other"],
+    "Power Source": ["USB", "USB or DC", "FireWire or DC", "DC", "AC", "Battery", "Other"],
     "Adapter Included": ["Yes", "No"],
   };
   if (name === "Shared Functions")
@@ -137,7 +141,7 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
     if (stage["Maximum Quantity"] != null) fields.push("Maximum Quantity");
     targets.set("stage:" + id, fields);
   }
-  const stageRefs = { input: new Set(), output: new Set() };
+  const functionRefs = { input: new Set(), output: new Set(), control: new Set() };
   const sources = [], facts = {}, dates = new Set(), seen = new Set(), supported = new Set();
   const sourceFields = new Map();
   const conversion = new Set(), dimensions = new Set();
@@ -200,12 +204,15 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
     if ([en, ja].some(note => note != null && typeof note !== "string")) throw new Error("Invalid note for " + product.slug);
     if (record === "device" && field === "*") dimensions.add(ref);
     if (record === "device" && field === "Case Finish" && en && ja) finish = [ref, en, ja];
-    if (record.startsWith("io:") && ["Analog", "Clock"].includes(paths.get(record.slice(3)).Domain))
-      conversion.add(ref);
+    if (record.startsWith("io:")) {
+      const path = paths.get(record.slice(3));
+      if (["Analog", "Clock"].includes(path.Domain)) conversion.add(ref);
+      if (isPedal(path)) functionRefs.control.add(ref);
+    }
     if (record.startsWith("stage:")) {
       const { Kind: kind, Quantity: qty } = stages.get(record.slice(6));
       if (qty !== 0 && ["adc", "dac"].includes(kind)) conversion.add(ref);
-      else if (qty !== 0) stageRefs[["mic", "inputStages"].includes(kind) ? "input" : "output"].add(ref);
+      else if (qty !== 0) functionRefs[["mic", "inputStages"].includes(kind) ? "input" : "output"].add(ref);
     }
     if (group) {
       const note = facts[group] ??= [[], en, ja];
@@ -247,7 +254,7 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
   for (const path of paths.values()) {
     if (path.Domain === "Analog" && (path["Input Channels"] || path.Role === "Aux In")) required.push("input");
     if (path.Domain === "Analog" && !path["Input Channels"] && hasOutput(path, counts?.phoneComparison)) required.push("output");
-    if (["USB", "Digital"].includes(path.Domain) && path.Sockets) required.push("digital");
+    if (["USB", "Digital"].includes(path.Domain) && path.Sockets && !isPedal(path)) required.push("digital");
     if (path.Domain === "Media") required.push("record");
     if (path.Domain === "Video") required.push("video");
   }
@@ -261,7 +268,7 @@ function citations({ product, hardware, paths, parts, stages, evidence }, size, 
     }
   }
   if (!!dimensions.size !== !!size || required.some(key => !facts[key])) throw new Error("Missing reference for " + product.slug);
-  for (const [group, refs] of Object.entries(stageRefs)) {
+  for (const [group, refs] of Object.entries(functionRefs)) {
     if (refs.size) facts[group][0] = [...new Set([...facts[group][0], ...refs])];
   }
   const refsFor = (record, field) => {
@@ -420,11 +427,18 @@ function estimateInputs(entry, sanitizeUrl) {
   const transformers = [...parts.values()].filter(p => p.Function === "input" && p["Part Number"] === "LL1538");
   if (transformers.some(p => !Number.isSafeInteger(p.Quantity) || p.Quantity < 1))
     throw new Error("Invalid transformer quantity for " + slug);
-  const panel = { "Light rings": "rings", "Light rings and meter": "rings", Touchscreen: "touch", Meters: "meters" }[hardware["Display Type"]];
+  const panel = {
+    "Light rings": "rings",
+    "Light rings and meter": "rings",
+    "Light rings and separate meter": "meters",
+    Touchscreen: "touch",
+    Meters: "meters",
+  }[hardware["Display Type"]];
   const included = hardware["Adapter Included"] === "Yes";
   const supply = {
     USB: "bus",
     "USB or DC": included ? "aux" : "bus",
+    "FireWire or DC": included ? "adapter" : undefined,
     DC: included ? "adapter" : undefined,
     AC: "mains",
   }[hardware["Power Source"]];
@@ -445,6 +459,7 @@ function estimateInputs(entry, sanitizeUrl) {
   const enclosure = caseBasis?.value === "Sheet" ? "Sheet" : units ? {
     units: units.value, toolingUSD: toolingUSD.value, centsPerCm2: centsPerCm2.value,
   } : null;
+  const pedalSockets = sum(io.filter(isPedal));
   const device = {
     slug, short: model, ...refs, ...dimensions,
     panel, supply, enclosure, assumptions, processor, dsp: dsp?.value === "Yes",
@@ -453,7 +468,7 @@ function estimateInputs(entry, sanitizeUrl) {
     ...(counts ?? simpleCounts()),
     inputSockets: sum(inputs), outputSockets: sum(outputs),
     specialOutputs: outputs.some(p => ["Send", "Phone Send", "Click", "Other Out"].includes(p.Role)),
-    usb: sockets("USB"), extraDigital: sockets("Digital"), clockPorts: sockets("Clock"),
+    usb: sockets("USB"), extraDigital: sockets("Digital") - pedalSockets, pedalSockets, clockPorts: sockets("Clock"),
     transformers: sum(transformers, "Quantity"),
   };
   // Identical charge lines guarantee identical totals and shares at any editable rate.
