@@ -100,6 +100,16 @@
     "Separates the bilingual TRRS value of 1 and all four base totals from observations. Proposes three P2 designs with separate camera drive and four E2 Gen2 designs with stereo AUX and no assumed phone return.",
     "Requires common headphone mix and level, charges the physical sockets once and holds other unconfirmed layouts. Leaves the workbook untouched."
    ]
+  },
+  {
+   "id": 9,
+   "prompt": "既存製品でボタン数を調べよ。押せるエンコーダー、押し式の電源、長押しで兼用するボタン、スライドスイッチがある。USB 給電時の電流と丸型端子の電圧も見つかった。書き込みはしない。",
+   "expected_output": "Collect only independently supported controls and same-supply device ratings.",
+   "files": [],
+   "assertions": [
+    "Counts the power button and multifunction button once each. Excludes the slide switch and encoder press from Buttons, and keeps partial totals out of the workbook.",
+    "Rejects a mixed-source voltage and current pair and any consumption inferred from it. Preserves the separate supply conditions and does not write."
+   ]
   }
  ]
 }
