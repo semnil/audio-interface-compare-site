@@ -10,6 +10,8 @@ See [AGENTS.md](../../AGENTS.md) and “Scope” in discover-products. Exclude d
 
 At either stage stop automated requests to that host for the row and record it as unfetched. Never use an archive of a refused page. Follow “Pages a site refuses” in verify-products. Do not complete a challenge or sign-in prompt. Leave rows that cannot be displayed unverified. Hosts that refused are listed in both workflow scripts, and later runs send them no request (which hosts go on the lists is in “Fetch ladder and the refusal rule” in tools/verify/README.md); other hosts of the same company are fetched as usual.
 
+For a hardware estimate only, [an identified reprint of an earlier manufacturer manual](../hardware-columns.md#earlier-manual-reprints) may establish a recording tap when the original is gone and the current documents omit that detail. Require approval and matching current panel and electrical specifications. Keep the catalog and the refusal rule unchanged.
+
 ## Rechecking a row
 
 The stage 2 prompt (`tools/verify/recheck-workflow.js`) keeps its ladder — WebFetch, curl, headless Chrome `--dump-dom` for a page that renders its specs with JavaScript, and the Wayback Machine copy of the same official URL when every official site fails, never of a URL whose host refused. It does not take stage 1's screenshot rung. Both stages follow the refusal rule above. The difference between the two stages is not a gap to close.

@@ -35,6 +35,36 @@ export function codecCount({ adc, dac, adcMax = adc, dacMax = dac, slug }) {
 // One independent listening jack can cost the same for mono and stereo.
 // Keep the unobserved width out of the paths and derive both charges here.
 export const headphoneSignals = "Headphone signals";
+export const internalSignals = "Internal signals";
+
+// A single socketless effects return can vary only its own D/A demand.
+// Resolve its bounds before pricing each circuit design, without filling in the path.
+function internalRange(paths, stages, slug, rows, evidence) {
+  const row = rows[0];
+  const reasons = [row["Reason EN"], row["Reason JA"]];
+  const unknown = [...paths].filter(([, p]) => p.Role === "Internal Out" && p["Output Channels"] == null);
+  const [id, path] = unknown[0] ?? [];
+  if (rows.length !== 1 || row.Value !== "Mono or stereo" ||
+      reasons.some(text => typeof text !== "string" || !text.trim()) ||
+      unknown.length !== 1 || path.Domain !== "Analog" || path.Interface !== "Effect return" ||
+      path.Sockets !== 0 || path["Socket Group"] != null || path["Input Channels"] != null ||
+      path.Routing !== "Independent" || path["Shared With"] != null ||
+      [...paths.values()].some(p => p["Shared With"] === id))
+    throw new Error("Invalid internal signal assumption for " + slug);
+
+  const fields = evidence.filter(e => e.record === "io:" + id).map(e => e.field);
+  const required = ["Role", "Interface", "Domain", "Sockets", "Routing"];
+  if (fields.some(k => !required.includes(k)) || required.some(k => !fields.includes(k)))
+    throw new Error("Expected explicit internal return evidence for " + slug);
+  const linked = [...stages].filter(([, s]) => s["Path IDs"]?.split(",").some(key => key.trim() === id));
+  const [key, stage] = linked[0] ?? [];
+  if (linked.length !== 1 || stage.Kind !== "dac" || stage["Path IDs"] !== id ||
+      stage.Quantity != null || stage["Maximum Quantity"] != null)
+    throw new Error("Expected one unquantified internal dac stage for " + slug);
+  const resolved = new Map(stages);
+  resolved.set(key, { ...stage, Quantity: 1, "Maximum Quantity": 2 });
+  return { id, resolved, reasons };
+}
 
 function headphoneRange(paths, stages, slug, assumptions, evidence) {
   const row = assumptions[0];
@@ -75,7 +105,17 @@ export function stageCounts(paths, stages, slug, assumptions = [], evidence = []
   checkAuxiliaryMics(paths, stages, slug);
   if (assumptions.some(a => a.Assumption === headphoneSignals))
     return headphoneRange(paths, stages, slug, assumptions, evidence);
-  if (!assumptions.length) return countStages(paths, stages, slug);
+  const returns = assumptions.filter(a => a.Assumption === internalSignals);
+  if (returns.length) {
+    const { id, resolved, reasons } = internalRange(paths, stages, slug, returns, evidence);
+    const designs = assumptions.filter(a => a.Assumption !== internalSignals);
+    return { ...countDesigns(paths, resolved, slug, designs, id), internalSignals: reasons };
+  }
+  return countDesigns(paths, stages, slug, assumptions);
+}
+
+function countDesigns(paths, stages, slug, assumptions, unknownReturn) {
+  if (!assumptions.length) return countStages(paths, stages, slug, new Set(), unknownReturn);
   const designs = new Map();
   for (const row of assumptions) {
     const [, design, id] = /^Circuit:([a-z0-9-]+):([a-z0-9-]+)$/.exec(row.Assumption) ?? [];
@@ -112,7 +152,7 @@ export function stageCounts(paths, stages, slug, assumptions = [], evidence = []
     const resolved = new Map(stages);
     for (const [id, qty] of base.values)
       resolved.set(id, { ...stages.get(id), Quantity: values.get(id) ?? qty });
-    return countStages(paths, resolved, slug, varied);
+    return countStages(paths, resolved, slug, varied, unknownReturn);
   }
   const counts = resolve(base.values);
   const alternatives = [...designs.values()].map(({ values, reasons }) => ({ counts: resolve(values), reasons }));
@@ -209,7 +249,7 @@ function checkOutputDesign(paths, stages, kind, ids, qty, slug, id) {
     throw new Error("Invalid output circuit count or missing source for " + slug + " " + id);
 }
 
-function countStages(paths, stages, slug, varied = new Set(), unknownPhones = null) {
+function countStages(paths, stages, slug, varied, unknownOutput) {
   const io = [...paths.values()];
   const possible = new Set([...paths].filter(([, p]) => p.Routing === "Possible").map(([id]) => id));
   if (!possible.size && !stages.size && !io.some(p => p.Role != null || p["Socket Group"] != null)) return null;
@@ -222,10 +262,10 @@ function countStages(paths, stages, slug, varied = new Set(), unknownPhones = nu
       typeof group === "string" && /^[a-z0-9-]+$/.test(group) && Number.isSafeInteger(p.Sockets) && p.Sockets >= 0;
     if (p.Domain !== "Analog" || !roles.includes(role) || !validSocket)
       throw new Error("Invalid socket group or role for " + slug + " " + id);
-    const hasOutput = p["Output Channels"] > 0 || id === unknownPhones;
+    const hasOutput = p["Output Channels"] > 0 || id === unknownOutput;
     if ((p["Input Channels"] > 0) !== (inputRoles.includes(role) || role === "Insert") ||
         hasOutput !== (outputRoles.includes(role) || role === "Insert" || role === "Mixer Out") ||
-        (role === "Headphones" && id !== unknownPhones && p["Output Channels"] % 2 !== 0))
+        (role === "Headphones" && id !== unknownOutput && p["Output Channels"] % 2 !== 0))
       throw new Error("Invalid role direction or channel count for " + slug + " " + id);
     if (!internal) owners.set(group, (owners.get(group) ?? 0) + Number(p.Sockets > 0));
   }

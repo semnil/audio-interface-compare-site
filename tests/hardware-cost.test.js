@@ -66,7 +66,7 @@ test("workbook dropdowns match the supported analogue roles and circuit kinds", 
   const validation = assumptions.getCell("C2").dataValidation;
   assert.equal(validation.type, "custom");
   assert.deepEqual(validation, assumptions.getCell("C5000").dataValidation);
-  for (const name of ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)", "Separate DSP", "Case basis", "DSP count", "Headphone signals", "Circuit:"])
+  for (const name of ["Lifetime Units", "Tooling (USD)", "Rate (cents/cm²)", "Separate DSP", "Case basis", "DSP count", "Headphone signals", "Internal signals", "Circuit:"])
     assert.ok(validation.formulae[0].includes(name));
   const upper = actual.getWorksheet("Hardware Stages");
   assert.equal(upper.getCell("G1").value, "Maximum Quantity");
@@ -612,10 +612,11 @@ test("only products with evidence include the estimate, on both existing detail 
         assert.ok(output.includes('data-qty="' + line.qty + '" data-cents="' + line.cents + '" data-part="reference" data-group="mix"'), p.slug);
       }
       assert.equal(output.includes('id="circuits-heading"'), !!device?.circuits, p.slug);
-      if (device?.headphoneSignals) {
+      const reasons = device?.headphoneSignals ?? device?.internalSignals;
+      if (reasons) {
         assert.ok(output.includes(prefix ? "モノラルかステレオかは未確認" : "may be mono or stereo"));
-        assert.ok(output.includes(escapeHtml(device.headphoneSignals[prefix ? 1 : 0])));
-        assert.ok(output.includes("1–2"));
+        assert.ok(output.includes(escapeHtml(reasons[prefix ? 1 : 0])));
+        assert.ok(output.includes(device.dac + "–" + device.dacMax));
       }
       if (device?.circuits) {
         const amounts = [device, ...device.circuits.alternatives.map(({ counts }) => ({ ...device, ...counts }))]
@@ -860,4 +861,30 @@ test("partial dimensions require a cited reason and exclude only unsupported cos
   for (const size of [[0, null, 20], [10, undefined, 50], [10, null, NaN], [null, null, null]]) {
     assert.throws(() => areas(size), RangeError);
   }
+});
+
+test("an earlier manual can only supplement two current output sources and is labelled in both languages", () => {
+  function readCopy({ record = "function:output", section = "p. 9 — Outputs / Fig. 2.10",
+    panel = "https://example.org/panel", date = "2026-01-01", duplicate = false, reuse = false } = {}) {
+    const book = hardwareFixture(catalog);
+    const sheet = book.getWorksheet("Hardware Evidence");
+    const source = "https://copies.example.org/manual.pdf";
+    const soloProduct = catalog.find(p => p.slug === solo.slug);
+    const add = (...cells) => sheet.addRow([soloProduct.brand, soloProduct.model, ...cells, "Example", "Example JA"]);
+    add(record, "Reprint", source + "#page=9", new Date(date), section);
+    if (panel) add("function:output", "*", panel, new Date("2026-01-01"), "Panel");
+    if (duplicate) add(record, "Reprint", source, new Date(date), section);
+    if (reuse) add("device", "*", source + reuse, new Date(date), "Dimensions");
+    return readHardware(book, catalog, sanitizeUrl).find(d => d.slug === solo.slug);
+  }
+  const device = readCopy();
+  const p = catalog.find(p => p.slug === solo.slug);
+  assert.match(page(device, p, "ja"), /旧版説明書の転載/);
+  assert.match(page(device, p, "en"), /reprint of an earlier manual/);
+  for (const options of [
+    { record: "function:input" }, { record: "device" }, { section: "p. 9 — Outputs" }, { section: "Fig. 2.10" },
+    { date: "2026-01-02" }, { panel: null }, { panel: "https://example.org/function:output#panel" },
+    { duplicate: true }, { reuse: "#page=14" }, { reuse: "?download=1" },
+    { panel: "https://copies.example.org/other" }, { section: "p. 0 — Fig. 2" }, { section: "p. 9 — Fig. 0" },
+  ]) assert.throws(() => readCopy(options), /evidence target|manual reprint/);
 });

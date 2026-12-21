@@ -176,6 +176,17 @@
     "Checks both D/A widths, one headphone amp allowance, identical line quantities and rates, and both modes after edits, zero and reset. Holds any difference.",
     "Checks the bilingual uncertainty notice, 1–2 range and zero difference. Keeps playback width out of catalog specifications."
    ]
+  },
+  {
+   "id": 15,
+   "prompt": "X1222USB の転載と戻りの信号数を検証せよ。元資料が403の場合と、別案だけで D/A が8本か9本になる場合も判定せよ。QX1204USB の仕様表のページを確認せよ。",
+   "expected_output": "Verify attribution, scope and the cost boundary in all designs.",
+   "files": [],
+   "assertions": [
+    "Rejects a refusal as proof of removal. Checks the model, earlier diagram and wording, current panel and ratings, separate same-day output references and disclosure.",
+    "Requires one independent internal return and one blank DAC stage. Compares three versus four D/A channels within each input design and rejects eight versus nine at three A/D channels even in an alternative.",
+    "Checks the left side of the spread and reports printed page 38 at PDF position 20."
+   ]
   }
  ]
 }

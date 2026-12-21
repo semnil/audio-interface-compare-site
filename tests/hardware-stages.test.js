@@ -532,3 +532,95 @@ test("the research audit requires the mixer and send on the same diagram", () =>
   observations.find(o => o.field === "Shared With").section = "Other send";
   assert.match(check().unresolvedStages[0].reason, /common block diagram/);
 });
+
+const unknownReturn = {
+  Assumption: "Internal signals", Value: "Mono or stereo",
+  "Reason EN": "Return <FX> uses one or two channels.", "Reason JA": "戻りは1本か2本です。",
+};
+const effect = ["fx", "Effect return", 0, null, null, "Internal Out", "Independent", null, null];
+const returnFields = ["Role", "Interface", "Domain", "Sockets", "Routing"];
+const effectStage = ["effect", "dac", null, "fx"];
+function internal({ path = effect, fields = returnFields, other = [], stage = effectStage, fixed = rows,
+  assumptions = [unknownReturn], pathField } = {}) {
+  return fixture([...io, path, ...other], [...fixed, stage], "io:fx", ["*"], assumptions, pathField,
+    fields.map(k => ["fx", k]));
+}
+
+test("one internal effect return changes only D/A demand in every input design", () => {
+  const fixed = rows.map(r => r[0] === "front" ? ["front", "inputStages", null, "mic,line"] : r);
+  const d = internal({ fixed, assumptions: [assume("base:front", 11), unknownReturn, assume("extra:front", 12)] });
+  assert.deepEqual([d.outputSockets, d.lineDrivers, d.headphoneAmps], [5, 4, 1]);
+  const alternative = { ...d, ...d.circuits.alternatives[0].counts };
+  assert.deepEqual([d.inputStages, alternative.inputStages], [11, 12]);
+  for (const design of [d, alternative]) {
+    assert.deepEqual([design.dac, design.dacMax], [3, 4]);
+    for (const dac of [3, 4]) {
+      const exact = items({ ...design, dac, dacMax: undefined });
+      assert.deepEqual(exact, items(design));
+      for (const rate of [null, 0, 225]) {
+        const price = list => calculate(list.map(l => l.part || rate == null ? l : { ...l, cents: rate }), rate != null, null);
+        assert.deepEqual(price(exact), price(items(design)));
+      }
+    }
+  }
+  for (const lang of ["en", "ja"]) {
+    const html = renderEstimate(d, product, lang, { escapeHtml, sanitizeUrl });
+    assert.match(html, /3–4/);
+    assert.match(html, lang === "en" ? /effect return.*\$0\.00/ : /内蔵エフェクトの戻り.*\$0\.00/);
+    assert.ok(html.includes(lang === "en" ? "Return &lt;FX&gt;" : "戻りは1本か2本"));
+  }
+});
+
+test("an unknown internal width needs a single independent return with field and path evidence", () => {
+  assert.equal(internal().dacMax, 4);
+  for (const patch of [
+    { assumptions: [] }, { assumptions: [unknownReturn, unknownReturn] },
+    { assumptions: [unknownReturn, unknownPhones] }, { assumptions: [{ ...unknownReturn, Value: "Stereo" }] },
+    { assumptions: [{ ...unknownReturn, "Reason EN": " " }] },
+    { assumptions: [unknownReturn, assume("base:effect", 1), assume("other:effect", 2)] },
+    ...[[1, "Playback"], [2, 1], [3, 1], [4, 2], [5, "Line Out"], [8, "socket"]].map(([i, v]) => ({ path: effect.with(i, v) })),
+    { path: effect.with(6, "Shared").with(7, "out") },
+    { other: [effect.with(0, "second")] },
+    { other: [["branch", "TRS", 1, null, 1, "Send", "Shared", "fx"]] },
+    ...returnFields.map(k => ({ fields: returnFields.filter(f => f !== k) })),
+    ...["*", "Output Channels", "Input Channels"].map(k => ({ fields: [...returnFields, k] })),
+    { stage: ["effect", "adc", null, "fx"] }, { stage: ["effect", "dac", null, "fx,out"] },
+    { stage: ["effect", "dac", 1, "fx"] }, { stage: [...effectStage, 2] },
+    { fixed: [...rows, ["other", "dac", 1, "fx"]] },
+    { fixed: [...rows, effectStage], stage: ["other", "dac", 1, "fx"] }, { pathField: "*" },
+  ]) assert.throws(() => internal(patch), /signal|role direction|evidence|internal|circuit/i);
+});
+
+test("a chip boundary in the base or any alternative blocks internal signal uncertainty", () => {
+  const playback = qty => rows.map(r => r[0] === "play" ? r.with(2, qty) : r);
+  assert.equal(internal({ fixed: playback(6) }).dacMax, 8);
+  assert.throws(() => internal({ fixed: playback(7) }), /AD1938/);
+  assert.throws(() => internal({ fixed: playback(null), assumptions: [
+    unknownReturn, assume("base:play", 6), assume("more:play", 7),
+  ] }), /AD1938/);
+});
+
+test("staging retains the internal return as a path, never a measured width or chip count", () => {
+  const target = { Brand: "Example", Model: "FX", url: "https://example.org/fx" };
+  const observations = [];
+  function add(record, fields) {
+    for (const [field, value] of Object.entries(fields)) {
+      if (value != null) observations.push({ record, field, value, source: target.url, checked: "2026-01-01",
+        section: "Controls", quote: "Effect return" });
+    }
+  }
+  for (const [id, Interface, Sockets, ins, outs, Role, Routing = "Independent", parent, group = id] of [...io, effect])
+    add("io:" + id, { Interface, Domain: "Analog", Sockets, "Input Channels": ins, "Output Channels": outs,
+      Role, Routing, "Shared With": parent, "Socket Group": group });
+  for (const [id, Kind, Quantity, links] of [...rows, effectStage])
+    add("stage:" + id, { Kind, Quantity, "Path IDs": links });
+  const check = circuits => audit([target], [{ ...target, status: "partial", reason: "Return width unknown",
+    observations, circuits }]).unresolvedStages;
+  assert.deepEqual(check([unknownReturn]), []);
+  assert.equal(check([]).length, 1);
+  add("stage:effect", { Quantity: 1 });
+  assert.equal(check([unknownReturn]).length, 1);
+  observations.pop();
+  add("io:fx", { "Output Channels": 2 });
+  assert.equal(check([unknownReturn]).length, 1);
+});

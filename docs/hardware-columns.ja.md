@@ -58,7 +58,7 @@
 
 端子と信号の共用
 
-1行は同じ条件の端子群または録音媒体。`Brand`、`Model`、`Path ID` の組が一意になる。同じ端子で複数の機能を切り替える場合は代表の行だけに端子数を置く。共用相手は同じ機種に限り、自分自身、循環、存在しない経路への参照を認めない。 全経路に `Routing` が必要。`Headphones` に記入する出力チャンネル数は偶数にする。本数が未確認なら[ヘッドホン端子1口の条件](#ヘッドホンの信号数が未確認の場合)を満たす場合に限り空欄にできる。
+1行は同じ条件の端子群または録音媒体。`Brand`、`Model`、`Path ID` の組が一意になる。同じ端子で複数の機能を切り替える場合は代表の行だけに端子数を置く。共用相手は同じ機種に限り、自分自身、循環、存在しない経路への参照を認めない。 全経路に `Routing` が必要。`Headphones` に記入する出力チャンネル数は偶数にする。ヘッドホンの本数が未確認なら[端子1口の条件](#ヘッドホンの信号数が未確認の場合)を満たす場合に限り空欄にできる。端子のない内蔵エフェクトの戻りには[内部の信号数の条件](#内部の信号数が未確認の場合)を使う。
 
 - `Independent` は独立、`Shared` は同じ信号を使用、`Parallel` は同じ信号を別端子に並列出力、`Switched` は同じ経路を切替、`Exclusive` は排他利用。後ろの4種類は `Shared With` を必須にする。1行にまとめた兼用端子の切替条件は根拠欄に記録する。
 - [Hardware Stages](#hardware-stages) の行がない機種では、`Headphones` の出力2チャンネルごとにヘッドホンアンプを1組足す。`Exclusive` の行は足さない。同じアンプの端子2個は1行にまとめる。
@@ -140,8 +140,8 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 |A|`Brand`|text|台帳と同じ表記|
 |B|`Model`|text|台帳と同じ表記|
 |C|`Record`|text|device / io:経路名 / part:部品群名 / stage:回路群名 / function:機能名|
-|D|`Field`|text|対象の列名。行全体は *|
-|E|`Source URL`|URL|公式資料。リンク先に完全な URL を保存|
+|D|`Field`|text|対象の列名。行全体は *。下記の転載の例外には Reprint|
+|E|`Source URL`|URL|公式資料か下記の旧版説明書の転載。完全な URL を保存|
 |F|`Checked On`|date|資料を確認した日。年、月、日の順|
 |G|`Section`|text|資料にある見出しを原文で記録。PDF はページ番号も記録。|
 |H|`Note EN`|text|仕様の条件や共用の説明を英語で記録|
@@ -151,6 +151,12 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 
 表面処理の資料は `Field` を `Case Finish` にする。`function:input` のように機能を指定した行は、製品ページで各項目を開いたときの説明に使う。`Field` は `*` とし、複数の資料を使う場合は同じ日英の説明を各行に入れる。資料番号は製品ごとに振る。
 
+### 旧版説明書の転載
+
+操作者が承認したメーカーの旧版説明書の転載は、試算で**録音出力の分岐点**を確認する場合に限り使える。メーカーがその版の配布を終え、現行の説明書に分岐点の記載がないことを確かめる。取得拒否や認証画面だけでは配布終了と判定しない。元の URL と取得結果は調査記録に残す。型番と版の表示を確かめ、図の端子名と配置、端子の種類、インピーダンス、最大出力を現行の公式写真・仕様と照合する。機種の取り違えを除けない場合、裏付けが足りない場合、資料が食い違う場合は保留する。同じ版の転載は何件あっても根拠1件と数える。
+
+`function:output` に `Field=Reprint` を1行追加し、転載先の名称とリンク、印刷ページ、見出し、図番号（`p. 9 — CD/TAPE OUTPUT / Fig. 2.10`）を残す。同日に転載先とは別のホストで確認した異なる現行公式資料2件以上（`Field=*`）を併記する。旧版で分かったことと現行機で未確認のことを分け、同じ日英の説明を各行に記入する。ビルドは転載の区分、ページと図番号、URL の区別と日付を検査する。資料の出所と内容は検証者が照合する。製品の観測値、回路の数量、通常仕様、価格の根拠に転載を使わない。
+
 ## Hardware Assumptions
 
 サイトが決めた仮定を機種ごとに記録する。同じ `Brand`、`Model`、`Assumption` の重複は不可。製品資料の事実とは別に管理する。
@@ -159,8 +165,8 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 |---|---|---|---|
 |A|`Brand`|text|ブランド名|
 |B|`Model`|text|世代を含む機種名|
-|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / `Circuit:<design>:<id>`|
-|D|`Value`|数値または選択肢|順に正の整数、0以上の米ドル、0以上の米セント、Yes / No、Sheet / Comparison、DSP 個数は正の整数、Mono or stereo、回路数は下記の条件に従う|
+|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / Internal signals / `Circuit:<design>:<id>`|
+|D|`Value`|数値または選択肢|順に正の整数、0以上の米ドル、0以上の米セント、Yes / No、Sheet / Comparison、DSP 個数は正の整数、信号数の仮定2種はいずれも Mono or stereo、回路数は下記の条件に従う|
 |E|`Reason EN`|text|理由を英語で記録。必須|
 |F|`Reason JA`|text|理由を日本語で記録。必須|
 
@@ -178,6 +184,14 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 1. Hardware IO に `Role=Headphones`、`Domain=Analog`、`Routing=Independent`、`Sockets=1` を記入する。入出力の信号数と共用元は空欄にする。ほかの経路との端子の共用や、この出力からの分岐は認めない。Role、Interface、Domain、Sockets、Socket Group、Routing の根拠を個別に記す。この経路の根拠に `*` と `Output Channels` は使わない。
 2. Hardware Stages の `dac` と `headphoneAmps` を各1行とし、この経路だけに結び付ける。数量と上限はどちらの行も空欄にし、根拠は `Path IDs` だけに付ける。ライン駆動回路が0本であることと、ほかの回路の根拠は別に記す。
 3. Hardware Assumptions に `Headphone signals` を1行追加する。`Value` は `Mono or stereo` とし、理由を日英で記す。`Circuit:` の行とは併用しない。ヘッドホンアンプ1個分で D/A が1本と2本の場合を計算し、全費目の明細が一致するときだけ掲載する。製品仕様に信号数を補わない。[計算例](hardware-cost.ja.md#信号数と回路数)も参照する。
+
+### 内部の信号数が未確認の場合
+
+経路が分かっている独立した内蔵エフェクトの戻り1経路に限り、モノラルかステレオかが未確認でも試算できる。処理部への送りと戻り先を現行の公式資料で確かめる。外部リターン、分岐や共用がある経路、複数の経路で本数が不明な場合、ほかの本数もあり得る場合は対象外とする。
+
+1. Hardware IO の `Role=Internal Out`、`Interface=Effect return`、`Domain=Analog`、`Sockets=0`、`Routing=Independent` に個別の根拠を付ける。入出力の本数、端子グループ、共用元は空欄にする。行全体を指す `*` は使わない。
+2. 専用の `dac` 1行にこの経路だけを結び付け、ほかの回路には結び付けない。数量と上限を空欄にし、根拠は `Path IDs` だけに付ける。`Internal signals` を1行設け、`Value=Mono or stereo` と日英の理由を記入する。`Headphone signals` やこの回路の数量の上書きとは併用しない。
+3. ほかの回路の `Circuit:` による別案を含め、**設計ごとに**ほかの D/A の合計へ1本と2本を加えて比較する。計算した範囲は観測値に書き込まない。本数によってチップの個数や費用の明細が一つでも変われば保留する。設計間の差額とは別に、本数の範囲と差額 $0.00 を表示する。
 
 ### 回路数を仮定する場合
 

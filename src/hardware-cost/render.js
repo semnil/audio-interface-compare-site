@@ -23,6 +23,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   const options = { includeDriver: drivers };
   const lines = items(d, options);
   const channels = (key, counts = d) => counts[key + "Max"] == null ? counts[key] : counts[key] + "–" + counts[key + "Max"];
+  const signalReason = d.headphoneSignals ?? d.internalSignals;
   const designs = alternatives.map(({ counts, reasons }) => ({
     counts, reasons, lines: items({ ...d, ...counts }, options),
   }));
@@ -150,7 +151,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
     if (key === "conversion") return fact([d.conversion,
       `Modelled capacity is ${channels("adc")} inputs and ${channels("dac")} outputs. Divide by 4 and 8 respectively, take the larger value and round up. This compares channel capacity only.`,
       `比較用に入力 ${channels("adc")} 本、出力 ${channels("dac")} 本を想定。入力を4、出力を8で割り、大きい方を切り上げる。比較するのはチャンネル数だけ。`]) +
-      (d.headphoneSignals ? " " + esc(t(...d.headphoneSignals)) : d.adcMax || d.dacMax ? t(" The exact channel count is unknown. Both ends of the range require the same number of comparison chips.",
+      (signalReason ? " " + esc(t(...signalReason)) : d.adcMax || d.dacMax ? t(" The exact channel count is unknown. Both ends of the range require the same number of comparison chips.",
         " 正確な変換数は不明です。下限と上限のどちらで計算しても比較用チップの個数は同じです。") : "") +
       (d.clockPorts ? t(` Clock I/O uses ${d.clockPorts} BNC sockets.`, ` 同期信号の入出力に BNC 端子${d.clockPorts}個を使う。`) : "");
     const note = d.facts[key] ? fact(d.facts[key]) : "";
@@ -235,6 +236,8 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
     "この試算は製品仕様ではありません。公開仕様と比較用部品の単価から、機能ごとの費用の割合を試算しました。実際の原価や販売価格の内訳は不明です。付属ソフトは除いています。")}${excluded ? " " + excluded : ""}
     ${d.headphoneSignals ? t("The headphone output may be mono or stereo. The difference is $0.00 in both modes.",
       "ヘッドホン出力がモノラルかステレオかは未確認です。どちらの集計でも差額は $0.00 です。") : ""}
+    ${d.internalSignals ? t("The internal effect return may be mono or stereo. In every design, the difference between mono and stereo is $0.00 in both modes.",
+      "内蔵エフェクトの戻りがモノラルかステレオかは未確認です。どの設計でも、戻りの本数による差額は両方の集計で $0.00 です。") : ""}
     ${d.assumptions.dspCount ? t(`Both subtotals assume a dedicated DSP count of ${d.processor.qty}. See Processing & mixing for the difference.`,
       `どちらの小計も専用 DSP を${d.processor.qty}個と仮定しています。差額は「音声処理・ミキシング」で確認できます。`) : ""}
     ${designs.length ? `<a href="#circuits-heading">${t("Both modes use assumed circuit counts. Compare designs", "どちらの集計でも回路数に仮定があります。別案との差額を見る")} ↓</a> ` : ""}<strong class="scenario" hidden>${t("We use trial rates for components with unknown prices. Open a row to see the evidence and edit any adjustable rates.",
@@ -273,7 +276,7 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   <div id="sources" class="sources">
     <h3>${t("Product specification sources","製品仕様の根拠資料")}</h3>
     <span>${t("Checked on","確認日")} ${esc(d.checked)}</span>
-    <ol>${d.sources.map(([label,url],i)=>`<li id="ref-${i+1}">${link(url,label)}</li>`).join("")}</ol>
+    <ol>${d.sources.map(([label,url,reprint],i)=>`<li id="ref-${i+1}">${link(url,label)}${reprint ? t(" (reprint of an earlier manual)", "（旧版説明書の転載）") : ""}</li>`).join("")}</ol>
   </div>
 </section>`;
 }

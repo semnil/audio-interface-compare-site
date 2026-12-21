@@ -58,7 +58,7 @@ In either case cite the reviewed source under `function:enclosure` / `*` and exp
 
 Sockets and signal sharing
 
-One row per group of sockets with identical conditions or per recording medium. The key is `Brand`, `Model` and `Path ID`. Count a multifunction jack once in the primary row. References must resolve within the model. Reject self references, cycles and missing targets. Every path requires `Routing`. A recorded `Headphones` output count must be even. Only [the single-jack comparison](#unconfirmed-headphone-signals) allows that count to be unknown.
+One row per group of sockets with identical conditions or per recording medium. The key is `Brand`, `Model` and `Path ID`. Count a multifunction jack once in the primary row. References must resolve within the model. Reject self references, cycles and missing targets. Every path requires `Routing`. A recorded `Headphones` output count must be even. Only [the single-jack comparison](#unconfirmed-headphone-signals) allows that headphone count to be unknown. For a socketless effects return see [unconfirmed internal signals](#unconfirmed-internal-signals).
 
 - `Independent` denotes separate signals. `Shared` reuses a signal. `Parallel` exposes the same output on different sockets. `Switched` selects a function on a path. `Exclusive` identifies mutually exclusive paths. The last four require `Shared With`. For multiple modes represented by a single row, describe the switch in the evidence.
 - Without [Hardware Stages](#hardware-stages) rows, every two output channels of `Headphones` rows add a headphone amp, apart from `Exclusive` rows. Record both jacks of one amp in a single row.
@@ -140,8 +140,8 @@ One row per source and target. Examples of `Record` are `device`, `io:hp1` and `
 |A|`Brand`|text|Catalog brand|
 |B|`Model`|text|Catalog model|
 |C|`Record`|text|device, io:Path ID, part:Part ID, stage:Stage ID or function:key|
-|D|`Field`|text|Exact column label, or * for the row|
-|E|`Source URL`|URL|Official source with the full hyperlink target|
+|D|`Field`|text|Column label, * for the row, or Reprint under the exception below|
+|E|`Source URL`|URL|Full link to the official source or the identified manual reprint below|
 |F|`Checked On`|date|Source check date in year-month-day order|
 |G|`Section`|text|Heading as printed in the source. Include the page number for PDFs.|
 |H|`Note EN`|text|English explanation of conditions or sharing|
@@ -151,6 +151,12 @@ Use `Record` = `device` with `Field` = `*` for a full set or a verified width/de
 
 Use field `Case Finish` for a documented finish. A record such as `function:input` supplies the bilingual explanation shown under a function. Use `*` for the field and repeat the same explanation for each supporting URL. The build numbers the sources separately on each product page.
 
+### Earlier manual reprints
+
+An operator-approved copy of the manufacturer's earlier manual may support **only the recording output tap** in the estimate. First establish that the manufacturer no longer serves that edition and the current guide omits the tap. A refusal, login or challenge does not establish removal. Keep the original URL and outcome in the research record. Verify the same model and revision markings, diagram labels and layout, connector type, impedance and maximum level against the current manufacturer panel and specifications. Hold on conflicts, uncertain identity or missing corroboration. Multiple copies of one edition count once.
+
+Add one `function:output` row with `Field=Reprint`, the copy's link, named host, printed page, heading and figure (`p. 9 — CD/TAPE OUTPUT / Fig. 2.10`). Keep matching bilingual notes on that row and at least two distinct current manufacturer sources hosted separately from the copy (`Field=*`) checked the same day. State what the old manual shows and what remains unconfirmed today. The build checks the marker, page and figure, separate URLs and dates. A reviewer checks the documents and their provenance. Never use the copy to fill an observed field, a stage quantity, the catalog or a price.
+
 ## Hardware Assumptions
 
 Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys are invalid. Keep these choices separate from the observations collected from product sources.
@@ -159,8 +165,8 @@ Record one site assumption per `Brand`, `Model` and `Assumption`. Duplicate keys
 |---|---|---|---|
 |A|`Brand`|text|Catalog brand|
 |B|`Model`|text|Catalog model|
-|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / `Circuit:<design>:<id>`|
-|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, Yes / No, Sheet / Comparison, a positive integer processor count, Mono or stereo, or a circuit count as defined below|
+|C|`Assumption`|text|Lifetime Units / Tooling (USD) / Rate (cents/cm²) / Separate DSP / Case basis / DSP count / Headphone signals / Internal signals / `Circuit:<design>:<id>`|
+|D|`Value`|number or enum|Respectively a positive integer, nonnegative USD, nonnegative US cents, Yes / No, Sheet / Comparison, a positive integer processor count, Mono or stereo for either signal assumption, or a circuit count as defined below|
 |E|`Reason EN`|text|Required reason in English|
 |F|`Reason JA`|text|Required reason in Japanese|
 
@@ -178,6 +184,14 @@ Only use this comparison when one independent headphone jack is the sole analogu
 1. In Hardware IO use `Role=Headphones`, `Domain=Analog`, `Routing=Independent` and `Sockets=1`. Leave the channel cells and parent blank. No other path may share this socket or branch from it. Cite Role, Interface, Domain, Sockets, Socket Group and Routing individually. Do not cite `*` or `Output Channels` on that path.
 2. In Hardware Stages link one `dac` and one `headphoneAmps` row to that path alone. Leave both quantity columns blank on both rows. Cite only `Path IDs`. Document zero line drivers and all other stages separately.
 3. Add one `Headphone signals` row with `Value` = `Mono or stereo` and bilingual reasons in Hardware Assumptions. Do not combine it with `Circuit:` rows. The calculator tries one and two D/A channels with one headphone amp equivalent and requires identical charge lines in both cases. Keep the physical signal count out of specifications. See the [worked examples](hardware-cost.md#signal-count-and-circuit-count).
+
+### Unconfirmed internal signals
+
+Allow exactly one independent internal effect return when the route is known and the sole unknown signal width is mono or stereo. Confirm the processor feed and destinations from current sources. Exclude external returns, branches, shared paths, multiple unknowns and any other possible widths.
+
+1. In Hardware IO cite `Role=Internal Out`, `Interface=Effect return`, `Domain=Analog`, `Sockets=0` and `Routing=Independent` individually. Leave both channel counts, socket group and parent blank. Reject wildcard evidence.
+2. Link just this path to one `dac` stage and no other stage. Keep both quantities blank and cite only `Path IDs`. Add one `Internal signals` row with `Value=Mono or stereo` and both reasons. Do not combine it with `Headphone signals` or an override of this stage.
+3. Add one and two D/A channels to the other stages **within each design**, including every `Circuit:` alternative for other stages. Keep the derived range out of the observed cells. Hold if a chip boundary is crossed or any charge changes with width. Display the range and $0.00 difference separately from differences between designs.
 
 ### Assumed circuit counts
 

@@ -67,6 +67,17 @@
     "Compares one versus two D/A channels at identical charges in both modes. Holds a cost-changing line output. Makes no stereo claim or workbook edit.",
     "Keeps ZG01 on ordinary input stage and conversion alternatives because the phone connection is documented."
    ]
+  },
+  {
+   "id": 6,
+   "prompt": "X1222USB の録音出力の分岐はメーカー配布終了の説明書の転載にある。内蔵エフェクトの戻りの本数は不明。登録案と条件を示せ。書き込みはしない。",
+   "expected_output": "Stage the recording tap and uncertain internal return as separate, limited exceptions.",
+   "files": [],
+   "assertions": [
+    "Checks removal and omission, exact model, figure, current panel and RCA ratings. Seeks approval and attributes one copy only in function:output, outside observations.",
+    "Keeps both channel counts and dedicated DAC quantities blank. Cites the five field values and Path IDs. Proposes Internal signals in circuits with both reasons.",
+    "Checks both widths within every design. Holds on conflicts or a cost change. Leaves the workbook untouched."
+   ]
   }
  ]
 }
