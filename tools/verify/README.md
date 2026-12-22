@@ -52,6 +52,8 @@ Agents try fetching in the following order and leave a log of the attempts in th
 
 Stage 2 (`recheck-workflow.js`) uses 1 to 3 and, only when every official site fails, the Wayback Machine copy of the same official URL, never of a URL whose host refused.
 
+In both stages, agents save each permitted PDF and its acquisition record under `work/pdf-inbox/` before extracting text. The main session follows the [PDF archive procedure](../../.claude/skills/verify-products/pdf-archive.md) to preserve originals, update the indexes and check their links before removing the worktree. Only verified duplicates covered by the operator's cleanup instruction may be removed from Downloads.
+
 **Refusal rule**: no step gets past a site's refusal. A refusal is an answer that keeps automated clients out: HTTP 403 or 429, a Cloudflare "Just a moment" page or any other challenge or interstitial, a CAPTCHA, a "security verification", "access denied" or bot-check page. Once a host refuses an agent, the agent fetches nothing more from that host for that row — no other method, browser User-Agent, headless Chrome, reader or cache proxy (r.jina.ai or any other), archived copy of the page (the Wayback Machine or any other), screenshot, or waiting until a challenge passes — and records the row as `failed` (stage 2: the item as `judgement_required` with "refused by the site" in its note).
 
 **Hosts that refused before**: `REFUSED_DOMAINS` (each with its subdomains) and `REFUSED_HOSTS` at the top of `workflow.js` and `recheck-workflow.js` list the hosts that refused automated requests in earlier runs. The prompts of both stages tell the agents to send them no request, also as the target of a redirect (curl runs without `-L`, and a redirect target is checked before it is requested), and to record a page on one of them as `not fetched (refused in an earlier run): <URL>`, so a run does not ask each of those hosts again row by row. After a run, add every host that refused in it to both scripts in the same change (`tests/verify-known-refusals.test.js` checks that the two scripts list the same hosts, sorted). A 403 to a URL the agent guessed is not a refusal (cdn-data.motu.com answered S3 `AccessDenied` for file names that do not exist, and static.roland.com 403 for guessed manual paths), and a refusal reached through a redirect counts for the host that refused (www.prismsound.com redirects to prismsound.io). The lists were first drawn from the records up to 2026-12-19, which leave off three hosts that refused in one run and served every automated request of the runs after it: rode.com, mackie.com and www.avid.com.
@@ -204,6 +206,7 @@ tools/verify/
 ├── propose-corrections.js ← generates xlsx correction proposals from mismatches (for the bulk review of large cycles)
 ├── apply-corrections.js   ← applies an agreed correction list to the xlsx (dry-run by default)
 └── work/                  ← work area outside git
+    ├── pdf-inbox/         ← PDFs and acquisition records by stage and product
     ├── products/          ← verification input (JSON per product)
     ├── results/           ← verification results (the authoritative checkpoints)
     ├── results-invalid/   ← where results rejected by validation are moved
