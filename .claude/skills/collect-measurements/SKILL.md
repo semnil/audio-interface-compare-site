@@ -1,6 +1,6 @@
 ---
 name: collect-measurements
-description: Operational skill that collects, into the Measurement Reports column of data/audio_interfaces.xlsx, the URLs of pages publishing each model's objective measurements and applies them with tools/update-xlsx.js. Target sources are measurement reports in general, such as ASR (APx), RMAA/ProSound (ixbt), measurement YouTube channels (Julian Krause, etc.), Sound on Sound benches, small labs and manufacturers' published measurements (independent third-party benches take priority). Always use this skill for requests about collecting URLs for the Measurement Reports column or adding measurement sources, such as 「測定レポートを収集」 (collect measurement reports), 「RMAA を集めて」 (gather RMAA), 「ASR のベンチを追加」 (add the ASR bench), 「Julian Krause の測定を貼って」 (add Julian Krause's measurements), 「Measurement Reports を埋めて」 (fill in Measurement Reports), 「測定データのリンクを付けて」 (add links to measurement data), 「DR/THD+N の実測ソースを探して」 (find measured sources for DR/THD+N) or 「測定リンクが空の機種を埋めて」 (fill in the models with no measurement links). Verification of the spec body (the numeric columns) is handled by verify-products, and finding unlisted models by discover-products (this skill specializes in the measurement link column). A request to update the data as a whole (「データを更新」) goes to the update-data skill, which runs this skill as one of its stages.
+description: Collect URLs for each model's objective measurements and apply them to the Measurement Reports column of data/audio_interfaces.xlsx with tools/update-xlsx.js. Sources include ASR (APx), RMAA/ProSound (ixbt), measurement YouTube channels (Julian Krause, etc.), Sound on Sound benches, small labs and manufacturers' published measurements (independent third-party benches take priority). Always use this skill for requests about collecting URLs for the Measurement Reports column or adding measurement sources, such as 「測定レポートを収集」, 「RMAA を集めて」, 「ASR のベンチを追加」, 「Julian Krause の測定を貼って」, 「Measurement Reports を埋めて」, 「測定データのリンクを付けて」, 「DR/THD+N の実測ソースを探して」 or 「測定リンクが空の機種を埋めて」. Use verify-products for specifications and discover-products for unlisted models. A request to update the data as a whole (「データを更新」) goes to the update-data skill, which runs this skill as one of its stages.
 ---
 
 # Operating measurement report collection
@@ -8,6 +8,8 @@ description: Operational skill that collects, into the Measurement Reports colum
 Collect and apply, into the final xlsx column `Measurement Reports`, markdown links to pages publishing each model's objective measurements. The work area is `tools/measurements/work/` (outside git). Application goes through `tools/update-xlsx.js`, writing with **`--apply` after the operator's consent**.
 
 The hardware research sheets use first-party product or component evidence. Keep measurement links on the first sheet. Route hardware findings to discover-products step 4c. A measurement report alone does not establish the fitted hardware.
+
+For reports or datasheets saved as PDFs, follow [PDF storage, indexing and download cleanup](../verify-products/pdf-archive.md). Give collection agents the capture instructions and reconcile their receipts even for sources left out of the workbook. Keep public source URLs in Measurement Reports.
 
 ## Scope (what to list as a measurement source)
 

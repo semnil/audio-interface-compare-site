@@ -1,6 +1,6 @@
 // tests/verify-workflow-errors.test.js
 // Runs tools/verify/workflow.js and tools/verify/recheck-workflow.js (scripts for Claude Code's Workflow tool) under node,
-// with stand-ins for the tool's hooks, and checks what a run reports about failed agents: the message of an error agent()
+// with stand-ins for the tool's hooks. Checks PDF staging paths and what a run reports about failed agents: the message an agent()
 // threw, and the cause the circuit breaker names when it cuts off the items not yet started
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
@@ -27,6 +27,22 @@ const SCRIPTS = [
 ];
 const ARGS = { workDir: "/nonexistent", ids: [0, 1, 2, 3, 4, 5, 6, 7], concurrency: 1, maxConsecFail: 5 };
 const cutOffLog = (logs) => logs.find((m) => m.startsWith("Cutting off"));
+
+test("verification and recheck assign separate PDF directories per product in this worktree", async () => {
+  const args = { workDir: "/example/linked tree/verify/work", ids: [7, 105], concurrency: 1 };
+  for (const { file, ok } of SCRIPTS) {
+    const stage = file === "workflow.js" ? "verify" : "recheck";
+    const prompts = [];
+    await runWorkflow(file, args, async (prompt) => {
+      prompts.push(prompt);
+      return ok;
+    });
+    assert.equal(prompts.length, 2);
+    for (const [index, id] of ["007", "105"].entries()) {
+      assert.ok(prompts[index].includes(`${args.workDir}/pdf-inbox/${stage}/product-${id}/`), file);
+    }
+  }
+});
 
 for (const { file, ok } of SCRIPTS) {
   describe(`${file}: failed agents`, () => {

@@ -7,6 +7,8 @@ description: Operational skill for catalog audits, which detects new products no
 
 Detect current products not yet listed in the xlsx from the brands' official sites, and run them through the operator's listing decision → spec collection → adding rows → connecting to verification. The work area is `tools/discover/work/` (outside git).
 
+For any PDF obtained during discovery or spec collection, follow [PDF storage, indexing and download cleanup](../verify-products/pdf-archive.md), including runs that stop before an xlsx change.
+
 ## Scope (premises of the listing decision)
 
 - What is listed: current audio interfaces + USB/streaming mixers + streaming devices
@@ -154,7 +156,7 @@ Run this step only when the operator requests hardware research. Start here and 
    - `p. N (PDF p. M) — heading` for printed page N at PDF position M, e.g. `p. 27 (PDF p. 14) — 6. Recording Process`.
    - `pp. A–B (PDF p. M) — heading` for printed pages A and B on one PDF page, e.g. `pp. 17–18 (PDF p. 10) — Mic Pre’s and Line Level Inputs`.
 
-5. Pass the current `batch.json`, requested model list, per-field decisions and source and page inventory to [hardware-only verification](../verify-products/SKILL.md#hardware-only-verification). Include unresolved alternatives, pages read and fields awaiting independent review. When authorized, [save the full copy first and transfer only the records](../verify-products/hardware-research.md#save-a-new-snapshot). Keep candidates in the ignored work area. Neither an automated extraction nor the coverage report authorizes changes to the catalog or the hardware sheets.
+5. Pass the current `batch.json`, requested model list, per-field decisions and source and page inventory to [hardware-only verification](../verify-products/SKILL.md#hardware-only-verification). Include unresolved alternatives, pages read and fields awaiting independent review. Complete [PDF archiving and cleanup](../verify-products/pdf-archive.md) for research-only runs too. When a full snapshot is authorized, [save the full copy first and transfer only the records](../verify-products/hardware-research.md#save-a-new-snapshot). Keep candidates in the ignored work area. Neither an automated extraction nor the coverage report authorizes changes to the catalog or the hardware sheets.
    For a follow-up on existing products, [report the changes separately](../verify-products/hardware-research.md#report-an-incremental-update). Preserve the original question for each model even when another field can be filled.
 6. Before **every run that writes hardware records to the workbook**, check the six [reference parts](../../../docs/hardware-cost.md#published-comparison-rates). Read-only research needs no price refresh. Determine which parts the resulting catalog will use, including unchanged products. Worked examples alone do not count.
    - **Official first.** Read the starting USD amount per part under “1ku List Price” on each linked analog.com product page. Follow item 1 and the operator’s Chrome procedure in verify-products for refusals. Stop automated requests to a refusing host. Record the URL, failure and any pages skipped. Never bypass a refusal, wait out a challenge or use cached, archived, indexed or proxied copies. A direct reading by the operator with a date also qualifies.
