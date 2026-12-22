@@ -456,7 +456,8 @@ function estimateInputs(entry, sanitizeUrl) {
     if (!supported)
       throw new Error("Unsupported sheet metal basis for " + slug);
   }
-  const enclosure = caseBasis?.value === "Sheet" ? "Sheet" : units ? {
+  const confirmedSheet = caseBasis?.value === "Sheet" && hardware["Case Process"] === "Sheet metal";
+  const enclosure = confirmedSheet ? "Sheet" : units ? {
     units: units.value, toolingUSD: toolingUSD.value, centsPerCm2: centsPerCm2.value,
   } : null;
   const pedalSockets = sum(io.filter(isPedal));

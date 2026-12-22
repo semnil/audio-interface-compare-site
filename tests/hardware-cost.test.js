@@ -411,7 +411,7 @@ test("machining alone establishes neither billet construction nor a sheet metal 
 });
 
 test("sheet manufacturing assumptions have bounded scope and independent tooling examples", () => {
-  const sheet = studyDevice({ basis: "Sheet", material: "Aluminum" });
+  const sheet = studyDevice({ basis: "Sheet", material: "Aluminum", process: "Sheet metal" });
   const example = studyDevice({ basis: "Comparison" });
   assert.equal(enclosureCost(sheet), 572);
   assert.equal(enclosureCost(example), null);
@@ -422,6 +422,7 @@ test("sheet manufacturing assumptions have bounded scope and independent tooling
     assert.equal(total(true), device === sheet ? 4915 : 4343);
     for (const lang of ["en", "ja"]) {
       const html = page(device, { slug: device.slug }, lang);
+      assert.doesNotMatch(html, /data-assumed-case-cents/);
       assert.deepEqual([...html.matchAll(/data-case-cents="(\d+)"/g)].map(m => Number(m[1])), [1572, 672, 582]);
       if (device === sheet) assert.match(html, /Aluminum|アルミニウム/);
       else assert.match(html, /Excluded from the chart|どちらの小計にも含めません/);
@@ -437,6 +438,32 @@ test("sheet manufacturing assumptions have bounded scope and independent tooling
     { material: "Steel", omitMaterialSource: true }, { material: "Metal", basis: "Comparison" },
     { material: "Aluminum", legacy: true }])
     assert.throws(() => studyDevice({ basis: "Sheet", ...options }), /evidence|basis/);
+});
+
+test("unconfirmed sheet fabrication has a separate trial comparison even when the metal is known", () => {
+  for (const material of ["Metal", "Steel", "Metal alloy", "Aluminum", "Aluminium"]) {
+    const d = studyDevice({ basis: "Sheet", material });
+    assert.equal(enclosureCost(d), null);
+    assert.equal(sheetComparison(d), 572);
+    const lines = items(d);
+    assert.equal(calculate(lines, false, enclosureCost(d)).total, 1618);
+    const trial = calculate(lines, true, enclosureCost(d));
+    assert.equal(trial.total, 4343);
+    assert.ok(!trial.rows.some(r => r.key === "enclosure"));
+    assert.equal(sum(trial.rows.map(r => r.tenths)), 1000);
+    for (const lang of ["en", "ja"]) {
+      const html = page(d, { slug: d.slug }, lang);
+      assert.match(html, /data-enclosure-cents=""/);
+      assert.doesNotMatch(html, /fixed-tag|fixed enclosure estimate|うち外装・機構の固定額/);
+      const controls = html.split('class="controls scenario" hidden>')[1].split("<button")[0];
+      assert.match(controls, /\+\$5\.72/);
+      assert.match(controls, /data-assumed-case-cents="572"/);
+      assert.match(controls, lang === "ja" ? /筐体費込みの参考小計/ : /Subtotal with enclosure/);
+      assert.deepEqual([...html.matchAll(/data-case-cents="(\d+)"/g)].map(m => Number(m[1])), [1572, 672, 582]);
+    }
+  }
+  assert.equal(enclosureCost(studyDevice({ material: "Steel" })), null);
+  assert.doesNotMatch(page(studyDevice({ material: "Steel" }), solo, "en"), /data-assumed-case-cents/);
 });
 
 test("documented and assumed processors use one family rate and cannot overlap or share", () => {
@@ -751,6 +778,9 @@ test("only products with evidence include the estimate, on both existing detail 
       assert.ok(!output.includes('href="#hardware-cost"'), p.slug);
       const device = covered.get(p.slug);
       assert.equal(output.includes("data-case-cents="), !!device?.assumptions.caseBasis, p.slug);
+      const assumed = device?.assumptions.caseBasis?.value === "Sheet" && !device.enclosure;
+      assert.equal(output.includes("data-assumed-case-cents="), assumed, p.slug);
+      if (assumed) assert.ok(output.includes(`data-assumed-case-cents="${sheetComparison(device)}"`), p.slug);
       assert.equal(output.includes("data-omit-dsp="), !!device?.assumptions.dspCount, p.slug);
       if (device?.processor) {
         const line = items(device).find(l => l.group === "mix");
@@ -799,6 +829,62 @@ test("only products with evidence include the estimate, on both existing detail 
   if (covered.size) assert.equal(built("hardware-cost.js"), _hardwareScript());
 });
 
+test("the reference subtotal follows edits and reset without adding the case to the chart or tooling twice", () => {
+  const events = {};
+  const listen = (event, fn) => { events[event] = fn; };
+  const trial = { checked: false };
+  const rate = {
+    defaultValue: "1.50", value: "1.50",
+    get valueAsNumber() { return Number(this.value); },
+    get validity() { return { valid: this.valueAsNumber >= 0 }; },
+    closest: () => component, getAttribute: () => "warning", setAttribute() {}, removeAttribute() {},
+  };
+  const component = {
+    dataset: { group: "input", qty: "2", cents: "150", part: "" },
+    querySelector: s => s === "input" ? rate : {},
+  };
+  const reference = { dataset: { assumedCaseCents: "572" } };
+  const tooling = { dataset: { caseCents: "672" } };
+  const region = {
+    classList: { toggle() {} }, addEventListener: listen,
+    querySelector: s => s === "[data-assumed-case-cents]" ? reference :
+      { dataset: { reference: "0", enclosureCents: "", missing: "Unpriced" } },
+    querySelectorAll: s => ({ ".component": [component], ".component input": [rate],
+      "[data-case-cents]": [tooling] })[s] || [],
+  };
+  const ids = { "hardware-cost": region, trial, warning: {}, mode: {}, count: {}, total: {}, extra: {},
+    reset: { addEventListener: listen } };
+  const document = { documentElement: { lang: "en" }, getElementById: id => ids[id] };
+  new Script(_hardwareScript()).runInNewContext({ document });
+  const check = (subtotal, inclusive, alternative) => {
+    assert.equal(ids.total.textContent, subtotal);
+    assert.equal(ids.extra.textContent, subtotal);
+    assert.equal(reference.textContent, inclusive);
+    assert.ok(tooling.textContent.includes("Subtotal " + alternative + " (+$6.72)"));
+  };
+  assert.equal(ids.total.textContent, "Unpriced");
+  trial.checked = true;
+  events.change({ target: trial });
+  check("$3.00", "$8.72", "$9.72");
+  rate.value = "4";
+  events.change({ target: rate });
+  check("$8.00", "$13.72", "$14.72");
+  rate.value = "-1";
+  events.change({ target: rate });
+  check("$8.00", "$13.72", "$14.72");
+  trial.checked = false;
+  events.change({ target: trial });
+  assert.equal(ids.total.textContent, "Unpriced");
+  trial.checked = true;
+  events.change({ target: trial });
+  check("$8.00", "$13.72", "$14.72");
+  rate.value = "0";
+  events.change({ target: rate });
+  check("$0.00", "$5.72", "$6.72");
+  events.click();
+  check("$3.00", "$8.72", "$9.72");
+});
+
 // Exercise the emitted script against one reference component and one editable line.
 test("an invalid draft preserves the last accepted rate across mode changes until correction or reset", { skip: !existsSync(dist) }, () => {
   const events = {};
@@ -832,7 +918,7 @@ test("an invalid draft preserves the last accepted rate across mode changes unti
   const region = {
     classList: { toggle() {} },
     addEventListener: (event, fn) => { events[event] = fn; },
-    querySelector: () => ({ dataset: { reference: "332", enclosureCents: "507" } }),
+    querySelector: s => s === ".ledger" ? { dataset: { reference: "332", enclosureCents: "507" } } : null,
     querySelectorAll: selector => ({ ".component": [fixed, editable], ".component input": [rate], ".design": designs,
       "[data-case-cents]": [alternative], "[data-omit-dsp]": [omitted] })[selector] || [],
   };
