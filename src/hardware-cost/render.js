@@ -29,6 +29,8 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
   }));
   const heading = costHeading(lang);
   const enclosureCents = enclosureCost(d);
+  const assumedSheet = d.assumptions.caseBasis?.value === "Sheet" && enclosureCents == null;
+  const sheetCents = d.assumptions.caseBasis ? sheetComparison(d) : null;
   const first = calculate(lines, false, enclosureCents);
   const { face, shell } = areas(d.size);
   const excluded = face == null
@@ -70,21 +72,22 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
     </section>`;
   }
   function enclosureDetails() {
-    if (d.assumptions.caseBasis) {
-      const cents = sheetComparison(d);
+    if (sheetCents != null) {
       const base = usd(sheetMetal.baseCents);
       const rate = number(sheetMetal.centsPerCm2);
       const area = number(shell);
       const comparison = enclosureCents == null;
       const title = comparison ? t("Sheet metal example only", "板金を仮定した場合の参考額")
         : t("Enclosure assumptions set by this site", "このサイトで設定した筐体費の仮定");
-      const scope = comparison
-        ? t("Excluded from the chart and both subtotals.", "グラフにも、どちらの小計にも含めません。")
+      const scope = assumedSheet
+        ? t("The chart and table exclude the enclosure. Select “Include trial rates” to see a separate subtotal with the enclosure below the chart.",
+          "グラフと表の小計には筐体費を含めません。「仮単価を加える」を選ぶと、グラフの下に筐体費込みの参考小計を表示します。")
+        : comparison ? t("Excluded from the chart and both subtotals.", "グラフにも、どちらの小計にも含めません。")
         : t("Included only with trial rates.", "「仮単価を加える」でのみ小計に含めます。");
       const budget = 10000;
       const examples = [1000, 10000, 100000].map(units => {
         const allocation = toolingCharge(budget, units);
-        const amount = cents + allocation;
+        const amount = sheetCents + allocation;
         const label = t(`${number(units)} units · ${usd(allocation)} for tooling`,
           `${number(units)}台・金型などの負担額 ${usd(allocation)}`);
         return `<li>${label}<br>${t("Enclosure", "筐体費")} ${usd(amount)}
@@ -92,8 +95,8 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
       });
       return `<div class="assumptions"><b>${title}</b>
         <p>${reason("caseBasis")} ${scope}</p>
-        <p>${t(`Base ${base} + ${area} cm² × ${rate} US cents/cm² = ${usd(cents)} per unit.`,
-          `基本額 ${base} ＋ 表面積 ${area} cm² × ${rate} 米セント/cm² ＝ 1台あたり ${usd(cents)}。`)}</p>
+        <p>${t(`Base ${base} + ${area} cm² × ${rate} US cents/cm² = ${usd(sheetCents)} per unit.`,
+          `基本額 ${base} ＋ 表面積 ${area} cm² × ${rate} 米セント/cm² ＝ 1台あたり ${usd(sheetCents)}。`)}</p>
         <p>${t(`Tooling cost and production volume are unknown. The examples below split $${number(budget)} across the units sharing the tools. They do not change the chart.`,
           `金型・治具の費用と生産台数は不明です。以下は総額を ${number(budget)} ドルと仮定し、同じ型を使う累計台数で割った例です。グラフには含めません。`)}</p>
         <ul>${examples.join("")}</ul></div>`;
@@ -259,6 +262,10 @@ export function renderEstimate(d, p, lang, { escapeHtml: esc, sanitizeUrl }) {
         <div class="split"><span>${t("Reference parts","比較用部品")}</span><b>${usd(first.total)}</b></div>
         <div class="split"><span>${t("Added estimates","仮単価で加えた分")}</span><b id="extra"></b></div>
         ${enclosureCents == null ? "" : `<div class="split fixed"><span>${t("Of which, fixed enclosure estimate", "うち外装・機構の固定額")}</span><span>${usd(enclosureCents)}</span></div>`}
+        ${assumedSheet ? `<div class="case-reference">
+          <div class="split"><span>${t("Assumed sheet metal case", "筐体費（板金と仮定）")}</span><b>+${usd(sheetCents)}</b></div>
+          <div class="split" role="status"><span>${t("Subtotal with enclosure", "筐体費込みの参考小計")}</span><b data-assumed-case-cents="${sheetCents}"></b></div>
+        </div>` : ""}
         <button type="button" id="reset">${t("Reset trial rates","仮単価を初期値に戻す")}</button>
       </div>
       <p class="note">${t("Component prices are for reference only. They vary by date and quantity. The sources below describe the product. Actual parts and quantities may differ.",

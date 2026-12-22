@@ -66,6 +66,9 @@
 .hardware-cost button, .hardware-cost input[type="number"] { font: inherit; color: var(--text); border: 1px solid var(--text-secondary); background: var(--surface); padding: 6px; border-radius: 6px; min-height: 44px; }
 .hardware-cost button { cursor: pointer; }
 .hardware-cost .controls .split { margin-top: 0; padding-block: 4px; }
+.hardware-cost .case-reference { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--sep); }
+.hardware-cost .case-reference .split { flex-wrap: nowrap; text-align: left; }
+.hardware-cost .case-reference .split:first-child { color: var(--text-muted); font-size: .81rem; }
 .hardware-cost .controls button { margin-top: 10px; border-color: var(--sep); padding-inline: 14px; }
 .hardware-cost .controls button:hover { background: var(--accent-light); }
 .hardware-cost .component .warning { flex-basis: 100%; background: var(--warn-bg); color: var(--warn-text); font-size: .88rem; padding: 8px 10px; border-left: 3px solid var(--warn-border); }

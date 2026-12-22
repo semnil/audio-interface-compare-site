@@ -9,6 +9,7 @@ export function initHardwareCost(calculate, displayRows) {
   const components = all(".component");
   const designs = all(".design");
   const cases = all("[data-case-cents]");
+  const caseSubtotal = region.querySelector("[data-assumed-case-cents]");
   const omitted = all("[data-omit-dsp]");
   const quantities = components.map(node => node.dataset.alternatives?.split(",").map(Number));
   const { missing, reference, enclosureCents } = region.querySelector(".ledger").dataset;
@@ -47,6 +48,9 @@ export function initHardwareCost(calculate, displayRows) {
     for (const node of all(".scenario")) node.hidden = !scenario;
     for (const node of all(".base")) node.hidden = scenario;
     byId("total").textContent = rows.length ? money(total) : missing;
+    if (scenario && caseSubtotal) {
+      caseSubtotal.textContent = money(total + Number(caseSubtotal.dataset.assumedCaseCents));
+    }
     for (const node of omitted) node.textContent = money(total - Number(node.dataset.omitDsp));
     if (scenario) for (const node of cases) {
       // Replace the included shell, if any. Never add the same case twice.

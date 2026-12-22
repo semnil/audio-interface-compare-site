@@ -178,7 +178,7 @@ Analog の全行だけに Role を記入する。無線受信部からA/Dへの�
 
 ### 筐体費と専用 DSP
 
-- `Case Material` と `Case Process` は外装本体について資料が明記する範囲だけを記入し、`device` の該当列ごとに出典を示す。フレームやつまみだけの情報を転記しない。3辺と[面積条件](hardware-cost.ja.md)を確認する。`Case basis` の `Sheet` は金属（Metal、Steel、Metal alloy、Aluminum、Aluminium）かつ工法が板金（Sheet metal）または不明の場合。工法不明なら板金の仮定を理由に書く。`Comparison` は材質・工法が両方不明なときに限り、小計に入れない。条件外ならこの行を省く。
+- `Case Material` と `Case Process` は外装本体について資料が明記する範囲だけを記入し、`device` の該当列ごとに出典を示す。フレームやつまみだけの情報を転記しない。3辺と[面積条件](hardware-cost.ja.md)を確認する。`Case basis` の `Sheet` は金属（Metal、Steel、Metal alloy、Aluminum、Aluminium）かつ工法が板金（Sheet metal）または不明の場合。資料で板金加工を確認した場合だけ仮単価込みの小計に含める。工法不明なら工法欄を空欄にし、板金の仮定を理由に書く。画面では筐体費と筐体費込みの参考小計を別に示す。`Comparison` は材質・工法が両方不明なときに限り、小計に入れない。条件外ならこの行を省く。
 - Hardware Parts の `Function` は `mix`。`Kind` は SHARC DSP、Audio DSP、Blackfin DSP、HDX DSP のいずれか。共用回路と区別する。同種の専用チップは1行にまとめる。確認した型番だけを `Part Number` に、確認した実装数だけを `Quantity` に記録する。比較用の型番は書かない。`part:<id>` に種類、型番、個数の各出典を付ける。同じ資料で全項目を確認した場合は `*` も使える。
 - チップを確認できても実数を確認できない場合、`Quantity` は空欄とし、確認した項目にだけ列名を指定して出典を付ける。承認された仮定の個数は `DSP count` に入れる。個数を仮定する理由を日英で示す。実数との併記、共用部品、複数の専用 DSP 行は受け付けない。個数も仮定もなければ未算入。
 - 従来の面積式を使うテストでは `Lifetime Units`、`Tooling (USD)`、`Rate (cents/cm²)` の3行をそろえる。部分入力や `Case basis` との併用は不可。従来の `Separate DSP` は Yes で1個を加える。専用 DSP の部品行や `DSP count` と併用しない。
