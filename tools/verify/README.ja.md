@@ -52,6 +52,8 @@ flowchart TD
 
 第 2 段 (`recheck-workflow.js`) は 1 から 3 と、どの公式サイトも取れないときに限り同じ公式 URL の Wayback Machine の写しを使う。ホストに拒否された URL の写しは使わない。
 
+どちらの段階でも、担当エージェントは許可を得て取得したPDFの原本と取得記録を `work/pdf-inbox/` に保存してから本文を抽出します。メインのセッションは[PDFの保存手順](../../.claude/skills/verify-products/pdf-archive.md)に従い、作業ツリーを削除する前に原本を保管し、索引を更新してリンクを確認します。ダウンロードフォルダーから削除できるのは、操作者が削除を指示した範囲で、保存したPDFと内容が一致したファイルだけです。
+
 **拒否の規則**: どの段もサイトの拒否を回り込まない。拒否とは、自動の取得を締め出す応答のこと: HTTP 403 や 429、Cloudflare の「Just a moment」などの確認画面や中間ページ、CAPTCHA、「security verification」「access denied」やボットの確認のページ。あるホストに拒否されたら、エージェントはその行ではそのホストから何も取らない (別の手段、ブラウザを装う User-Agent、headless Chrome、リーダーやキャッシュのプロキシ (r.jina.ai など)、ページの保存された写し (Wayback Machine など)、スクリーンショット、確認画面が通るまで待つこと、のどれも使わない)。その行は `failed` として記録する (第 2 段では、その項目を `judgement_required` にし、note に「refused by the site」と書く)。
 
 **以前に拒否したホスト**: `workflow.js` と `recheck-workflow.js` の先頭の `REFUSED_DOMAINS` (サブドメインを含む) と `REFUSED_HOSTS` に、以前の照合で自動の取得を拒否したホストを並べる。どちらの段のプロンプトも、エージェントにそのホストへリクエストを送らせず (転送先としても送らない。curl は `-L` なしで走らせ、転送先は取得の前に確かめる)、そこにあるページを `not fetched (refused in an earlier run): <URL>` と記録させる。こうして、照合のたびに行ごとに同じホストへ問い合わせ直すことを防ぐ。照合の後、その照合で拒否したホストを、同じ変更で両方のスクリプトに足す (`tests/verify-known-refusals.test.js` は、2 本のスクリプトが同じホストを並べ替えて挙げることを確かめる)。エージェントが推測した URL への 403 は拒否に数えない (cdn-data.motu.com は存在しないファイル名に S3 の `AccessDenied` を返し、static.roland.com は推測した説明書のパスに 403 を返した)。転送の先で拒否されたときは、拒否したホストの分に数える (www.prismsound.com は prismsound.io へ転送する)。一覧は最初に 2026-12-19 までの記録から作った。その記録で 1 回の照合でだけ拒否し、その後の照合の自動のリクエストには全て応えた 3 つのホスト (rode.com・mackie.com・www.avid.com) は載せていない。
@@ -203,6 +205,7 @@ tools/verify/
 ├── propose-corrections.js ← mismatch から xlsx 修正案を生成 (大規模サイクルの一括レビュー用)
 ├── apply-corrections.js   ← 同意済み修正リストを xlsx へ反映 (既定 dry-run)
 └── work/                  ← git 管理外の作業領域
+    ├── pdf-inbox/         ← 段階・機種ごとのPDF原本と取得記録
     ├── products/          ← 照合入力 (製品別 JSON)
     ├── results/           ← 照合結果 (チェックポイント正本)
     ├── results-invalid/   ← 検証で弾かれた結果の退避先
