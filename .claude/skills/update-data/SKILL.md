@@ -17,7 +17,7 @@ One run of this skill is one update cycle, from the official sites to the merged
 | 6 | Apply, build and test | the three skills |
 | 7 | Pull request, review, merge, cleanup | this skill |
 
-Track [PDF originals and receipts](../verify-products/pdf-archive.md) across all collection and verification stages. Complete the local archive, index checks and authorized download cleanup even if the cycle ends without a pull request.
+Track [browser-only reads, PDF originals and receipts](../verify-products/pdf-archive.md) across all collection and verification stages. Complete the local archive, index checks and authorized download cleanup even if the cycle ends without a pull request.
 
 ## Hardware research in the cycle
 

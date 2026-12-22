@@ -7,7 +7,7 @@ description: Operational skill for catalog audits, which detects new products no
 
 Detect current products not yet listed in the xlsx from the brands' official sites, and run them through the operator's listing decision → spec collection → adding rows → connecting to verification. The work area is `tools/discover/work/` (outside git).
 
-For any PDF obtained during discovery or spec collection, follow [PDF storage, indexing and download cleanup](../verify-products/pdf-archive.md), including runs that stop before an xlsx change.
+For PDFs read in the browser or downloaded during discovery or spec collection, follow [PDF storage, indexing and download cleanup](../verify-products/pdf-archive.md), including runs that stop before an xlsx change.
 
 ## Scope (premises of the listing decision)
 

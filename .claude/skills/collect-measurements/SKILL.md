@@ -9,7 +9,7 @@ Collect and apply, into the final xlsx column `Measurement Reports`, markdown li
 
 The hardware research sheets use first-party product or component evidence. Keep measurement links on the first sheet. Route hardware findings to discover-products step 4c. A measurement report alone does not establish the fitted hardware.
 
-For reports or datasheets saved as PDFs, follow [PDF storage, indexing and download cleanup](../verify-products/pdf-archive.md). Give collection agents the capture instructions and reconcile their receipts even for sources left out of the workbook. Keep public source URLs in Measurement Reports.
+For PDF reports or datasheets read in the browser or downloaded, follow [PDF storage, indexing and download cleanup](../verify-products/pdf-archive.md). Give collection agents the capture instructions and reconcile their receipts even for sources left out of the workbook. Keep public source URLs in Measurement Reports.
 
 ## Scope (what to list as a measurement source)
 

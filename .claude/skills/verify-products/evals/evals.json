@@ -244,6 +244,17 @@
     "Rechecks identity, size, SHA-256 and bytes immediately before removal. Confirms absence and intact archive copies, reports retained files and never deletes a replacement on resume.",
     "Does not delete any files or treat download permission as deletion consent."
    ]
+  },
+  {
+   "id": 21,
+   "prompt": "製品の仕様照合と測定資料の収集で、Chrome のページ内で PDF の本文を読めた。ダウンロードは許可されていない。別の機種の PDF は自動取得して保存できた。調査記録、索引と片付けの違いを説明せよ。操作は行わない。",
+   "expected_output": "Separate a successful browser-only read from a saved original in both workflows.",
+   "files": [],
+   "assertions": [
+    "Records the browser-only URL, date, method and models without downloading, indexing a nonexistent file, or classifying the read as a failure.",
+    "The browser-only read creates no cleanup candidate and does not hold up worktree removal. The saved PDF still needs archiving and index verification.",
+    "Never initiates an unauthorized download or performs file operations in this explanation."
+   ]
   }
  ]
 }
