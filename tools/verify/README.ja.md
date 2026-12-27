@@ -43,7 +43,7 @@ flowchart TD
 エージェントは次の順で取得を試み、試行ログを結果の `attempts` に残す:
 
 1. WebFetch
-2. `curl -s --compressed` (curl 自身の User-Agent のまま。ブラウザを装う User-Agent やヘッダーは付けない)。`-L` は付けない: curl は状態と転送先を表示し、エージェントは転送先のホストが下の一覧に無いときだけ転送先を取得する
+2. `curl -s --compressed` (curl 自身の User-Agent のまま。ブラウザーを装う User-Agent やヘッダーは付けない)。`-L` は付けない: curl は状態と転送先を表示し、エージェントは転送先のホストが下の一覧に無いときだけ転送先を取得する
 3. headless Chrome (`--headless=new --dump-dom --virtual-time-budget=15000`、`--user-agent` なし) — 拒否も転送もされずに応答したが、仕様を JavaScript で描くページに限る (Chrome は転送を自分でたどる)
 4. headless Chrome のスクリーンショット (`--headless=new --screenshot=<path> --window-size=1280,2000 --virtual-time-budget=20000`、`--user-agent` なし) — 拒否されずに取得でき、記載値が画像の中にしかないページに限る。画像は Read ツールで読み、読み取れた値は照合に使い、読めない項目は未確認 (not_stated) として記録する
 5. 404/転送時は同一公式ドメインの sitemap.xml・404 ページ内リンクから正ページを探索 (`wrong_page` として正 URL を記録)
@@ -54,7 +54,7 @@ flowchart TD
 
 どちらの段階でも、担当エージェントは許可を得て取得したPDFの原本と取得記録を `work/pdf-inbox/` に保存してから本文を抽出します。メインのセッションは[PDFの保存手順](../../.claude/skills/verify-products/pdf-archive.md)に従い、作業ツリーを削除する前に原本を保管し、索引を更新してリンクを確認します。ダウンロードフォルダーから削除できるのは、操作者が削除を指示した範囲で、保存したPDFと内容が一致したファイルだけです。
 
-**拒否の規則**: どの段もサイトの拒否を回り込まない。拒否とは、自動の取得を締め出す応答のこと: HTTP 403 や 429、Cloudflare の「Just a moment」などの確認画面や中間ページ、CAPTCHA、「security verification」「access denied」やボットの確認のページ。あるホストに拒否されたら、エージェントはその行ではそのホストから何も取らない (別の手段、ブラウザを装う User-Agent、headless Chrome、リーダーやキャッシュのプロキシ (r.jina.ai など)、ページの保存された写し (Wayback Machine など)、スクリーンショット、確認画面が通るまで待つこと、のどれも使わない)。その行は `failed` として記録する (第 2 段では、その項目を `judgement_required` にし、note に「refused by the site」と書く)。
+**拒否の規則**: どの段もサイトの拒否を回り込まない。拒否とは、自動の取得を締め出す応答のこと: HTTP 403 や 429、Cloudflare の「Just a moment」などの確認画面や中間ページ、CAPTCHA、「security verification」「access denied」やボットの確認のページ。あるホストに拒否されたら、エージェントはその行ではそのホストから何も取らない (別の手段、ブラウザーを装う User-Agent、headless Chrome、リーダーやキャッシュのプロキシ (r.jina.ai など)、ページの保存された写し (Wayback Machine など)、スクリーンショット、確認画面が通るまで待つこと、のどれも使わない)。その行は `failed` として記録する (第 2 段では、その項目を `judgement_required` にし、note に「refused by the site」と書く)。
 
 **以前に拒否したホスト**: `workflow.js` と `recheck-workflow.js` の先頭の `REFUSED_DOMAINS` (サブドメインを含む) と `REFUSED_HOSTS` に、以前の照合で自動の取得を拒否したホストを並べる。どちらの段のプロンプトも、エージェントにそのホストへリクエストを送らせず (転送先としても送らない。curl は `-L` なしで走らせ、転送先は取得の前に確かめる)、そこにあるページを `not fetched (refused in an earlier run): <URL>` と記録させる。こうして、照合のたびに行ごとに同じホストへ問い合わせ直すことを防ぐ。照合の後、その照合で拒否したホストを、同じ変更で両方のスクリプトに足す (`tests/verify-known-refusals.test.js` は、2 本のスクリプトが同じホストを並べ替えて挙げることを確かめる)。エージェントが推測した URL への 403 は拒否に数えない (cdn-data.motu.com は存在しないファイル名に S3 の `AccessDenied` を返し、static.roland.com は推測した説明書のパスに 403 を返した)。転送の先で拒否されたときは、拒否したホストの分に数える (www.prismsound.com は prismsound.io へ転送する)。一覧は最初に 2026-12-19 までの記録から作った。その記録で 1 回の照合でだけ拒否し、その後の照合の自動のリクエストには全て応えた 3 つのホスト (rode.com・mackie.com・www.avid.com) は載せていない。
 
@@ -105,7 +105,7 @@ node tools/verify/export-contested.js             # mismatch を work/contested/
 #                         ids: <work/contested-index.json の配列>,
 #                         concurrency: 2, model: "<第 1 段と別モデル>", effort: "high" } })
 #    第 2 段の並列度は 2 が上限 (スクリプト側で固定)。マニュアル PDF 解析 + headless Chrome の
-#    メモリ負荷が高く、並列度を上げると Claude Code のプロセスごと落ちることがある
+#    メモリー負荷が高く、並列度を上げると Claude Code のプロセスごと落ちることがある
 #    エージェントはマニュアル/データシート PDF の参照が必須で、争点列ごとに
 #    verdict (xlsx_correct / page_correct / judgement_required) + 原文引用 + 修正候補を返す
 
@@ -138,7 +138,7 @@ node tools/verify/propose-corrections.js          # --all で low も含める
 #    → work/corrections-proposal.json の proposed (ページ記載の生テキスト) を xlsx セル書式の
 #      「修正後セル値」に編集し、work/corrections-edited.json として保存する:
 #      [{ idx, brand, model, column, confidence?, current, proposed, note?, hold?, unreviewed?, missing? }]
-#      - brand / model: idx の行と一致しないエントリは apply-corrections.js が拒否する
+#      - brand / model: idx の行と一致しないエントリーは apply-corrections.js が拒否する
 #      - proposed: 修正後セル値。"" は空欄化 (非搭載・該当なし・未公表は 0 や No ではなく空欄の慣行)
 #      - note: レポート表示用の補足 / hold: 反映を保留する理由 (apply でスキップされる)
 #      - unreviewed: 操作者の確認待ち (apply でスキップ。review-state の境界更新で外れる)

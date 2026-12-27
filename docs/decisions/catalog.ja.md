@@ -16,7 +16,7 @@
 
 第 2 段のプロンプト (`tools/verify/recheck-workflow.js`) は、自分のラダーを保つ。WebFetch、curl、仕様を JavaScript で描くページへの headless Chrome の `--dump-dom`、どの公式サイトも取れないときの同じ公式 URL の Wayback Machine の写し (ホストに拒否された URL の写しは使わない)、の順。第 1 段のスクリーンショットの段は入れない。両方の段が上の拒否の規則に従う。2 つの段の違いは、埋めるべき差として扱わない。
 
-`tools/verify/workflow.js` と `tools/verify/recheck-workflow.js` の headless Chrome の段は、`/Applications/Google Chrome.app/…` を直接起動する書き方のまま保つ。操作者のマシンにあるブラウザの helper は書かない。
+`tools/verify/workflow.js` と `tools/verify/recheck-workflow.js` の headless Chrome の段は、`/Applications/Google Chrome.app/…` を直接起動する書き方のまま保つ。操作者のマシンにあるブラウザーの helper は書かない。
 
 ## データ更新
 
