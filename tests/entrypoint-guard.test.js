@@ -4,9 +4,11 @@
 // and states the known compatibility constraint on Windows.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { spawnSync } from "node:child_process";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -30,19 +32,22 @@ describe("build.js: entrypoint guard", () => {
       `no guard statement right before the build() call: ${snippetBefore}`);
   });
 
-  test("a dynamic import ({/* no-op */}) does not start build() and only obtains the exports", async () => {
-    // Existing tests (diffClass.test.js) assume that the import can be done without side effects
-    // If the side effect runs, the build takes more than 20 seconds, so this judges by whether the import finishes quickly
-    const start = Date.now();
-    const mod = await import(BUILD_SRC);
-    const elapsed = Date.now() - start;
-    // Confirm the import finishes within 1 second (reading the xlsx takes several seconds)
-    assert.ok(elapsed < 1500, `import is slow at ${elapsed}ms -> build() may have run as a side effect`);
-    // Check the exports
-    assert.equal(typeof mod._slugify, "function");
-    assert.equal(typeof mod._escapeHtml, "function");
-    assert.equal(typeof mod._diffClass, "function");
-    assert.ok(Array.isArray(mod.COLUMNS));
+  test("importing build.js from another script only obtains the exports and does not run the build", (t) => {
+    // build() is async: import() returns before it finishes, so neither the time nor the return of the import shows
+    // that it started. A child process exits only after a started build is over, and then its output is there to see.
+    const dir = mkdtempSync(join(tmpdir(), "entrypoint-guard-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const script = join(dir, "importer.mjs");
+    writeFileSync(script, `import * as mod from ${JSON.stringify(pathToFileURL(BUILD_SRC).href)};
+console.log(typeof mod._slugify, typeof mod._escapeHtml, typeof mod._diffClass, Array.isArray(mod.COLUMNS));
+`);
+    const dist = join(dir, "dist");
+    // The timeout only ends a child that hangs
+    const run = spawnSync(process.execPath, [script], { env: { ...process.env, DIST_DIR: dist }, encoding: "utf8", timeout: 120_000 });
+    assert.equal(run.error, undefined, `the importing script did not finish: ${run.error}`);
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout, "function function function true\n", "the output is not just the line about the exports: an export is missing or a build ran");
+    assert.equal(existsSync(dist), false, "the import wrote the build output");
   });
 
   test("Windows compatibility: uses pathToFileURL to normalize a backslash-style argv[1]", () => {
