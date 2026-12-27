@@ -4,7 +4,7 @@
 
 The source of **Audio Interface Comparator** (<https://ai-compare.semnil.com/>, Japanese at <https://ai-compare.semnil.com/ja/>), a site for comparing the specs of audio interfaces, USB/streaming mixers and streaming devices side by side — mic preamps, inputs and outputs, audio performance (DR / THD+N / EIN), connection and price.
 
-Product pages and per-brand / per-category hub pages are generated statically from one spreadsheet. Any two products are compared in the browser through a fragment URL (`/#a={slug}&b={slug}`), so there is no backend: the site is a set of static files served from GitHub Pages.
+The build generates product pages and indexes by brand and category from a single spreadsheet. The browser reads the two product identifiers from the part of the URL after `#` (`/#a={slug}&b={slug}`) and renders the comparison locally. GitHub Pages serves the static files. The comparison needs no backend server.
 
 ## How it works
 
