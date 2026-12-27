@@ -56,7 +56,7 @@ const SITE_URL = process.env.SITE_URL || "https://semnil.github.io/audio-interfa
 const COLUMNS = [
   { key: "brand",            label: "Brand",                        labelJa: "ブランド" },
   { key: "model",            label: "Model",                        labelJa: "モデル名" },
-  { key: "category",         label: "Category",                     labelJa: "カテゴリ" },
+  { key: "category",         label: "Category",                     labelJa: "カテゴリー" },
   { key: "price",            label: "Reference Price (USD)",        labelJa: "参考価格 (USD)" },
   { key: "micPre",           label: "Mic Preamps",                  labelJa: "マイクプリアンプ数" },
   { key: "comboIn",          label: "Combo Inputs (XLR/TRS)",       labelJa: "Combo入力 (XLR/TRS)" },
@@ -1860,7 +1860,7 @@ ${i18nScripts({
   loadError: "比較データの読み込みに失敗しました。",
   browseHeading: "すべての製品を見る",
   browseBrands: "ブランド別",
-  browseCategories: "カテゴリ別",
+  browseCategories: "カテゴリー別",
   footer: `最終更新: ${buildDate} — データソース: 各メーカー公式仕様`,
 })}
 <script src="${BASE_PATH}compare.js"></script>
