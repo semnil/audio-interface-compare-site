@@ -18,7 +18,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = join(__dirname, "..", "data", "audio_interfaces.xlsx");
 
 // Products removed as discontinued or merged duplicates ("Brand Model"). Rewritten for each cycle
-const REMOVALS = new Set([]);
+const REMOVALS = new Set([
+  // Removed on 2026-12-28 (approved by the operator)
+  "Prism Sound Lyra 1", // prismsound.io/legacy-products lists "LYRA 1" under Legacy Products, and prismsound.io/products no longer lists it
+]);
 
 // Turns cell values of added rows into numbers. new-rows JSON tends to hold every value as a string, and written
 // as is, the reference price, I/O counts, sample rate, etc. become text cells instead of numbers. Only purely numeric
