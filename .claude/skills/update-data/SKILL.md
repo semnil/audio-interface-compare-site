@@ -34,19 +34,21 @@ A data update cycle does not collect hardware evidence or set assumptions. Recon
 ## Stage 0: Preparing the cycle
 
 1. In the main checkout, confirm that `main` is clean and equal to `origin/main` (`git fetch`, `git status`, `git rev-parse main origin/main`), and that no open pull request changes `data/audio_interfaces.xlsx` (`gh pr list --state open --json number,files`). Stop and report when one of these does not hold.
-2. In the main checkout, run `node tools/verify/validate-results.js`. When `missingIds` is not empty, an earlier verification cycle was left unfinished: report it and stop, because this cycle verifies only the rows it adds.
+2. In the main checkout, run `node tools/verify/validate-results.js`. When `missingIds` is not empty, an earlier verification cycle was left unfinished: tell the operator how many rows it is, and finish exactly those ids with verify-products in the worktree of step 3 before stage 3. What they turn up on existing rows goes to section 5 of the review, not into this cycle's corrections.
 3. Create the worktree and its branch from `origin/main`: `git worktree add -b data/update-<YYYY-MM-DD> ../aics-update-<YYYY-MM-DD> origin/main`, then `npm ci` in it.
 4. Copy the work areas into the worktree with the file times kept (`cp -Rp`): the main checkout's `tools/verify/work/`, `tools/discover/work/` and `tools/measurements/work/`. git tracks no file under `tools/discover/` or `tools/measurements/`, so a new worktree has neither folder: create them first (`mkdir -p tools/discover tools/measurements`), or `cp` fails. The verification results and known holds live only there (verify-products "Running a cycle in a git worktree"), and the candidate review of the previous cycle is in `tools/discover/work/`.
 5. Put this cycle's files in `tools/discover/work/cycle-<YYYY-MM-DD>/` and `tools/measurements/work/cycle-<YYYY-MM-DD>/` of the worktree. Every command of the cycle names the worktree (`cd <worktree> && …`, `git -C <worktree>`); the session stays in the main checkout.
 
 ## Stage 1: Detecting new and discontinued products
 
-Follow discover-products steps 0, 1, 2, 2b and 2c. Then sort what they found into four lists, written to `cycle-<date>/candidates.json`:
+Follow discover-products steps 0, 1, 2, 2b and 2c. Then sort what they found into four lists, written to `cycle-<date>/candidates.json`. Build the file with a script that reads every sweep output and stops on a candidate that is neither proposed nor given a reason for not being proposed, and on a model the previous cycle's `candidate-review.json` deferred that no list holds. Run it again when `new-rows.json` is final (real cases: a model in stock in the maker's own store was in a sweep output and in no list, and 11 deferred models were in no sweep output at all):
 
-- **Proposed for listing**: in scope and with strong evidence of shipping (discover-products step 2c)
+- **Proposed for listing**: in scope and with strong evidence of shipping, or `current-no-store` (both as discover-products step 2c defines them)
 - **For the operator's decision**: everything else that was found — pro Dante/MADI/AVB/converter/PCIe-class gear, pre-order or announced only, `unknown` status, unsure scope. Specs are not collected for these in this cycle
 - **Proposed for removal**: listed models with strong evidence of discontinuation (an official 301/404 or redirect to a successor, a discontinued notice, the official discontinued or EOL list, a distributor's price list or announcement), each with the official URL and the quoted text
 - **Watch only**: listed models with weak evidence (sold out, "notify me", missing from one category page). Not proposed; shown so the operator sees them
+
+A model of a brand outside the catalog is proposed for listing on the same terms as any other. When a run finds more such models than it can collect and verify, propose the brands with the strongest evidence, put the others on the decision list with their number, and say so in stage 5.
 
 Brands that could not be fetched stay "unconfirmed" (discover-products Prohibitions) and are listed as such in stage 5.
 
@@ -67,6 +69,7 @@ Skip stage 2 and stage 3 when no model is proposed for listing.
 3. Move what an earlier cycle left in `work/rechecks/` to a dated archive folder, run `export-contested.js`, and run stage 2 of verify-products (`recheck-workflow.js`) with the ids of `contested-index.json` that are rows of this cycle. Ids of other rows in that index are leftovers of an earlier cycle: do not recheck them here, and list them in stage 5 as carried over. When no row of this cycle is contested, skip the recheck and step 4.
 4. Check the `judgement_required` items whose note says "refused by the site" in the operator's Chrome and update their verdicts (verify-products "Pages a site refuses"), then run `partition-rechecks.js`. `xlsx_correct` is held automatically, as in verify-products; the `page_correct` and `judgement_required` items of the added rows go to stage 5.
 5. Fold the jack recount of discover-products step 4b into the same list: a difference the recount found and you confirmed in the quoted manual text is a proposed correction for stage 5.
+6. Add the `missing_in_xlsx` items of the added rows to the list too: a figure the official source gives and the staged row leaves blank is a proposed correction, unless a convention of verify-products leaves it out. Read the DR, THD+N and EIN cells of each added row against those conventions once more, because an agent that copies a figure into Notes reports no mismatch (real case: nine rows of one cycle reached the review with a line-input THD+N or a converter dynamic range only in their result file or Notes, or a "digital audio" dynamic range in the wrong column).
 
 ## Stage 4: Collecting measurement links for every model
 
@@ -86,7 +89,7 @@ Write `tools/discover/work/cycle-<date>/review.md` with one section per kind of 
 
 1. **New models to list**: brand / model / category / product URL / main values (I/O, sample rate, price) / the evidence of shipping, and for each row the corrections proposed in stage 3 (column / staged value → proposed value / quoted official text)
 2. **Found but not proposed**: brand / model / why it is not proposed / the evidence. An approval here lists the model in the next cycle (recorded in the candidate review); it is not collected in this cycle unless the operator asks for it
-3. **Removals**: brand / model / official URL / quoted text. Then the watch-only models, marked as not proposed
+3. **Removals**: brand / model / official URL / quoted text, and the number of rows the model has on each hardware sheet. Then the watch-only models, marked as not proposed
 4. **Measurement links**: model / before → after / source / `verification` (`direct` or `indirect` with its grounds), the new rows included. Removed links with the reason, and the models of `clear-links.json`
 5. **Carried over and unconfirmed**: contested rows of earlier cycles, brands that could not be fetched, models whose verification failed
 
@@ -96,9 +99,9 @@ Then ask one question that waits for the answer, with the choices "apply everyth
 
 In the worktree:
 
-1. Record the decisions in `tools/discover/work/cycle-<date>/candidate-review.json` (listed / kept out / deferred, with the reason), which step 1 of the next cycle reads.
+1. Record the decisions in `tools/discover/work/cycle-<date>/candidate-review.json` (listed / kept out / deferred, with the reason), which step 1 of the next cycle reads. Then update `.claude/skills/discover-products/brand-inventory.json` as "The brand inventory" in discover-products says: the brands checked with their date, each `kept out` decision in `kept_out` with its date and source, and no brand whose model was approved.
 2. Restore the committed xlsx: `git -C <worktree> restore data/audio_interfaces.xlsx` (it drops the staging of stage 2).
-3. Fold the approved corrections of the new rows into `new-rows.json` and drop the rows the operator did not approve. Set `REMOVALS` in `tools/apply-product-changes.js` to the approved removals, each with a comment giving the date, the official source and the quoted reason (as the earlier cycles did). Run `node tools/apply-product-changes.js tools/discover/work/cycle-<date>/new-rows.json` (dry-run), check that it removes and adds exactly the approved models, then run it with `--apply`. When the cycle neither removes nor adds a model, skip this step; when it only removes, pass a file that holds an empty array (`[]`) as the new-rows JSON.
+3. Fold the approved corrections of the new rows into `new-rows.json` and drop the rows the operator did not approve. Set `REMOVALS` in `tools/apply-product-changes.js` to the approved removals, each with a comment giving the date, the official source and the quoted reason (as the earlier cycles did). Run `node tools/apply-product-changes.js tools/discover/work/cycle-<date>/new-rows.json` (dry-run), check that it removes and adds exactly the approved models, then run it with `--apply`. When the cycle neither removes nor adds a model, skip this step; when it only removes, pass a file that holds an empty array (`[]`) as the new-rows JSON. Then remove the hardware rows of the removed models that have any: `node tools/remove-hardware-rows.js "<Brand>|<Model>"` (dry-run), check the number of rows of each sheet against the approval, then run it with `--apply`. The build stops on a hardware record without a catalog row.
 4. Count the approved link changes again after the answer, as two separate kinds: models whose new list keeps at least one link, and models of `clear-links.json`. Run each tool below only for a kind with at least one approved model (`update-xlsx.js` and `apply-corrections.js` both stop with exit code 1 on an empty input). Run `node tools/update-xlsx.js tools/measurements/work/cycle-<date>/collect-result.json` (dry-run) with the approved links only and without the models removed in step 3 (they would come out as `UNMATCHED`), check the preview against the approval, then run it with `--apply`. Then blank the approved models of `clear-links.json`: run `node tools/verify/export-products.js` for the current idx, write entries `{ idx, brand, model, column: "Measurement Reports", current, proposed: "" }`, and run `node tools/verify/apply-corrections.js <that file>` (dry-run), then with `--apply`.
 5. Append the "no change" decisions to `tools/verify/work/known-holds.json` (verify-products "Examining discrepancies and resolving questions").
 6. `node tools/verify/export-products.js`. Rows whose staged values were corrected lose their result and come back in `nextIds`: when there are any, verify those ids again (stage 1 of verify-products only) and run `validate-results.js`, and check the ones a site refused in the operator's Chrome (verify-products "Pages a site refuses"), so that every row this cycle wrote is verified, or named as unverified, before the merge in stage 7 publishes it. A new high-confidence mismatch on an approved value is reported to the operator before going on; anything else does not stop the cycle. A row that stays unverified is named in the pull request body.
@@ -107,7 +110,7 @@ In the worktree:
 
 ## Stage 7: Pull request, review, merge and cleanup
 
-1. Commit in meaning units, with paths named (never `git add -A`), in the style of the earlier data commits (`feat: add N products and remove the discontinued …`, a separate commit for the measurement links, another for `REMOVALS` when it is not part of the first). The body names the official sources of the removals.
+1. Commit in meaning units, with paths named (never `git add -A`), in the style of the earlier data commits (`feat: add N products and remove the discontinued …`, a separate commit for the measurement links, another for `REMOVALS` when it is not part of the first, another for `brand-inventory.json`). The body names the official sources of the removals.
 2. Open the pull request with pr-review-loop. It hands the pull request to cross-agent-pr-review. Address verified findings and review the updated head before merging.
 3. Merge once the cross-agent review is closed (no open finding left) and the head commit is the one it reviewed: `gh pr merge <number> --merge --auto --match-head-commit <sha>` (it merges when the required checks pass), then confirm with `gh pr view <number> --json state,mergedAt`. A required check that fails is fixed on the branch, and the review of that fix goes through cross-agent-pr-review again before the merge.
 4. After the merge, check the run of `build-deploy.yml` that the merge started (`gh run list --workflow build-deploy.yml --branch main --limit 1`) and report its result with the site's URL.
@@ -121,5 +124,5 @@ At the end, report: the models added and removed, the corrected values, the numb
 
 - Do not commit an xlsx that holds anything the operator has not approved in stage 5.
 - Do not merge before the cross-agent review is closed, and do not merge a head commit it did not review.
-- Do not verify rows other than the added ones in this cycle (a full verification is a request for verify-products).
+- Do not verify rows other than the added ones and the ids stage 0 step 2 found unfinished in this cycle (a full verification is a request for verify-products).
 - Do not put the cycle's inputs, results or decisions in /tmp or a scratchpad; their place is the work areas above, which go back to the main checkout in stage 7.

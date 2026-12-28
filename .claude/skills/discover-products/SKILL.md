@@ -12,9 +12,21 @@ For PDFs read in the browser or downloaded during discovery or spec collection, 
 ## Scope (premises of the listing decision)
 
 - What is listed: current audio interfaces + USB/streaming mixers + streaming devices
+- **A digital mixer whose USB audio interface is built in or fitted at the factory is a USB mixer** and is in scope like an analog one, whatever its size (listed: Behringer X32 and WING, Allen & Heath Qu, YAMAHA DM3, PreSonus StudioLive). Out of scope: USB only for playing from or recording to a memory stick, and USB audio that needs an option card
 - **Pro Dante/MADI/AVB/converter/PCIe-class gear is deliberately kept to a minimum** (the curation policy in AGENTS.md). Even when found, it is not listed by default; report it as a candidate and ask for the operator's decision
 - Products that are only announced, on pre-order or "coming soon" are not listed. Listing needs shipping evidence (the `status` / `evidence` of step 1, settled in step 2c)
+- **Only a recorded decision of the operator keeps something out.** [brand-inventory.json](brand-inventory.json) holds them in `kept_out`, each with its date and source. "Not proposed this time", "not shipping yet" and "evidence too weak" are deferrals: they are reported again in every cycle with their current status. Never turn a deferral of one model into a rule about its product group (real case: "DM7 and TF not proposed" became "digital desks are out of scope" in the next cycle's agent input, and every digital mixer of the listed brands went unreported)
 - Listed models that disappeared from the official list are **only reported** as removal candidates (for the evidence rules of removal and recording in REMOVALS, see the verify-products skill)
+
+## The brand inventory
+
+[brand-inventory.json](brand-inventory.json) is tracked in git, because the sweep of listed brands cannot see a brand that has no row yet. It holds:
+
+- `kept_out`: brand, model or product group, the operator's decision, its date and its source. `*` as the brand means every brand, and those entries go to every agent of steps 1 and 2. Quote an entry as it stands in an agent's input. Do not summarise or widen it
+- `brands`: every brand outside the catalog that was checked, with its official site, `result` (`in scope` / `nothing in scope` / `no current product` / `refused` / `unconfirmed` for a known site that did not answer or could not be read / `no official site found`), the date of the check, and the in-scope models found with their URL (empty when none was found) and status. A brand with known in-scope models is `in scope` also when its site refused
+- `refused_hosts` of a brand: the hosts that refused automated requests. Give them to the agents of step 2 together with the lists of tools/verify/workflow.js. A host of a listed brand goes into those lists instead (tools/verify/README.md "Fetch ladder and the refusal rule"), because the verification agents need it too
+
+Update it at the end of every run: add the brands checked, move the date, remove a brand once one of its models is listed, and record each new decision of the operator in `kept_out`.
 
 ## Procedure
 
@@ -31,7 +43,9 @@ Split the Agent tool (general-purpose, model: sonnet) into batches of 5–8 bran
 
 - **"Do NOT delegate or spawn subagents — do the work yourself"** (with multi-brand instructions, agents have tried to delegate to and monitor subagents)
 - The assigned brands and each brand's list of listed models (copied from catalog-by-brand.json)
-- Per brand, the models already decided in earlier cycles (the candidate review file of the previous cycle in `tools/discover/work/`): ones kept out by an operator decision are not reported again, and ones deferred because they were not shipping yet are re-checked and reported with their current status
+- Per brand, its `kept_out` entries copied word for word from brand-inventory.json (not reported again), and the models deferred in earlier cycles (the candidate review file of the previous cycle in `tools/discover/work/`), which are re-checked and reported with their current status. Before launching, read the finished input once and remove every exclusion that has no entry in `kept_out`
+- The meaning of each `status` value, copied from the rules of step 2c (`shipping` and `current-no-store` each need the evidence listed there; anything less is `unknown`)
+- **Report every current in-scope model that is not listed, not only new ones.** An older model that was never listed is a gap just like a new release (real case: the X32 and X AIR families of a listed brand were missing for years)
 - Fetch the official site's product list/category pages, enumerate the current in-scope lineup → diff against what is listed. **The only primary source is the official site** (retailers, review sites and communities are forbidden)
 - The agent itself Writes the result to `tools/discover/work/sweep-<batch>.json` (a checkpoint. /tmp and scratchpads are forbidden). It also returns the same content in its final text
 - Output schema (an array per brand):
@@ -39,7 +53,7 @@ Split the Agent tool (general-purpose, model: sonnet) into batches of 5–8 bran
 ```json
 [{ "brand": "...", "sources": ["URLs of the list pages checked"],
    "new_candidates": [{ "model": "...", "url": "product page", "category": "...",
-                       "status": "shipping | pre-order | announced only | unknown", "evidence": "official quote behind the status",
+                       "status": "shipping | current-no-store | pre-order | announced only | unknown", "evidence": "official quote behind the status",
                        "note": "grounds for the scope judgement" }],
    "discontinued_candidates": [{ "model": "...", "evidence": "gone from the list, etc." }],
    "notes": "means used for fetching, caveats (3 sentences or fewer)" }]
@@ -47,13 +61,19 @@ Split the Agent tool (general-purpose, model: sonnet) into batches of 5–8 bran
 
 For brands that cannot be fetched, have the agent write "unconfirmed" in notes instead of fabricating new_candidates. No fetch gets past a site's refusal (HTTP 403 or 429, a Cloudflare or other challenge, a CAPTCHA, a security-verification page): once a brand's site refuses an agent, the agent fetches nothing more from that host — no browser User-Agent, reader or cache proxy (r.jina.ai or any other), headless Chrome or screenshot against it, and no waiting until a challenge passes — and writes "unconfirmed (refused by the site)" in notes. Tell the agents the hosts that refused in earlier runs (`REFUSED_DOMAINS` and `REFUSED_HOSTS` at the top of tools/verify/workflow.js) and have them send those hosts no request, also as the target of a redirect (curl without `-L`, each redirect target checked before it is requested). The main session can then open that brand's list page in the operator's own Chrome through the Claude in Chrome extension, the way verify-products "Pages a site refuses" checks a row; Claude never completes a challenge or CAPTCHA there, and a brand the operator's Chrome cannot show either stays "unconfirmed". A list that was only partly read settles neither "no new products" nor disappearance from the list: fill the gaps from another official presentation (per-category pages, search results) or the individual product page, and for parts that cannot be filled, have the agent not put them into discontinued_candidates and write "unconfirmed" in notes. The authoritative fetch ladder and the refusal rule are in tools/verify/README.md "Fetch ladder and the refusal rule" (WebFetch → curl → headless Chrome dump-dom or a screenshot only for a page that answered without a refusal but renders with JavaScript or states values in images → sitemap search → PDF → move to an official domain).
 
-### 2. Exploring new brands (optional)
+### 2. Brands outside the catalog (every run)
 
-Use WebSearch to look for this year's new products and newly entering brands (e.g. "audio interface 2026 new releases"). On a hit, confirm existence and scope on the official site before adding it as a candidate. Whether to list it is the operator's decision in light of the curation policy.
+The sweep of step 1 visits only brands that already have a row, so this step is what finds the others (real case: BEACN Studio was on sale for years and was found only when the operator named it). Run it in the same way as step 1, with agents of their own:
 
-### 2b. Candidate seeds from retail category rankings (optional)
+1. Visit every brand of brand-inventory.json whose `result` is `in scope`, `refused`, `unconfirmed` or `no official site found`. A brand whose official host is in its `refused_hosts` is opened in the operator's Chrome. Brands with `nothing in scope` or `no current product` are visited again when their last check is more than a year old or when a seed below names a product of theirs
+2. Collect names of further brands, as names only, and look each one up on its official site: WebSearch for this year's releases and for lists of makers by product kind (USB audio interface, USB mixer, digital mixer, streaming mixer, guitar interface, XLR-to-USB adapter), the rankings of step 2b, and the makers in the indexes and results of the last measurement run (the newest `tools/measurements/work/cycle-*/`) that are in neither the catalog nor the inventory
+3. For a brand with something in scope, list all its current in-scope models from its official list pages, not only the one that led there
 
-The brand sweep (step 1) only visits the existing brands in catalog-by-brand.json, so brands not in the seed list are structurally missed (real case: Audio-Technica AT-UMX3 was not among the 40 listed brands and went undetected). To compensate, use retail category rankings **only as seeds of candidate model names**. Rankings are not used as grounds for specs, lineups or production status (see Prohibitions).
+Report every brand with its `result`, also the ones with nothing in scope, and write them back to brand-inventory.json. Whether to list a new brand is the operator's decision in light of the curation policy.
+
+### 2b. Candidate seeds from retail category rankings (every run)
+
+Rankings name brands that neither the catalog nor the inventory knows (real case: Audio-Technica AT-UMX3 was not among the 40 listed brands and went undetected). Use retail category rankings **only as seeds of candidate model names**. Rankings are not used as grounds for specs, lineups or production status (see Prohibitions).
 
 - Where to fetch (JP market; take both, across categories):
   - 価格.com (Kakaku.com) audio interfaces: `kakaku.com/gakki/audio-interface/ranking_0172/` and the same `/hot/`
@@ -69,7 +89,8 @@ The brand sweep (step 1) only visits the existing brands in catalog-by-brand.jso
 Settle on the official site the candidates whose `status` is `unknown` or rests only on weak evidence, and the discontinued candidates with weak evidence, before step 3. Rules to put in the prompt:
 
 - Strong evidence of shipping: an official store page with a price and an active add-to-cart (not pre-order or "notify me"), an official "now available" / "now shipping" announcement, an official release date in the past
-- Weak evidence (stays `unknown`): only a "Where to buy" / dealer button, published manuals or drivers, the absence of a "coming soon" label
+- A maker that sells only through dealers and shows no price or release date for any of its models (Behringer, Midas, TC-Helicon, Allen & Heath, ICON) can never meet the rule above. `current-no-store` is its equivalent of shipping, and needs all of these: the model is in the official current lineup, not on a legacy or discontinued list (for Behringer, Midas and TC-Helicon, `isLegacy: false` in the page data); nothing on its page says coming soon, announced or pre-order; its manual, driver or firmware is published; and the page has a dealer or "Where to buy" route
+- Weak evidence (stays `unknown`): one of those four alone, or any of them for a maker that does show prices or a store for its other models
 - Strong evidence of discontinuation is the same as the removal rules (official discontinued/EOL list, a discontinued notice, an official 301/404); "sold out", "notify me" or a missing entry on one category page is weak
 - Official sources only; retail and review sites are never evidence
 
@@ -172,6 +193,7 @@ Concatenate all batches' row JSON into one file, present the content (models and
 # Rewrite REMOVALS in tools/apply-product-changes.js for each cycle (empty if only adding. Do not reuse leftovers from the previous cycle)
 node tools/apply-product-changes.js tools/discover/work/new-rows.json          # dry-run: lists the rows it would remove and add
 node tools/apply-product-changes.js tools/discover/work/new-rows.json --apply  # writes the xlsx
+node tools/remove-hardware-rows.js "<Brand>|<Model>"   # only for a removed model with rows on the hardware sheets. dry-run, then --apply
 npm run build     # check the slug collision fail-fast and the page count (O(n) in the number of products)
 ```
 
