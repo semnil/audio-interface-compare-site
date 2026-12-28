@@ -58,6 +58,8 @@ function labelFor(u) {
     [/bbs\.kakaku\.com|kakaku\.com/, "Kakaku"],
     [/virtins\.com/, "Virtins"],
     [/igorslab\.de/, "Igor's Lab"],
+    [/bellesondes\.fr/, "Belles Ondes"],
+    [/audioreview\.frieve\.com/, "Frieve"],
   ];
   for (const [re, name] of map) if (re.test(host)) return name;
   if (u.source === "Manufacturer") return "Manufacturer";

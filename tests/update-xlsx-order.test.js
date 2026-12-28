@@ -25,6 +25,7 @@ describe("update-xlsx: link order", () => {
     ws.addRow(["Brand", "Model", "Measurement Reports"]);
     ws.addRow(["Alpha", "One", ""]);
     ws.addRow(["Beta", "Two", ""]);
+    ws.addRow(["Gamma", "Three", ""]);
     await wb.xlsx.writeFile(join(base, "data", "audio_interfaces.xlsx"));
     writeFileSync(join(base, "result.json"), JSON.stringify({
       products: [
@@ -36,6 +37,10 @@ describe("update-xlsx: link order", () => {
           { source: "ASR", url: "https://www.audiosciencereview.com/forum/two" },
           { source: "Manufacturer", url: "https://example.com/two-spec" },
           { source: "YouTube", url: "https://www.youtube.com/watch?v=two" },
+        ] },
+        { product: "Gamma Three", urls: [
+          { source: "Belles Ondes", url: "https://www.bellesondes.fr/wiki/doku.php?id=three" },
+          { source: "Frieve", url: "https://audioreview.frieve.com/products/en/three/" },
         ] },
       ],
     }));
@@ -49,5 +54,9 @@ describe("update-xlsx: link order", () => {
 
   test("independent sources keep their order and the manufacturer link goes last", () => {
     assert.ok(output.includes("  Beta Two: [ASR](https://www.audiosciencereview.com/forum/two) / [YouTube](https://www.youtube.com/watch?v=two) / [Manufacturer](https://example.com/two-spec)"), output);
+  });
+
+  test("small labs keep the label their existing cells carry instead of the host name", () => {
+    assert.ok(output.includes("  Gamma Three: [Belles Ondes](https://www.bellesondes.fr/wiki/doku.php?id=three) / [Frieve](https://audioreview.frieve.com/products/en/three/)"), output);
   });
 });
