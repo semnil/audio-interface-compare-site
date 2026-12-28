@@ -20,7 +20,7 @@ The headless Chrome steps of `tools/verify/workflow.js` and `tools/verify/rechec
 
 ## Updating the data
 
-Use update-data for a full cycle. Find new and discontinued products, verify only added models and collect measurement links for all models. Confirm all listings, removals, corrections and links together before applying them. Follow the review and merge procedure in that skill.
+Use update-data for a full cycle. Find new and discontinued products and collect measurement links for all models. Verify the added models, any row whose specs the cycle corrects and the rows an earlier cycle left unverified, not the whole catalog. Confirm all listings, removals, corrections and links together before applying them. Follow the review and merge procedure in that skill.
 
 Rows a change writes to the xlsx are verified in the change's worktree after the write and before its pull request is merged; rows a site refused are read in the operator's Chrome. The merge publishes the site, so the values a change writes are verified before they are released, and nothing is verified after the release. A row that cannot be read is named in the pull request instead. The procedure is “Creating proposed corrections and applying them to the xlsx” in verify-products.
 
