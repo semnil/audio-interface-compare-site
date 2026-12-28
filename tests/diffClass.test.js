@@ -28,7 +28,7 @@ describe("diffClass: higherBetter keys", () => {
     assert.deepEqual(diffClass("gainRange", 65, 47), [" highlight", ""]);
   });
 
-  // A single gain figure is the width of the range, and a range is compared by the mean of its ends
+  // A single gain figure is the width of the range, and a range is compared by its upper end
   test("gainRange: a range and a single figure mark neither side, in either order", () => {
     assert.deepEqual(diffClass("gainRange", "0-65", 47), ["", ""]);
     assert.deepEqual(diffClass("gainRange", 56, "0 to +60"), ["", ""]);
@@ -41,8 +41,8 @@ describe("diffClass: higherBetter keys", () => {
     assert.deepEqual(diffClass("gainRange", "56", "60"), ["", " highlight"]);
   });
 
-  test("gainRange: range string '0-75' (mean 37.5) vs '0-65' (mean 32.5) -> A is highlighted", () => {
-    assert.deepEqual(diffClass("gainRange", "0-75", "0-65"), [" highlight", ""]);
+  test("gainRange: range string '0-75' (upper end 75) vs '10-70' (upper end 70) -> A is highlighted", () => {
+    assert.deepEqual(diffClass("gainRange", "0-75", "10-70"), [" highlight", ""]);
   });
 
   test("gainRange: equal range strings are a tie", () => {
@@ -57,8 +57,8 @@ describe("diffClass: higherBetter keys", () => {
     assert.deepEqual(diffClass("gainRange", -18, null), ["", ""]);
   });
 
-  test("gainRange: range with non-zero lower bound '10-65' (mean 37.5) vs '0-75' (mean 37.5) -> equal", () => {
-    assert.deepEqual(diffClass("gainRange", "10-65", "0-75"), ["", ""]);
+  test("gainRange: range with non-zero lower bound '10-65' (upper end 65) vs '0-75' (upper end 75) -> B is highlighted", () => {
+    assert.deepEqual(diffClass("gainRange", "10-65", "0-75"), ["", " highlight"]);
   });
 });
 

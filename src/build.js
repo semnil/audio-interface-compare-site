@@ -1869,12 +1869,12 @@ ${i18nScripts({
 }
 
 // Parse numeric value; for range strings like "-18 to +70" (canonical) or legacy "0-65" / "-18-65"
-// returns the mean of both ends
-const RANGE_RE = /^([+-]?\d+(?:\.\d+)?)\s*(?:[-\u2013]|to\s)\s*([+-]?\d+(?:\.\d+)?)$/i;
+// returns the upper end. The lower end may be minus infinity ("\u2212\u221e to +58")
+const RANGE_RE = /^(?:[+-]?\d+(?:\.\d+)?|[-\u2212]\u221e)\s*(?:[-\u2013]|to\s)\s*([+-]?\d+(?:\.\d+)?)$/i;
 function parseNumeric(val) {
   const s = String(val).trim();
   const rangeMatch = s.match(RANGE_RE);
-  if (rangeMatch) return (parseFloat(rangeMatch[1]) + parseFloat(rangeMatch[2])) / 2;
+  if (rangeMatch) return parseFloat(rangeMatch[1]);
   return parseFloat(s);
 }
 
@@ -1892,7 +1892,7 @@ function percentFigure(val) {
 function diffClass(key, valA, valB) {
   const higherWins = HIGHER_BETTER.has(key);
   if (!higherWins && !LOWER_BETTER.has(key)) return ["", ""];
-  // A range and a single figure mark neither side: a single gain figure is the width of the range, while a range is compared by the average of its ends
+  // A range and a single figure mark neither side: a single gain figure is the width of the range, while a range is compared by its upper end
   if (RANGE_RE.test(String(valA).trim()) !== RANGE_RE.test(String(valB).trim())) return ["", ""];
   const nA = parseNumeric(valA), nB = parseNumeric(valB);
   // If either side is NaN it is not compared (a missing value is never treated as "better")
