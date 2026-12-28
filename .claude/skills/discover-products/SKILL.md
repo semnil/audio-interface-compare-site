@@ -26,7 +26,10 @@ For PDFs read in the browser or downloaded during discovery or spec collection, 
 - `brands`: every brand outside the catalog that was checked, with its official site, `result` (`in scope` / `nothing in scope` / `no current product` / `refused` / `unconfirmed` for a known site that did not answer or could not be read / `no official site found`), the date of the check, and the in-scope models found with their URL (empty when none was found) and status. A brand with known in-scope models is `in scope` also when its site refused
 - `refused_hosts` of a brand: the hosts that refused automated requests. Give them to the agents of step 2 together with the lists of tools/verify/workflow.js. A host of a listed brand goes into those lists instead (tools/verify/README.md "Fetch ladder and the refusal rule"), because the verification agents need it too
 
-Update it at the end of every run: add the brands checked, move the date, remove a brand once one of its models is listed, and record each new decision of the operator in `kept_out`.
+Update it at the end of every run: add the brands checked, move the date, and record each new decision of the operator in `kept_out`. Which brands it holds follows from the rows of the workbook the run leaves, not from an approval:
+
+- Remove a brand once one of its models has a row, after moving its `refused_hosts` into the lists of both workflow scripts. A brand approved for a later cycle stays, with its `refused_hosts`
+- Add a brand whose last row the run removed (it has happened: Native Instruments), because the sweep of listed brands no longer visits it
 
 ## Procedure
 
