@@ -20,10 +20,12 @@ The headless Chrome steps of `tools/verify/workflow.js` and `tools/verify/rechec
 
 ## Updating the data
 
-Use update-data for a full cycle. Find new and discontinued products, verify only added models and collect measurement links for all models. Confirm all listings, removals, corrections and links together before applying them. Follow the review and merge procedure in that skill.
+Use update-data for a full cycle. Find new and discontinued products and collect measurement links for all models. Verify the added models, any row whose specs the cycle corrects and the rows an earlier cycle left unverified, not the whole catalog. Confirm all listings, removals, corrections and links together before applying them. Follow the review and merge procedure in that skill.
 
 Rows a change writes to the xlsx are verified in the change's worktree after the write and before its pull request is merged; rows a site refused are read in the operator's Chrome. The merge publishes the site, so the values a change writes are verified before they are released, and nothing is verified after the release. A row that cannot be read is named in the pull request instead. The procedure is “Creating proposed corrections and applying them to the xlsx” in verify-products.
 
 ## Workbook writes
 
-The four tools that write `data/audio_interfaces.xlsx` (`tools/verify/apply-corrections.js`, `tools/update-xlsx.js`, `tools/apply-product-changes.js`, `tools/add-rca-columns.js`) write it through `tools/write-first-sheet.js`. Only the first sheet's part changes, and the shared string table when a new string is written or the number of cells that use it changes; every other part keeps its bytes. Strings that no cell uses any more stay in the shared string table. A write that the file's own tables cannot carry stops without writing.
+The four tools that write the first sheet of `data/audio_interfaces.xlsx` (`tools/verify/apply-corrections.js`, `tools/update-xlsx.js`, `tools/apply-product-changes.js`, `tools/add-rca-columns.js`) write it through `tools/write-first-sheet.js`. Only the first sheet's part changes, and the shared string table when a new string is written or the number of cells that use it changes; every other part keeps its bytes. Strings that no cell uses any more stay in the shared string table. A write that the file's own tables cannot carry stops without writing.
+
+When a model with hardware records is removed from the catalog, `tools/remove-hardware-rows.js` removes its rows from the six hardware sheets, because the build stops on a hardware record without a catalog row. Only the parts of the sheets that lose rows change.

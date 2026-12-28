@@ -1,8 +1,8 @@
 /**
  * write-first-sheet.js — writes the first sheet of a workbook exceljs edited back into the xlsx, leaving every other part as it is
  *
- * The tools that write data/audio_interfaces.xlsx change only its first sheet, but exceljs's writeFile writes every
- * part of the workbook again: the strings of the hardware sheets move into the shared string table, the style table
+ * The tools that go through this file change only the first sheet of data/audio_interfaces.xlsx, but exceljs's writeFile
+ * writes every part of the workbook again: the strings of the hardware sheets move into the shared string table, the style table
  * is reordered and the XML of every sheet changes. writeFirstSheet(workbook, file) takes the first sheet's XML from
  * what exceljs writes and puts it into the file as it is on disk:
  *  - every other part keeps its bytes, compressed bytes included, and the parts keep their order
@@ -84,7 +84,7 @@ export function entryText(e) {
 }
 
 // An entry with new content, keeping the name, times and attributes of e
-function withText(e, text) {
+export function withText(e, text) {
   const raw = Buffer.from(text, "utf8");
   const data = deflateRawSync(raw);
   return { ...e, method: 8, versionNeeded: Math.max(e.versionNeeded, 20), flags: e.flags & ~0x8, crc: crc32(raw), size: raw.length, compressedSize: data.length, data };
