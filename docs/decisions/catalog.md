@@ -26,4 +26,6 @@ Rows a change writes to the xlsx are verified in the change's worktree after the
 
 ## Workbook writes
 
-The four tools that write `data/audio_interfaces.xlsx` (`tools/verify/apply-corrections.js`, `tools/update-xlsx.js`, `tools/apply-product-changes.js`, `tools/add-rca-columns.js`) write it through `tools/write-first-sheet.js`. Only the first sheet's part changes, and the shared string table when a new string is written or the number of cells that use it changes; every other part keeps its bytes. Strings that no cell uses any more stay in the shared string table. A write that the file's own tables cannot carry stops without writing.
+The four tools that write the first sheet of `data/audio_interfaces.xlsx` (`tools/verify/apply-corrections.js`, `tools/update-xlsx.js`, `tools/apply-product-changes.js`, `tools/add-rca-columns.js`) write it through `tools/write-first-sheet.js`. Only the first sheet's part changes, and the shared string table when a new string is written or the number of cells that use it changes; every other part keeps its bytes. Strings that no cell uses any more stay in the shared string table. A write that the file's own tables cannot carry stops without writing.
+
+When a model with hardware records is removed from the catalog, `tools/remove-hardware-rows.js` removes its rows from the six hardware sheets, because the build stops on a hardware record without a catalog row. Only the parts of the sheets that lose rows change.

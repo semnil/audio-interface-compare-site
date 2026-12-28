@@ -26,4 +26,6 @@
 
 ## ブックへの書き込み
 
-`data/audio_interfaces.xlsx` を書く 4 つの道具 (`tools/verify/apply-corrections.js`・`tools/update-xlsx.js`・`tools/apply-product-changes.js`・`tools/add-rca-columns.js`) は、`tools/write-first-sheet.js` を通して書く。変わるのは第 1 シートの部品と、新しい文字列を書いたときや共有文字列表を使うセルの数が変わったときの共有文字列表だけで、ほかの部品はバイトを保つ。どのセルも使わなくなった文字列は、共有文字列表に残す。ファイル自身の表で表せない書き込みは、書かずに止まる。
+`data/audio_interfaces.xlsx` の第 1 シートを書く 4 つの道具 (`tools/verify/apply-corrections.js`・`tools/update-xlsx.js`・`tools/apply-product-changes.js`・`tools/add-rca-columns.js`) は、`tools/write-first-sheet.js` を通して書く。変わるのは第 1 シートの部品と、新しい文字列を書いたときや共有文字列表を使うセルの数が変わったときの共有文字列表だけで、ほかの部品はバイトを保つ。どのセルも使わなくなった文字列は、共有文字列表に残す。ファイル自身の表で表せない書き込みは、書かずに止まる。
+
+ハードウェアの記録がある機種をカタログから外すときは、`tools/remove-hardware-rows.js` で追加 6 シートの行も消す。カタログに行の無いハードウェアの記録があると、ビルドが止まる。変わるのは、行が減るシートの部品だけである。
