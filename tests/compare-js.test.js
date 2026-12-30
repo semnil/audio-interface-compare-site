@@ -44,7 +44,8 @@ describe("compare.js: client comparison renderer", { skip: !distExists ? "dist/ 
   test("the build.js helpers are embedded (sharing a single source of truth)", () => {
     const src = readFileSync(COMPARE_JS, "utf8");
     for (const fn of ["function escapeHtml", "function sanitizeUrl", "function displayValue",
-      "function renderMeasurements", "function parseNumeric", "function diffClass"]) {
+      "function renderMeasurements", "function parseNumeric", "function percentFigure", "function diffClass",
+      "function fmtPrice", "function cellFor"]) {
       assert.ok(src.includes(fn), `${fn} is not embedded in compare.js`);
     }
   });

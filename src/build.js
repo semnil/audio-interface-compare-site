@@ -3,13 +3,12 @@
  *
  * Steps:
  * 1. Read data/audio_interfaces.xlsx
- * 2. Write dist/products.json (data source for client-side search + dynamic comparison)
+ * 2. Write dist/products.json (data source for the dynamic comparison)
  * 3. Write dist/index.html (top page: product selection + search + client-side dynamic comparison)
  * 4. Write dist/compare.js (renders the comparison table in the browser from the fragment URL /#a=..&b=..)
  * 5. Write dist/products/{slug}/index.html for each product (individual spec pages)
  *
- * Comparisons no longer generate static pages for every pair; they moved to client-side fragment URLs.
- * Crawlers do not treat comparison URLs as separate URLs, so the indexed pages are limited to index + product pages.
+ * A comparison has no page of its own: it is a fragment URL of the index, which crawlers do not treat as a separate URL.
  */
 
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
@@ -764,14 +763,13 @@ document.querySelectorAll('.lang-toggle').forEach(wireLangLink);
 })();`;
 
 // ─── Client-side compare renderer (dist/compare.js) ─────────────────────
-// Script that renders the comparison table in the browser. Embeds build.js's helpers (escapeHtml / sanitizeUrl /
-// displayValue / renderMeasurements / parseNumeric / diffClass) via .toString() and
-// renders with the same logic and markup as the old server-generated comparison pages (avoids maintaining two copies).
+// Script that renders the comparison table in the browser. Embeds the build.js helpers listed in `embedded` via
+// .toString(), so the cells have the same logic and markup as the product pages (avoids maintaining two copies).
 // Generates markup with data-i18n / data-i18n-label / data-i18n-aria-label and translates it into Japanese with window.__i18n.apply() after insertion.
 // Note: this approach depends on build.js running as plain, untranspiled ESM.
 function compareJs() {
   // Precondition guard: embedding via .toString() breaks if transpiling/bundling turns it into '[native code]'
-  const embedded = [escapeHtml, sanitizeUrl, displayValue, renderMeasurements, parseNumeric, diffClass, fmtPrice, cellFor];
+  const embedded = [escapeHtml, sanitizeUrl, displayValue, renderMeasurements, parseNumeric, percentFigure, diffClass, fmtPrice, cellFor];
   for (const fn of embedded) {
     if (fn.toString().includes("[native code]")) {
       throw new Error(`compareJs: ${fn.name} has become native code and cannot be embedded`);
@@ -789,15 +787,7 @@ var LABELS=${safeJsonForScript(KEY_LABELS)};
 var HIGHER_BETTER=new Set(${safeJsonForScript([...HIGHER_BETTER])});
 var LOWER_BETTER=new Set(${safeJsonForScript([...LOWER_BETTER])});
 var RANGE_RE=${RANGE_RE.toString()};
-${escapeHtml.toString()}
-${sanitizeUrl.toString()}
-${displayValue.toString()}
-${renderMeasurements.toString()}
-${parseNumeric.toString()}
-${percentFigure.toString()}
-${diffClass.toString()}
-${fmtPrice.toString()}
-${cellFor.toString()}
+${embedded.map((fn) => fn.toString()).join("\n")}
 function withMark(cell,cls){if(!cls)return cell;return cell+'<span class="hl-mark" aria-hidden="true"> \\u2713</span><span class="sr-only" data-i18n="betterValue"> Better value</span>';}
 function buildRows(a,b){
   var rows='';
