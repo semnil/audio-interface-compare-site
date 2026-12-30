@@ -99,7 +99,7 @@ combined.sort((a, b) => {
   return String(a.Model).localeCompare(String(b.Model), "en", { sensitivity: "base" });
 });
 
-// Clear the data area and rewrite it (bulk deletion with spliceRows is unstable depending on the environment, so rows are deleted one at a time from the end)
+// Clear the data area and rewrite it (a bulk spliceRows(2, N) of exceljs can misfire and leave the rows doubled, so rows are deleted one at a time from the end)
 for (let r = ws.rowCount; r >= 2; r--) ws.spliceRows(r, 1);
 if (ws.rowCount !== 1) throw new Error(`data rows not cleared: rowCount=${ws.rowCount}`);
 for (const o of combined) {

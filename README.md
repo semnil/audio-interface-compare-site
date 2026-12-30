@@ -13,6 +13,49 @@ The build generates product pages and indexes by brand and category from a singl
 - **Build**: `src/build.js` reads the spreadsheet and writes the whole site to `dist/` — product pages, hub pages, `products.json`, `compare.js` (the client-side comparison renderer), `sitemap.xml`, the og:image share cards, and the Japanese mirror under `/ja/`
 - **Dependencies**: exceljs (reading the spreadsheet) and @napi-rs/canvas (drawing the share cards) only. No framework
 
+## File layout
+
+```mermaid
+flowchart LR
+  root["audio-interface-compare-site/"]
+  root --> wfBuild[".github/workflows/build-deploy.yml<br>GitHub Actions (on push / manual run, builds, tests and deploys to GitHub Pages)"]
+  root --> wfMain[".github/workflows/workflow-checks-main.yml<br>Required check workflow-tests-main on every PR (action pinning check. Uses the default branch's definition via pull_request_target)"]
+  root --> wfTest[".github/workflows/workflow-checks-test.yml<br>Runs the fixture tests of the check's fetch step and the auto-merge workflow test"]
+  root --> wfCi[".github/workflows/ci.yml<br>npm ci, npm run build, npm test on every PR (no deploy). Required check test on main"]
+  root --> wfIssue[".github/workflows/issue-auto-assign.yml<br>Adds semnil to new issues; pull requests run the assignment tests"]
+  root --> testIssue[".github/tests/issue-auto-assign.test.cjs<br>Exercises the assignment shell with a fake gh, including exclusions and API errors"]
+  root --> wfAuto[".github/workflows/dependabot-auto-merge.yml<br>Schedules auto-merge on Dependabot PRs whose update is a semver patch or minor and that are one verified Dependabot commit at the head. Required check auto-merge on main"]
+  root --> testSh[".github/tests/workflow-checks-test.sh<br>Fixture test itself (bash + yq)"]
+  root --> testAm[".github/tests/dependabot-auto-merge-test.sh<br>Test of the auto-merge decision against a fake gh (bash + yq + jq)"]
+  root --> readme["README.md / README.ja.md<br>Overview of the site, building, tests and data maintenance (English / Japanese)"]
+  root --> decisions["docs/decisions/<br>Current conventions (site.md: the site and its documents, catalog.md: the catalog and its verification. English / Japanese)"]
+  root --> internals["docs/site-internals.md / docs/ci.md<br>The Japanese pages and accessibility / the checks on pull requests (English / Japanese)"]
+  root --> gitignore[".gitignore<br>node_modules/, dist/, .claude/* (skills/ tracked, skills/*-workspace/ excluded), tools/{verify,discover,measurements}/work/, work/, product-page-verification-report.md"]
+  root --> pkg["package.json<br>Node 20 || >=22, dependencies: exceljs, @napi-rs/canvas (og:image generation)"]
+  root --> xlsx["data/audio_interfaces.xlsx<br>Catalog (last column Measurement Reports) and six separate hardware sheets"]
+  root --> buildJs["src/build.js<br>Build script (generates JSON, static HTML, compare.js and og images from the xlsx)"]
+  buildJs --> cost["src/hardware-cost/<br>Workbook validation, estimation, rendering and calculator"]
+  root --> costDocs["docs/hardware-*.md<br>Workbook columns and estimation method (English / Japanese)"]
+  root --> skills[".claude/skills/<br>Operational skills (update-data: the whole data update cycle through the merge, verify-products: spec verification, discover-products: new product detection with the inventory of the brands checked (brand-inventory.json), collect-measurements: Measurement Reports collection. *-workspace/ is outside git)"]
+  root --> tools["tools/<br>xlsx migration scripts (apply-product-changes.js: adding/removing rows, update-xlsx.js: writing the Measurement Reports column, add-rca-columns.js: adding the RCA columns, write-first-sheet.js: writes their first sheet back into the xlsx, remove-hardware-rows.js: removing the hardware rows of removed models)"]
+  tools --> research["hardware.js<br>Export hardware research targets and audit staged observations"]
+  tools --> verify["verify/<br>Automatic product spec verification pipeline (see README.md / README.ja.md. work/ is outside git)"]
+  tools --> discover["discover/work/<br>Work area of new product detection (catalog audit) (outside git. Procedure in .claude/skills/discover-products)"]
+  tools --> measurements["measurements/work/<br>Work area of measurement report collection (outside git. Procedure in .claude/skills/collect-measurements)"]
+  root --> tests["tests/<br>Test suite based on node:test"]
+  root --> dist["dist/<br>Generated output (gitignored)"]
+  dist --> distIndex["index.html<br>Top page (product selection UI + search + dynamic comparison view + browse paths)"]
+  dist --> distAssets["style.css / i18n.js / compare.js<br>Shared CSS, multilingual (lang-driven), client-side comparison renderer"]
+  dist --> costAssets["hardware-cost.css / hardware-cost.js<br>Only for product pages with estimates"]
+  dist --> distJson["products.json<br>JSON of all product data (data source for dynamic comparison)"]
+  dist --> distSitemap["sitemap.xml<br>(index + products + hubs) × (en + ja)"]
+  dist --> distRobots["robots.txt / 404.html<br>Allows every path and names the sitemap / custom 404 (no automatic redirect, noindex)"]
+  dist --> distOg["og/<br>og:image share cards as JPEG (site.jpg, products/, brands/, categories/)"]
+  dist --> distProducts["products/{slug}/<br>Individual product pages (one per product)"]
+  dist --> distHubs["brands/{slug}/ , categories/{slug}/<br>Per-brand and per-category hub pages"]
+  dist --> distJa["ja/<br>Japanese mirror (index, products/, brands/, categories/)"]
+```
+
 ## Building
 
 Requires Node.js 20, or 22 or later (CI uses Node 22).
@@ -65,7 +108,7 @@ Collect hardware evidence only on explicit request. Routine updates reconcile pr
 
 ## Deployment
 
-`.github/workflows/build-deploy.yml` builds, runs the tests on the built site, and deploys to GitHub Pages on a push to `main` that changes the spreadsheet, `src/`, the package files or the workflow itself, and on a manual run.
+`.github/workflows/build-deploy.yml` builds, runs the tests on the built site, and deploys to GitHub Pages on a push to `main` that changes the spreadsheet, `src/`, the package files or the workflow itself, and on a manual run. A merge that Dependabot auto-merge makes does not start it; such an update reaches the site on the next push that changes one of these files, or on a manual run. The checks a pull request must pass are in [docs/ci.md](docs/ci.md).
 
 ## Feedback
 
