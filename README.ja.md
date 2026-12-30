@@ -13,6 +13,49 @@
 - **ビルド**: `src/build.js` がスプレッドシートを読み、サイト全体を `dist/` に書き出す — 製品ページ、ハブページ、`products.json`、`compare.js` (ブラウザー側の比較レンダラー)、`sitemap.xml`、og:image 共有カード、`/ja/` 配下の日本語版ミラー
 - **依存**: exceljs (スプレッドシートの読み込み) と @napi-rs/canvas (共有カードの描画) のみ。フレームワークは使わない
 
+## ファイルの配置
+
+```mermaid
+flowchart LR
+  root["audio-interface-compare-site/"]
+  root --> wfBuild[".github/workflows/build-deploy.yml<br>GitHub Actions (push と手動実行でビルドとテストを走らせ、GitHub Pages へデプロイする)"]
+  root --> wfMain[".github/workflows/workflow-checks-main.yml<br>全ての PR の必須チェック workflow-tests-main (action の固定の検査。pull_request_target でデフォルトブランチの定義を使う)"]
+  root --> wfTest[".github/workflows/workflow-checks-test.yml<br>検査の取得ステップのフィクスチャテストと、自動マージのワークフローのテストを走らせる"]
+  root --> wfCi[".github/workflows/ci.yml<br>全ての PR で npm ci・npm run build・npm test (デプロイはしない)。main の必須チェック test"]
+  root --> wfIssue[".github/workflows/issue-auto-assign.yml<br>新しい issue に semnil を割り当てる。PR では割り当てのテストを走らせる"]
+  root --> testIssue[".github/tests/issue-auto-assign.test.cjs<br>割り当てのシェルを偽の gh で動かす (除外と API のエラーを含む)"]
+  root --> wfAuto[".github/workflows/dependabot-auto-merge.yml<br>semver の patch か minor の更新で、head にある検証済みの Dependabot のコミット 1 つだけの PR に自動マージを予約する。main の必須チェック auto-merge"]
+  root --> testSh[".github/tests/workflow-checks-test.sh<br>フィクスチャテスト本体 (bash + yq)"]
+  root --> testAm[".github/tests/dependabot-auto-merge-test.sh<br>偽の gh に対する自動マージの判定のテスト (bash + yq + jq)"]
+  root --> readme["README.md / README.ja.md<br>サイトの概要、ビルド、テスト、データの保守 (英語 / 日本語)"]
+  root --> decisions["docs/decisions/<br>今の仕様 (site.md: サイトと文書、catalog.md: カタログと照合。英語 / 日本語)"]
+  root --> internals["docs/site-internals.md / docs/ci.md<br>日本語のページとアクセシビリティ / PR の検査 (英語 / 日本語)"]
+  root --> gitignore[".gitignore<br>node_modules/, dist/, .claude/* (skills/ は追跡し、skills/*-workspace/ は除く), tools/{verify,discover,measurements}/work/, work/, product-page-verification-report.md"]
+  root --> pkg["package.json<br>Node 20 || >=22, 依存: exceljs、@napi-rs/canvas (og:image の生成)"]
+  root --> xlsx["data/audio_interfaces.xlsx<br>カタログ (最終列は Measurement Reports) と、別に 6 つのハードウェアのシート"]
+  root --> buildJs["src/build.js<br>ビルドスクリプト (xlsx から JSON・静的な HTML・compare.js・og 画像を作る)"]
+  buildJs --> cost["src/hardware-cost/<br>ブックの検証、試算、描画、計算機"]
+  root --> costDocs["docs/hardware-*.md<br>ブックの列と試算方法 (英語 / 日本語)"]
+  root --> skills[".claude/skills/<br>運用のスキル (update-data: マージまでのデータ更新の一巡、verify-products: 仕様の照合、discover-products: 新製品の検出と調べたブランドの一覧 (brand-inventory.json)、collect-measurements: Measurement Reports の収集。*-workspace/ は git の管理外)"]
+  root --> tools["tools/<br>xlsx を書き換えるスクリプト (apply-product-changes.js: 行の追加と削除、update-xlsx.js: Measurement Reports の書き込み、add-rca-columns.js: RCA の列の追加、write-first-sheet.js: これらの第 1 シートを xlsx に書き戻す、remove-hardware-rows.js: 削除した機種のハードウェアの行を消す)"]
+  tools --> research["hardware.js<br>ハードウェア調査の対象の書き出しと、集めた記録の検査"]
+  tools --> verify["verify/<br>製品の仕様の自動照合パイプライン (README.md / README.ja.md を参照。work/ は git の管理外)"]
+  tools --> discover["discover/work/<br>新製品の検出 (カタログ監査) の作業場所 (git の管理外。手順は .claude/skills/discover-products)"]
+  tools --> measurements["measurements/work/<br>測定レポートの収集の作業場所 (git の管理外。手順は .claude/skills/collect-measurements)"]
+  root --> tests["tests/<br>node:test によるテスト"]
+  root --> dist["dist/<br>生成物 (gitignore の対象)"]
+  dist --> distIndex["index.html<br>トップページ (製品の選択 + 検索 + 動的な比較 + 一覧への経路)"]
+  dist --> distAssets["style.css / i18n.js / compare.js<br>共有の CSS、多言語 (lang で動く)、ブラウザー側の比較レンダラー"]
+  dist --> costAssets["hardware-cost.css / hardware-cost.js<br>試算のある製品ページだけが使う"]
+  dist --> distJson["products.json<br>全製品のデータの JSON (動的な比較のデータ元)"]
+  dist --> distSitemap["sitemap.xml<br>(index + 製品 + ハブ) × (en + ja)"]
+  dist --> distRobots["robots.txt / 404.html<br>全てのパスを許可しサイトマップを示す / カスタムの 404 (自動の転送なし、noindex)"]
+  dist --> distOg["og/<br>og:image の共有カード (JPEG。site.jpg、products/、brands/、categories/)"]
+  dist --> distProducts["products/{slug}/<br>製品ページ (1 製品に 1 つ)"]
+  dist --> distHubs["brands/{slug}/ , categories/{slug}/<br>ブランド別とカテゴリー別のハブページ"]
+  dist --> distJa["ja/<br>日本語版のミラー (index、products/、brands/、categories/)"]
+```
+
 ## ビルド
 
 Node.js 20、または 22 以降が必要 (CI は Node 22)。
@@ -65,7 +108,7 @@ npm test
 
 ## デプロイ
 
-`.github/workflows/build-deploy.yml` が、スプレッドシート・`src/`・パッケージのファイル・ワークフロー自身を変更する `main` への push と、手動実行のときに、ビルドしたサイトにテストを走らせてから GitHub Pages へデプロイする。
+`.github/workflows/build-deploy.yml` が、スプレッドシート・`src/`・パッケージのファイル・ワークフロー自身を変更する `main` への push と、手動実行のときに、ビルドしたサイトにテストを走らせてから GitHub Pages へデプロイする。Dependabot の自動マージでは動かない。その更新は、これらのファイルを変える次の push か、手動実行でサイトに届く。PR が通る必要のあるチェックは [docs/ci.ja.md](docs/ci.ja.md) にある。
 
 ## フィードバック
 

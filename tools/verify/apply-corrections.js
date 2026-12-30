@@ -11,7 +11,7 @@
  * are skipped without applying. Other extra keys such as evidence are ignored)
  *
  * Safeguards:
- *  - Applying always means the operator checks the dry-run's list of changes, and --apply runs only after consent
+ *  - Read the dry-run's list of changes before --apply, and run --apply only after the operator agreed to the changes
  *  - When an entry has brand and model and they are not the Brand / Model the row at idx had before any write, or its
  *    current does not match the current cell value, that entry is rejected as inconsistent, and with --apply even one
  *    aborts the run
