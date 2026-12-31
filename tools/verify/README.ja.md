@@ -52,7 +52,7 @@ flowchart TD
 
 第 2 段 (`recheck-workflow.js`) は 1 から 3 と、どの公式サイトも取れないときに限り同じ公式 URL の Wayback Machine の写しを使う。ホストに拒否された URL の写しは使わない。
 
-どちらの段階でも、担当エージェントは許可を得て取得したPDFの原本と取得記録を `work/pdf-inbox/` に保存してから本文を抽出します。メインのセッションは[PDFの保存手順](../../.claude/skills/verify-products/pdf-archive.md)に従い、作業ツリーを削除する前に原本を保管し、索引を更新してリンクを確認します。ダウンロードフォルダーから削除できるのは、操作者が削除を指示した範囲で、保存したPDFと内容が一致したファイルだけです。
+どちらの段階でも、担当エージェントは許可を得て取得したPDFの原本と取得記録を `work/pdf-inbox/` に保存してから本文を抽出します。メインのセッションは[PDFの保存手順](../../.claude/skills/verify-products/pdf-archive.md)に従い、作業ツリーを削除する前に原本を保管し、索引を更新してリンクを確認します。PDFを保存しなかった回も、作業ツリーを削除する前に[調査記録を保存](../../.claude/skills/verify-products/research-records.md)します。ダウンロードフォルダーから削除できるのは、操作者が削除を指示した範囲で、保存したPDFと内容が一致したファイルだけです。
 
 **拒否の規則**: どの段もサイトの拒否を回り込まない。拒否とは、自動の取得を締め出す応答のこと: HTTP 403 や 429、Cloudflare の「Just a moment」などの確認画面や中間ページ、CAPTCHA、「security verification」「access denied」やボットの確認のページ。あるホストに拒否されたら、エージェントはその行ではそのホストから何も取らない (別の手段、ブラウザーを装う User-Agent、headless Chrome、リーダーやキャッシュのプロキシ (r.jina.ai など)、ページの保存された写し (Wayback Machine など)、スクリーンショット、確認画面が通るまで待つこと、のどれも使わない)。その行は `failed` として記録する (第 2 段では、その項目を `judgement_required` にし、note に「refused by the site」と書く)。
 

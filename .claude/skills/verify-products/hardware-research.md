@@ -23,7 +23,7 @@ full="$primary/work/hardware/archive"
 
 Confirm that `primary` is nonempty, `$full` exists and `git -C "$primary" check-ignore -q work/hardware/archive/` succeeds. If discovery fails, treat the full copy as unavailable. Consult the operator's local placement rules for the separate records checkout and trusted validation tools.
 
-Local PDF collections such as `YYYY-MM-DD-pdf-<run>` have their own [manifest and index checks](pdf-archive.md#store-and-index-the-pdfs). Use them only to locate documents under the same reuse rules. They are not reader snapshots.
+Standalone PDF collections such as `YYYY-MM-DD-pdf-<run>` have their own [manifest and index checks](pdf-archive.md#store-and-index-the-pdfs). Use them only to locate documents under the same reuse rules. They are not reader snapshots.
 
 Select the requested snapshot or the most recent applicable `YYYY-MM-DD` directory, comparing same-day suffixes such as `-2` numerically. Treat related stage directories as part of that run. Keep dates and revisions separate.
 
@@ -253,11 +253,10 @@ Report existing registrations, ready additions, holds and the projected total se
 
 ## Save a new snapshot
 
-A full research snapshot requires separate authorization. For [routine PDF archiving](pdf-archive.md) alone, use the local PDF directory and skip the records transfer. For a full snapshot, prepare the PDF objects and indexes in step 1 and finish verification before cleaning up downloads.
+A full reader snapshot requires separate authorization. [Preserve and verify private records](research-records.md) for every research run, including [routine PDF collections](pdf-archive.md) and follow-ups without a full snapshot. For a full snapshot, prepare the PDF objects and indexes in step 1.
 
 1. Prepare a new dated snapshot in the full copy. Use a fresh numeric suffix for another run on the same day. Never overwrite an earlier snapshot or its manifests. Keep all models, including previous registrations, failed attempts and rows with no observations. Include evidence, URLs, revision hashes, permitted originals, page text and visual checks. Deduplicate identical bytes while retaining URLs and variants. Remove cookies, signed query parameters, user paths, browser state and unrelated logs.
 2. With the full copy's trusted reader, run `python3 -B "$reader" seal "$snapshot" --apply`, then `python3 -B "$reader" verify "$snapshot"` and the matching stage checks. Stop the transfer if any check fails.
-3. Copy the new dated directories to unused paths in the separate records checkout. Retain records, indexes, manifests and reusable tools. Exclude `objects/`, `search/` and `*.html` at every depth. Preserve all manifest entries, including those for files kept only in the full copy. Compare the file inventory and hashes with the verified source. The retained files and manifests must be byte-identical.
-4. Switch to the records checkout's reader and run `python3 -B "$reader" records` in isolation. Confirm the missing counts by kind and compare `show` or `batch` output with the full copy. Report any discrepancy. If either destination is unavailable, keep the work in the ignored run directory and report which steps remain incomplete.
+3. [Transfer and independently verify the records](research-records.md#transfer-only-the-records) for the snapshot and all related stages. Complete these checks before [download cleanup](pdf-archive.md#remove-verified-duplicates-from-downloads).
 
 Keep archived source material and research checkpoints out of public Git, builds and PR attachments. Saving records does not authorize a workbook write. Repeat discovery step 4c before any write, including its rate check and approval.
