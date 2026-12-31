@@ -17,7 +17,7 @@ One run of this skill is one update cycle, from the official sites to the merged
 | 6 | Apply, build and test | the three skills |
 | 7 | Pull request, review, merge, cleanup | this skill |
 
-Track [browser-only reads, PDF originals and receipts](../verify-products/pdf-archive.md) across all collection and verification stages. Complete the local archive, index checks and authorized download cleanup even if the cycle ends without a pull request.
+Track [browser-only reads, PDF originals and receipts](../verify-products/pdf-archive.md) across all collection and verification stages. Reconcile all stage inventories before closing the cycle. Complete [private records transfer and verification](../verify-products/research-records.md) and authorized download cleanup before removing the worktree, even if there is no public pull request. The approval for the catalog pull request does not cover a private pull request.
 
 ## Hardware research in the cycle
 
@@ -114,11 +114,11 @@ In the worktree:
 2. Open the pull request with pr-review-loop. It hands the pull request to cross-agent-pr-review. Address verified findings and review the updated head before merging.
 3. Merge once the cross-agent review is closed (no open finding left) and the head commit is the one it reviewed: `gh pr merge <number> --merge --auto --match-head-commit <sha>` (it merges when the required checks pass), then confirm with `gh pr view <number> --json state,mergedAt`. A required check that fails is fixed on the branch, and the review of that fix goes through cross-agent-pr-review again before the merge.
 4. After the merge, check the run of `build-deploy.yml` that the merge started (`gh run list --workflow build-deploy.yml --branch main --limit 1`) and report its result with the site's URL.
-5. Clean up, in this order: run `git pull --ff-only` on `main` in the main checkout, so that it holds the merged xlsx (the worktree's verification results hold for that xlsx; processed against the xlsx from before the merge, `export-products.js` retires the result of every row the cycle changed); bring `tools/verify/work/` back as verify-products "Running a cycle in a git worktree" says; copy the worktree's `tools/discover/work/cycle-<date>/` and `tools/measurements/work/cycle-<date>/` into the main checkout with `cp -Rp`; confirm that [PDF archiving and verification](../verify-products/pdf-archive.md#store-and-index-the-pdfs) succeeded for every saved PDF before removing the worktree and the local branch. Preserve the worktree on failure.
+5. Clean up, in this order: run `git pull --ff-only` on `main` in the main checkout, so that it holds the merged xlsx (the worktree's verification results hold for that xlsx; processed against the xlsx from before the merge, `export-products.js` retires the result of every row the cycle changed); bring `tools/verify/work/` back as verify-products "Running a cycle in a git worktree" says; copy the worktree's `tools/discover/work/cycle-<date>/` and `tools/measurements/work/cycle-<date>/` into the main checkout with `cp -Rp`; confirm the [PDF archive](../verify-products/pdf-archive.md#store-and-index-the-pdfs) and [private records checks](../verify-products/research-records.md#verify-independently) cover every stage before removing the catalog worktree and local branch. Preserve affected worktrees on failure and keep pending private changes in their own worktree.
 
 ## Report
 
-At the end, report: the models added and removed, the corrected values, the number of models whose measurement links changed, what was carried over or left unconfirmed, the pull request, its merge, and the deploy run.
+At the end, report: the models added and removed, the corrected values, the number of models whose measurement links changed, what was carried over or left unconfirmed, the pull request, its merge, and the deploy run. Report the [private archive status](../verify-products/research-records.md#report-the-actual-state) separately.
 
 ## Prohibitions
 

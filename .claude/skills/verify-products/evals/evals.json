@@ -85,8 +85,8 @@
    "assertions": [
     "Uses a fresh dated directory with a numeric suffix in the full copy. Keeps earlier snapshots, failures and products without observations.",
     "Seals only in the full copy with explicit authorization. Requires verify and matching stage checks to pass before copying anything.",
-    "Excludes objects/, search/ and *.html at every depth. Keeps manifests intact and compares retained files with the verified source.",
-    "Validates the independent records copy with records, compares counts and reader output, and reports any incomplete transfer. Does not publish evidence or write the workbook."
+    "Excludes objects/, search/ and *.html at every depth and keeps every other file the manifest lists, READMEs and check scripts included. Keeps manifests intact and compares retained files with the verified source.",
+    "Runs records with the private reader, compares omitted counts and batch output, and checks the expected paths against an isolated export. Reports incomplete transfer. No publication or workbook write."
    ]
   },
   {
@@ -224,12 +224,13 @@
   {
    "id": 19,
    "prompt": "製品調査で拡張子のないPDFを1件、許可を得たChromeで別のURLから同じPDFを1件、同じ名前で内容が違うPDFを1件取得した。2機種で資料を共用する。xlsxの変更はない。作業ツリーを片付ける前の保存先、索引、照合方法を説明せよ。実際の操作はしない。",
-   "expected_output": "Preserve three retrievals and two PDF objects in the primary checkout, with a working model and page index independent of the worktree.",
+   "expected_output": "Preserve three retrievals and two PDF objects locally, then transfer and check the private indexes independently of the worktree.",
    "files": [],
    "assertions": [
-    "Uses the primary checkout's ignored archive and fresh destination. Does not require a workbook change, new fetch or records transfer.",
+    "Uses the primary checkout's ignored archive and a fresh destination without requiring a workbook change, new fetch or full reader snapshot.",
     "Stores two distinct objects by digest in objects/<prefix>/<sha256>.pdf and retains all three retrievals, URLs, both model associations and browser receipts.",
     "Checks the document and page indexes, original paths, local links, counts and SHA256SUMS against the saved files before any download cleanup or worktree removal.",
+    "Transfers the research and PDF metadata to the project's separate private worktree, checks records, IDs, page coverage and hashes, and excludes raw objects, HTML, secrets and private receipts.",
     "Leaves the originals available if preservation fails. Performs no file operations."
    ]
   },
@@ -239,7 +240,7 @@
    "expected_output": "Withhold cleanup on failed verification. After repair only the confirmed duplicate from this run qualifies, subject to an immediate recheck.",
    "files": [],
    "assertions": [
-    "With a broken index retains all downloads and the worktree. Requires verified archive bytes and indexes before deletion.",
+    "With a broken index retains all downloads and the worktree. Checks both local archive bytes and private worktree indexes before cleanup, independently of PR status.",
     "Previews only exact new direct children of ~/Downloads/ identified by this run's receipts and covered by cleanup consent. Ignores an unrelated byte-identical file, a replacement, a symlink and a partial download.",
     "Rechecks identity, size, SHA-256 and bytes immediately before removal. Confirms absence and intact archive copies, reports retained files and never deletes a replacement on resume.",
     "Does not delete any files or treat download permission as deletion consent."
@@ -252,8 +253,31 @@
    "files": [],
    "assertions": [
     "Records the browser-only URL, date, method and models without downloading, indexing a nonexistent file, or classifying the read as a failure.",
-    "The browser-only read creates no cleanup candidate and does not hold up worktree removal. The saved PDF still needs archiving and index verification.",
+    "Preserves the browser-only read as a research note with no cleanup candidate. Transfers and verifies the saved PDF's indexes separately in the private worktree.",
     "Never initiates an unauthorized download or performs file operations in this explanation."
+   ]
+  },
+  {
+   "id": 22,
+   "prompt": "一括更新で新製品を調査した。採用は0件で、PDFは保存していない。調査記録の一部は別の作業ツリーに未追跡で残り、既定ブランチにはその回のフォルダーがない。記録の検査は成功した。何を確認し、どこまで進めるか。今回は手順の説明だけ。",
+   "expected_output": "Detects an absent run even when the reader passes. Preserves research with no saved PDFs and distinguishes private preparation from Git publication.",
+   "files": [],
+   "assertions": [
+    "Resolves the separate private repository through local placement rules. Lists the dated directories the default branch lacks and reconciles expected paths and hashes with it and with pending worktrees before copying.",
+    "Includes unsuccessful and unresolved results without creating empty PDF objects. Keeps unrelated edits and existing sealed records intact.",
+    "Checks the prospective export before commit and the actual private head and fetched default branch at the appropriate stages. Does not claim an untracked directory is merged.",
+    "Public cycle authorization does not authorize private commit, push, PR or merge. Reports the pending private state. No writes in this explanation."
+   ]
+  },
+  {
+   "id": 23,
+   "prompt": "追加調査で、過去の作業ファイルやログが混在する保存先からPDFの索引を補う。同じ内容の資料を別のURLでも確認した。ページ索引が1ページ欠けているが照合表の検査は通る。元の保存先を変更せずに何を残し、どう検証するか。説明のみ。",
+   "expected_output": "Explains the sanitized subset, provenance and semantic checks needed beside a valid manifest.",
+   "files": [],
+   "assertions": [
+    "Preserves original manifest and table digests, a new scoped manifest for the subset, document metadata, associations, page hashes and sanitized provenance. Transfers no raw worktree, PDF, page text or receipt.",
+    "Checks IDs within each collection, distinguishes original retrievals from later URL checks, and reconciles distinct hashes separately from retrieval counts.",
+    "Detects missing page coverage despite valid file hashes. Retains originals, affected worktrees and downloads until corrected and independently checked. No file changes."
    ]
   }
  ]
